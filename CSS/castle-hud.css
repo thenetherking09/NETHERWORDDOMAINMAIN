@@ -1,0 +1,400 @@
+/* ============================================================================
+   NETHERWORLD UNIFIED CASTLE HUD & SLIDE-OUT REALM DRAWER
+   Replaces overlapping floating menus, bottom dock, corner identity seal,
+   and bottom-right audio box with one slim top bar + collapsible drawer.
+   NOTE: Never apply backdrop-filter over WebGL canvas.
+   ============================================================================ */
+
+:root {
+  --hud-height: 48px;
+  --hud-bg: #07060c;
+  --hud-border: rgba(212, 175, 55, 0.28);
+  --hud-gold: #e5c366;
+  --hud-crimson: #9f1224;
+  --hud-text: #efe5d2;
+  --hud-muted: #988fa3;
+}
+
+#castle-hud-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hud-height);
+  z-index: 1600;
+  background: var(--hud-bg);
+  border-bottom: 1px solid var(--hud-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-family: "Cinzel", "Times New Roman", serif;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  background: #100e18;
+  color: var(--hud-text);
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  border-radius: 4px;
+  font-family: "Cinzel", "Times New Roman", serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-btn:hover,
+.hud-btn[aria-current="page"] {
+  border-color: var(--hud-gold);
+  color: var(--hud-gold);
+  background: #171323;
+}
+
+.hud-btn.is-active {
+  border-color: #34d399;
+  color: #a7f3d0;
+  background: rgba(4, 120, 87, 0.22);
+}
+
+#hud-wing-label {
+  color: var(--hud-gold);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+  padding-left: 4px;
+}
+
+.hud-quick-links {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#hud-identity-crest {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  background: #120d17;
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  border-radius: 4px;
+  color: var(--hud-text);
+  text-decoration: none;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  max-width: 310px;
+  overflow: hidden;
+}
+
+#hud-identity-crest:hover {
+  border-color: var(--hud-gold);
+  color: var(--hud-gold);
+}
+
+.hud-crest-badge {
+  font-size: 0.85rem;
+}
+
+.hud-crest-rank {
+  color: var(--hud-gold);
+  font-weight: 700;
+}
+
+.hud-crest-tribute {
+  color: #c4b5fd;
+  font-family: "Courier New", monospace;
+}
+
+/* Slide-out Drawer & Scrim */
+#realm-menu-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  z-index: 1640;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+#realm-menu-scrim.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#realm-side-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(360px, 92vw);
+  z-index: 1650;
+  background: #08070d;
+  border-right: 1px solid var(--hud-border);
+  box-shadow: 18px 0 60px rgba(0, 0, 0, 0.85);
+  transform: translateX(-104%);
+  transition: transform 0.24s ease;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+#realm-side-menu.open {
+  transform: translateX(0);
+}
+
+.realm-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hud-border);
+  background: #0d0b14;
+}
+
+.realm-drawer-title {
+  color: var(--hud-gold);
+  font-family: "Cinzel", serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.realm-drawer-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 28px;
+}
+
+.realm-drawer-section {
+  margin-bottom: 18px;
+}
+
+.realm-drawer-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--hud-muted);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+  padding-bottom: 4px;
+}
+
+.realm-drawer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.realm-drawer-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #100e18;
+  border: 1px solid rgba(212, 175, 55, 0.18);
+  border-radius: 4px;
+  color: var(--hud-text);
+  text-decoration: none;
+  font-family: "Cinzel", serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.realm-drawer-link:hover {
+  border-color: var(--hud-gold);
+  color: var(--hud-gold);
+  background: #181323;
+}
+
+.realm-drawer-link .vault-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.realm-drawer-vault-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.realm-drawer-vault-grid .realm-drawer-link {
+  padding: 6px 8px;
+  font-size: 0.62rem;
+  justify-content: flex-start;
+}
+
+.realm-drawer-audio {
+  padding: 12px;
+  background: #0d0b14;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 5px;
+  font-family: "Courier New", monospace;
+}
+
+.realm-audio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.realm-audio-row label {
+  font-size: 0.68rem;
+  color: var(--hud-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.realm-audio-row input[type="range"] {
+  width: 96px;
+  accent-color: var(--hud-gold);
+}
+
+.realm-audio-fx {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.realm-audio-status {
+  margin: 8px 0 0;
+  font-size: 0.64rem;
+  color: #c9b98b;
+  min-height: 1.1em;
+}
+
+/* Castle-wide Broadcast & Voice-Over Banner (auto-hides when silent) */
+#castle-voice-banner {
+  position: fixed;
+  top: calc(var(--hud-height) + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  width: min(640px, calc(100vw - 24px));
+  z-index: 1580;
+  background: #0c0912;
+  border: 1px solid var(--hud-gold);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82);
+  border-radius: 6px;
+  padding: 11px 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  text-align: center;
+}
+
+#castle-voice-banner.is-speaking {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.voice-banner-kicker {
+  display: block;
+  font-family: "Cinzel", serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  color: var(--hud-gold);
+  margin-bottom: 4px;
+}
+
+.voice-banner-text {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--hud-text);
+}
+
+/* Inline Toast Stack */
+#nether-toast-stack {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1700;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.nether-toast {
+  background: #0b0912;
+  border: 1px solid var(--hud-gold);
+  color: var(--hud-text);
+  padding: 10px 14px;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  transition: opacity 0.3s ease;
+}
+
+.nether-toast-error {
+  border-color: #e11d48;
+  color: #fecdd3;
+}
+
+.nether-toast-success {
+  border-color: #10b981;
+  color: #d1fae5;
+}
+
+.nether-toast.is-fading {
+  opacity: 0;
+}
+
+/* Pad body top slightly on scrollable room pages */
+body:not(.nexus-body):not(.map-body) {
+  padding-top: var(--hud-height) !important;
+}
+
+@media (max-width: 980px) {
+  .hud-quick-links {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  #hud-wing-label {
+    display: none;
+  }
+  #hud-identity-crest {
+    max-width: 175px;
+    padding: 0 7px;
+  }
+  .hud-crest-tribute {
+    display: none;
+  }
+  .hud-btn {
+    padding: 0 8px;
+    font-size: 0.58rem;
+  }
+}

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basement Chamber of Souls — Netherworld Domain</title>
+<link rel="stylesheet" href="/CSS/global.css">
+<link rel="stylesheet" href="/CSS/gothic-theme.css">
+<link rel="stylesheet" href="/CSS/castle-hud.css">
+<link rel="stylesheet" href="/CSS/profile.css">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="profile-body">
+<div class="bg-veil"></div>
+
+<main class="profile-shell">
+  <header class="profile-top">
+    <a class="interactive" href="/HTML/index.html">← RETURN TO 3D CASTLE</a>
+    <p>BASEMENT · B1 · PERSONAL GRIMOIRE &amp; QUARTERS</p>
+    <h1>CHAMBER OF SOULS</h1>
+    <span class="profile-subtitle">Claim your private chamber, inspect your standing, and open sealed Shrine relics</span>
+    <div id="session-controls" style="margin-top:14px;">
+      <button id="end-member-session" class="profile-session-button" type="button">END SIGNET SESSION</button>
+      <div id="end-session-confirm" class="inline-confirm-row" hidden style="justify-content:center;margin-top:10px;">
+        <span style="font-size:.72rem;color:#d8c9a8;">End session on this device?</span>
+        <button id="confirm-end-session" class="interactive" type="button">CONFIRM SIGN OUT</button>
+        <button id="cancel-end-session" class="profile-session-button" style="margin:0;" type="button">CANCEL</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="profile-identity">
+    <div class="profile-seal" id="profile-seal-badge">◇</div>
+    <div style="flex:1;min-width:0;">
+      <span class="eyebrow">ROYAL REGISTRY RECOGNIZES</span>
+      <h2 id="profile-signet">UNBOUND SOUL</h2>
+      <p id="profile-status">VERIFYING YOUR SIGNET...</p>
+      <div class="profile-meta-pills">
+        <span class="rank-badge-pill" id="profile-rank-pill">◇ COMMONER</span>
+        <span class="chamber-pill" id="profile-chamber-pill">CHAMBER: UNCHOSEN CHAMBER</span>
+        <span class="chamber-pill" id="profile-title-pill" hidden></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="profile-privileges" id="profile-privileges" aria-label="Granted Privileges"></section>
+
+  <section class="profile-stats">
+    <article><span>SOUL TRIBUTE</span><strong id="profile-tribute">0</strong></article>
+    <article><span>RELICS BOUND</span><strong id="profile-relic-count">0</strong></article>
+    <article><span>COLLECTIONS</span><strong id="profile-collection-count">0</strong></article>
+    <article><span>MEMBER SINCE</span><strong id="profile-joined">—</strong></article>
+  </section>
+
+  <nav class="profile-tabs" aria-label="Profile sections" role="tablist">
+    <button class="active" data-panel="overview" type="button" role="tab">OVERVIEW</button>
+    <button data-panel="chamber" type="button" role="tab">MY CHAMBER</button>
+    <button data-panel="shrine-cards" type="button" role="tab">SHRINE CARDS</button>
+    <button data-panel="relics" type="button" role="tab">SAVED RELICS</button>
+    <button data-panel="collections" type="button" role="tab">COLLECTIONS</button>
+    <button data-panel="history" type="button" role="tab">MEMBERSHIP</button>
+  </nav>
+
+  <section class="profile-panel active" id="panel-overview">
+    <div class="panel-heading"><span class="eyebrow">YOUR PRIVATE ARCHIVE</span><h2>THE GRIMOIRE</h2></div>
+    <p class="profile-intro">Images, clips, Oracle responses and story fragments bound to your signet. Your Grimoire follows your signet between devices.</p>
+    <div id="overview-relics" class="relic-grid"></div>
+  </section>
+
+  <section class="profile-panel" id="panel-chamber" hidden>
+    <div class="panel-heading"><span class="eyebrow">BASEMENT QUARTERS · B1</span><h2>SHAPE YOUR CHAMBER OF SOULS</h2></div>
+    <p class="profile-intro">Every visitor may choose a personal minimalist chamber or name their own alcove. Noble Chambers unlock at <strong>Baron</strong> rank or higher (or via Emperor decree). <strong id="chamber-current-label">Current: Unchosen Chamber</strong></p>
+
+    <h3 class="chamber-section-title">VISITOR CHAMBERS (OPEN TO ALL SOULS)</h3>
+    <div id="visitor-chambers-grid" class="chamber-grid"></div>
+
+    <form id="chamber-custom-form" class="collection-form" style="margin-bottom:22px;">
+      <input id="chamber-custom-input" maxlength="60" placeholder="Or name your own private chamber..." required>
+      <button class="interactive" type="submit">CLAIM CUSTOM CHAMBER</button>
+    </form>
+
+    <h3 class="chamber-section-title">NOBLE &amp; SOVEREIGN CHAMBERS (BARON+ STATUS)</h3>
+    <div id="noble-chambers-grid" class="chamber-grid"></div>
+    <p id="chamber-status-msg" class="profile-note" aria-live="polite"></p>
+  </section>
+
+  <section class="profile-panel" id="panel-shrine-cards" hidden>
+    <div class="panel-heading"><span class="eyebrow">SEALED VIDEO REWARDS (&lt;30s)</span><h2>SHRINE GALLERY CARDS</h2></div>
+    <p class="profile-intro">Earn Soul Tribute by trading, questing, or looting in the Village &amp; Forest, then sacrifice Tribute at the <a href="/HTML/sealed-shrine.html" style="color:var(--accent-gold);">Shrine of the Nether Emperor</a> to claim downloadable Shrine Cards.</p>
+    <div id="shrine-gallery-cards-grid" class="shrine-gallery-cards-grid"></div>
+  </section>
+
+  <section class="profile-panel" id="panel-relics" hidden>
+    <div class="panel-heading"><span class="eyebrow">EVERYTHING YOU HAVE BOUND</span><h2>SAVED RELICS</h2></div>
+    <div class="library-filters">
+      <select id="filter-type" aria-label="Filter by relic type">
+        <option value="all">SAVED / FAVORITES</option>
+        <option value="recent">RECENTLY VIEWED</option>
+        <option value="image">IMAGES</option>
+        <option value="clip">CLIPS</option>
+        <option value="oracle_response">ORACLE RESPONSES</option>
+        <option value="story">STORIES</option>
+      </select>
+      <select id="filter-vault" aria-label="Filter by vault">
+        <option value="all">ALL 10 VAULTS</option>
+      </select>
+      <input id="filter-search" type="search" placeholder="Search your Grimoire...">
+    </div>
+    <div id="all-relics" class="relic-grid"></div>
+  </section>
+
+  <section class="profile-panel" id="panel-collections" hidden>
+    <div class="panel-heading"><span class="eyebrow">ARRANGE YOUR DISCOVERIES</span><h2>PERSONAL COLLECTIONS</h2></div>
+    <form id="collection-form" class="collection-form">
+      <input id="collection-name" maxlength="60" placeholder="Name a new collection..." required>
+      <button class="interactive" type="submit">CREATE COLLECTION</button>
+    </form>
+    <div id="collections-list" class="collections-list"></div>
+    <div id="collection-relics" class="relic-grid"></div>
+  </section>
+
+  <section class="profile-panel" id="panel-history" hidden>
+    <div class="panel-heading"><span class="eyebrow">YOUR BINDING RECORD</span><h2>MEMBERSHIP HISTORY</h2></div>
+    <div id="activity-list" class="activity-list"></div>
+    <dl class="membership-details">
+      <div><dt>Signet</dt><dd id="history-signet">—</dd></div>
+      <div><dt>Rank</dt><dd id="history-rank">Commoner</dd></div>
+      <div><dt>Chamber</dt><dd id="history-chamber">Unchosen Chamber</dd></div>
+      <div><dt>Title</dt><dd id="history-title">—</dd></div>
+      <div><dt>Soul Tribute</dt><dd id="history-tribute">0</dd></div>
+      <div><dt>Joined</dt><dd id="history-joined">—</dd></div>
+      <div><dt>Last seen</dt><dd id="history-seen">—</dd></div>
+      <div><dt>Account status</dt><dd id="history-status">—</dd></div>
+    </dl>
+  </section>
+
+  <p class="profile-note" id="profile-note">Your private Grimoire is accessible only while your signet session is active.</p>
+</main>
+
+<script src="/JS/global.js"></script>
+<script src="/JS/netherworld-state.js"></script>
+<script type="module" src="/JS/castle-hud.js"></script>
+<script type="module" src="/JS/profile.js"></script>
+<script src="/JS/shrine-gallery-cards.js"></script>
+<script src="/JS/pwa.js"></script>
+<script src="/JS/castle-announcements.js"></script>
+</body>
+</html>

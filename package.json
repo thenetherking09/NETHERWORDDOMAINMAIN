@@ -1,0 +1,18 @@
+{
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/generate-clips.js && node server.mjs",
+    "build": "node scripts/generate-clips.js",
+    "start": "node server.mjs",
+    "lint": "node --check server.mjs && node --check api/[...path].js && node --check api/_lib/oracle-live.mjs && node --check JS/castle-3d.js && node --check JS/gallery-3d.js && node --check JS/oracle-3d.js && node --check JS/oracle-voice.js && node --check JS/oracle.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@supabase/supabase-js": "^2.119.0",
+    "three": "^0.187.0",
+    "ws": "^8.23.0"
+  }
+}

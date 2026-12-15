@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Corridor I · OTM Vault — Netherworld Domain</title>
+  <link rel="stylesheet" href="/CSS/global.css">
+  <link rel="stylesheet" href="/CSS/gothic-theme.css">
+  <link rel="stylesheet" href="/CSS/castle-hud.css">
+  <link rel="stylesheet" href="/CSS/gallery.css">
+  <link rel="stylesheet" href="/CSS/castle-rooms.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="gallery-body" data-dedicated-vault="Otm">
+  <div class="bg-veil"></div>
+  <main id="gallery-wrapper">
+    <header class="gallery-header">
+      <a href="/HTML/gallery.html" id="back-to-nexus" class="interactive">← ALL 10 VAULT CORRIDORS</a>
+      <p class="gallery-subtitle">FLOOR 2 · DEDICATED VAULT CORRIDOR</p>
+      <h1 id="main-title" data-text="CORRIDOR I · OTM VAULT">CORRIDOR I · OTM VAULT</h1>
+      <p id="lore-subtitle" class="gallery-subtitle">Silenced whispers &amp; sealed portraits.</p>
+      <div class="gallery-header-actions">
+        <button id="enter-3d-gallery-btn" data-vault="Otm" class="interactive enter-3d-vault-btn" type="button">🌌 ENTER 3D VAULT STAGE</button>
+      </div>
+    </header>
+    <section id="folder-hub-grid" class="folder-hub-grid" aria-label="Archive vaults"></section>
+    <section id="open-archive-container" aria-label="Open archive">
+      <div class="archive-toolbar">
+        <a href="/HTML/gallery.html" class="interactive">← ALL 10 VAULTS</a>
+        <span id="current-folder-name">CORRIDOR I · OTM</span>
+        <button id="enter-3d-vault-btn" data-vault="Otm" class="interactive enter-3d-vault-btn" type="button">🌌 3D VAULT WALK</button>
+        <input type="search" id="archive-search" placeholder="Search plate ID..." autocomplete="off">
+      </div>
+      <div id="archive-grid" class="archive-grid"></div>
+    </section>
+    <section id="grimoire-panel" class="grimoire-panel" aria-label="Bound souls grimoire">
+      <div class="grimoire-heading"><div>GRIMOIRE // BOUND RELICS</div><span id="soul-count">0</span></div>
+      <div id="grimoire-grid" class="grimoire-grid"></div>
+    </section>
+  </main>
+  <div id="theater-modal" class="theater-modal hidden" role="dialog" aria-modal="true" aria-label="Archive theater">
+    <div id="theater-overlay" class="theater-overlay"></div>
+    <div id="theater-content" class="theater-content">
+      <button id="theater-close" class="theater-close interactive" type="button">✕</button>
+      <button id="theater-prev" class="theater-nav interactive" type="button">⟨</button>
+      <div id="theater-main-stage">
+        <div id="theater-media-cluster">
+          <div id="theater-media-display">
+            <img id="theater-image" class="hidden" alt="Plate Artifact">
+            <video id="theater-video" muted playsinline loop controls preload="metadata"></video>
+          </div>
+          <div id="theater-metadata"><span id="meta-name">PLATE // --</span><span id="meta-clip-label">NO CLIP</span></div>
+        </div>
+        <div id="theater-images-section"><div class="theater-section-title">ASSOCIATED PLATES / CLIP</div><div id="associated-images-grid"></div></div>
+        <div id="theater-action-bar">
+          <button id="bind-soul-btn" class="interactive" type="button">BIND IMAGE</button>
+          <button id="bind-clip-btn" class="interactive" type="button">BIND CLIP</button>
+          <button id="send-telegram-btn" class="interactive" type="button">SEND TO TELEGRAM</button>
+        </div>
+      </div>
+      <button id="theater-next" class="theater-nav interactive" type="button">⟩</button>
+      <span id="swipe-hint">SWIPE / ARROW KEYS TO TRAVERSE THIS VAULT</span>
+    </div>
+  </div>
+  <div id="gallery-3d-stage" class="gallery-3d-stage" hidden role="region" aria-label="3D Interactive Vault Stage">
+    <canvas id="gallery-3d-canvas" data-testid="gallery-3d-canvas"></canvas>
+    <div id="g3d-hover-tip" class="g3d-hover-tip" hidden></div>
+    <article id="g3d-inspect-card" class="g3d-inspect-card" hidden>
+      <img id="g3d-inspect-thumb" alt="Selected gallery plate">
+      <div class="g3d-inspect-info">
+        <h3 id="g3d-inspect-title">PLATE</h3>
+        <p id="g3d-inspect-sub"></p>
+        <div class="g3d-inspect-actions">
+          <button id="g3d-inspect-theater" class="interactive g3d-dock-btn" type="button">OPEN FULL THEATER</button>
+          <button id="g3d-inspect-close" class="interactive g3d-dock-btn" type="button">CLOSE</button>
+        </div>
+      </div>
+    </article>
+    <div id="gallery-3d-dock" class="gallery-3d-dock">
+      <button id="g3d-dock-toggle" class="g3d-dock-btn" type="button" aria-expanded="true">▾ HIDE CONTROLS</button>
+      <div class="g3d-dock-controls">
+        <select id="g3d-vault-select" aria-label="Select 3D vault corridor"></select>
+        <button id="g3d-prev-set" class="g3d-dock-btn" type="button">◀ PREV SET</button>
+        <span id="g3d-page-label" class="g3d-page-label">CORRIDOR I · SET 1</span>
+        <button id="g3d-next-set" class="g3d-dock-btn" type="button">NEXT SET ▶</button>
+        <button id="g3d-jump-clips" class="g3d-dock-btn" type="button">▶ JUMP TO CLIPS</button>
+        <button id="g3d-video-toggle" class="g3d-dock-btn" type="button">❚❚ PAUSE CLIP</button>
+        <button id="g3d-exit-btn" class="g3d-dock-btn g3d-exit-btn" type="button">✕ EXIT 3D</button>
+      </div>
+    </div>
+  </div>
+  <script src="/gallery/clips.js"></script>
+  <script src="/JS/global.js"></script>
+  <script src="/JS/netherworld-state.js"></script>
+  <script type="module" src="/JS/castle-hud.js"></script>
+  <script src="/JS/castle-announcements.js"></script>
+  <script type="module" src="/JS/gallery.js"></script>
+  <script type="module" src="/JS/gallery-3d.js"></script>
+  <script src="/JS/pwa.js"></script>
+</body>
+</html>

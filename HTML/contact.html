@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Summoning &amp; Community Hall — Netherworld Domain</title>
+    <link rel="stylesheet" href="/CSS/global.css">
+    <link rel="stylesheet" href="/CSS/gothic-theme.css">
+    <link rel="stylesheet" href="/CSS/castle-hud.css">
+    <link rel="stylesheet" href="/CSS/contact.css">
+    <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="page-bg">
+    <div class="bg-veil"></div>
+    <canvas id="particle-canvas"></canvas>
+    <div id="occult-cursor"></div>
+
+    <section class="privilege-banner" id="contact-privilege-banner" aria-live="polite">
+        <div>
+            <div class="privilege-banner-title" id="contact-rank-heading">FLOOR 1 RIGHT CORRIDOR · SUMMONING &amp; COMMUNITY HALL</div>
+            <div class="privilege-banner-desc" id="contact-privilege-desc">Bind your signet to unlock rank-recognized Summoning Tiers and the Baron+ Council Hall.</div>
+        </div>
+        <span class="privilege-tier-pill" id="contact-privilege-pill">STANDARD WHISPER</span>
+    </section>
+
+    <div class="contact-shell">
+        <section class="container" id="summoning-desk">
+            <a href="/HTML/index.html" id="back-to-nexus">← RETURN TO 3D CASTLE</a>
+            <h1>Summoning Desk</h1>
+
+            <div class="social-links" id="direct-links">
+                <a href="https://t.me/thedevilalive" target="_blank" rel="noopener noreferrer">Direct Telegram</a>
+                <a href="https://facebook.com/YourFacebook" target="_blank" rel="noopener noreferrer">Direct Facebook</a>
+            </div>
+
+            <hr class="divider">
+            <h3>Dispatch Direct Request &amp; Tribute</h3>
+            <p class="subtitle">Upload media, record a voice note, or forge a Royal Registry decree.</p>
+
+            <div class="contact-field-group" id="decree-forge">
+                <label for="urgency-tier">TRIBUTE URGENCY TIER:</label>
+                <select id="urgency-tier">
+                    <option value="Standard Whisper">Standard Whisper (Default)</option>
+                    <option value="High Priority Decree">High Priority Decree ⚡</option>
+                    <option value="Blood Oath">Blood Oath 🩸</option>
+                </select>
+                <button id="generate-decree-btn" class="interactive" type="button">FORGE SECRET DECREE ✦</button>
+                <div id="decree-output" class="decree-output" aria-live="polite"></div>
+            </div>
+
+            <textarea id="contact-text" rows="4" maxlength="5000" placeholder="Describe your request..."></textarea>
+
+            <div class="contact-media-row" id="media-tribute">
+                <input type="file" id="contact-image" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
+                <button id="record-audio-btn" class="interactive voice-record-btn" type="button">🎙️ Record Voice Note</button>
+            </div>
+
+            <div id="audio-status" class="audio-status" aria-live="polite"></div>
+            <audio id="audio-preview" controls hidden></audio>
+
+            <button id="submit-btn" type="button" class="wax-seal-btn">
+                <span class="seal-text">Send to the Nether Emperor</span>
+            </button>
+
+            <div id="transmission-terminal" aria-live="polite">[System Ready] Awaiting transmission payload...</div>
+        </section>
+
+        <section class="container" id="community-hall">
+            <span class="privilege-banner-title">FLOOR 1 RIGHT CORRIDOR · GATHERING OF SOULS</span>
+            <h1 style="margin-top:8px;">Community Room</h1>
+            <p class="subtitle">Speak across the hall, deliberate in the Baron+ Council Chamber, or read Royal Registry Decrees.</p>
+
+            <div class="community-tabs" role="tablist" aria-label="Community channels">
+                <button class="community-tab-btn active" data-channel="public" type="button" role="tab" aria-selected="true">PUBLIC HALL</button>
+                <button class="community-tab-btn" data-channel="council" type="button" role="tab" aria-selected="false">COUNCIL [BARON+]</button>
+                <button class="community-tab-btn" data-channel="decrees" type="button" role="tab" aria-selected="false">ROYAL DECREES</button>
+            </div>
+
+            <div id="community-channel-note" class="community-lock-note" hidden></div>
+
+            <div class="contact-field-group" id="whisper-composer">
+                <input id="whisper-name" maxlength="80" placeholder="Signet or Anonymous Soul">
+                <textarea id="whisper-message" rows="3" maxlength="500" placeholder="Leave a whisper in the Community Room..."></textarea>
+                <button id="send-whisper-btn" class="interactive" type="button">POST TO COMMUNITY HALL</button>
+                <span id="whisper-status" aria-live="polite"></span>
+            </div>
+
+            <div class="recent-contact">
+                <h4 id="community-feed-heading">PUBLIC HALL CHRONICLE</h4>
+                <div id="recent-contact-feed" aria-live="polite"></div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/JS/global.js"></script>
+    <script src="/JS/netherworld-state.js"></script>
+    <script type="module" src="/JS/castle-hud.js"></script>
+    <script type="module" src="/JS/contact.js"></script>
+    <script src="/JS/pwa.js"></script>
+    <script src="/JS/castle-announcements.js"></script>
+</body>
+</html>

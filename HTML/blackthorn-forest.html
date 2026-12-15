@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forest of Wailing Souls — Netherworld Domain</title>
+<link rel="stylesheet" href="/CSS/global.css">
+<link rel="stylesheet" href="/CSS/gothic-theme.css">
+<link rel="stylesheet" href="/CSS/castle-hud.css">
+<link rel="stylesheet" href="/CSS/realm-room.css">
+<link rel="stylesheet" href="/CSS/world-interactions.css">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="realm-location-body forest-room">
+<div class="bg-veil"></div>
+<main class="realm-room-shell">
+  <header class="realm-room-header">
+    <a href="/HTML/index.html">← RETURN TO 3D CASTLE</a>
+    <span>OUTER REALM GROUNDS</span>
+    <h1>FOREST OF WAILING SOULS</h1>
+    <p>Hunt masked prowlers, investigate cursed roots, and claim hidden trophies. Souls granted Hidden Forest Paths encounter the Hollow Stag-Keeper.</p>
+  </header>
+  <section class="realm-room-grid">
+    <article class="realm-room-panel">
+      <span class="eyebrow">BLACKTHORN SIGIL</span>
+      <h2>THE VEILED MARK</h2>
+      <p>Between the roots, a black-violet mark pulses beneath the bark. Claim it to unlock the Shrine's ancient discovery seal.</p>
+      <button id="forest-sigil" class="interactive" type="button">CLAIM THE SIGIL ✦</button>
+      <a class="interactive" href="/HTML/sealed-shrine.html">PROCEED TO SHRINE</a>
+    </article>
+    <article class="realm-room-panel">
+      <span class="eyebrow">DISCOVERY LOG</span>
+      <h2>MARK THIS LOCATION</h2>
+      <p id="room-status">The realm is recording your arrival.</p>
+      <button id="mark-discovered" class="interactive" type="button">MARK AS DISCOVERED ✦</button>
+    </article>
+  </section>
+  <section id="world-interactions" aria-live="polite">
+    <p class="world-loading">THE REALM IS LISTENING...</p>
+  </section>
+</main>
+<script src="/JS/global.js"></script>
+<script src="/JS/netherworld-state.js"></script>
+<script src="/JS/realm-room.js"></script>
+<script type="module" src="/JS/castle-hud.js"></script>
+<script type="module" src="/JS/world-interactions.js"></script>
+<script src="/JS/world-quests.js"></script>
+<script src="/JS/pwa.js"></script>
+<script src="/JS/castle-announcements.js"></script>
+</body>
+</html>

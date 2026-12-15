@@ -1,0 +1,19 @@
+{
+  "id": "chapter-02-rain",
+  "title": "Chapter 2: The Rain Witness",
+  "content": "You remain beneath the eaves. In the rain, footprints appear where no one walks. They stop beside the sealed shrine road.",
+  "choices": [
+    {
+      "id": "follow-footprints",
+      "label": "FOLLOW THE FOOTPRINTS",
+      "flag": "footprints-followed",
+      "next": "chapter-03-footprints"
+    },
+    {
+      "id": "remember-shrine",
+      "label": "REMEMBER THE SHRINE",
+      "flag": "shrine-remembered",
+      "next": "chapter-03-shrine"
+    }
+  ]
+}

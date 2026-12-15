@@ -1,0 +1,263 @@
+/* ============================================================
+   NETHERWORLD CASTLE ROOMS — COMPLETE VISUAL OVERLAY
+   One castle, different chambers. Existing functionality/IDs are
+   intentionally preserved; this layer changes presentation only.
+   ============================================================ */
+:root{
+  --castle-black:#050409;
+  --castle-ink:#0a0810;
+  --castle-stone:#17131d;
+  --castle-stone-2:#211a27;
+  --castle-gold:#d7b76a;
+  --castle-gold-dim:#806d40;
+  --castle-violet:#7c3aed;
+  --castle-violet-soft:#a978ff;
+  --castle-blood:#8f1830;
+  --castle-fog:#aaa0b5;
+  --castle-line:rgba(215,183,106,.24);
+}
+body{
+  background:
+    radial-gradient(circle at 50% -10%,rgba(124,58,237,.16),transparent 36rem),
+    radial-gradient(circle at 100% 65%,rgba(143,24,48,.13),transparent 32rem),
+    linear-gradient(180deg,#08060c,#030307 70%,#08050a);
+}
+body::before{
+  content:"";
+  position:fixed;inset:0;pointer-events:none;z-index:-3;
+  opacity:.32;
+  background-image:
+    linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:linear-gradient(to bottom,#000,transparent 90%);
+}
+.realm-menu-toggle{
+  border:1px solid var(--castle-line)!important;
+  background:rgba(7,5,10,.88)!important;
+  box-shadow:0 8px 30px #000b,0 0 18px rgba(124,58,237,.12);
+  backdrop-filter:blur(10px);
+}
+.realm-menu-toggle:hover{border-color:var(--castle-gold)!important;background:#170f1d!important}
+.realm-side-menu{
+  background:
+    linear-gradient(180deg,rgba(27,18,31,.98),rgba(6,5,9,.99)),
+    radial-gradient(circle at top,rgba(124,58,237,.18),transparent 45%);
+  border-right:1px solid var(--castle-line)!important;
+}
+.realm-menu-heading{font-size:1.05rem!important;text-shadow:0 0 18px rgba(124,58,237,.35)}
+.realm-side-menu>a{border-bottom-color:rgba(215,183,106,.1)!important}
+.realm-side-menu>a:hover,.realm-side-menu>a[aria-current=page]{
+  color:#fff!important;background:linear-gradient(90deg,rgba(124,58,237,.2),transparent)!important;
+  box-shadow:inset 3px 0 var(--castle-gold);
+}
+.interactive{
+  border-color:var(--castle-line)!important;
+  background:linear-gradient(180deg,rgba(26,19,30,.94),rgba(7,6,10,.94))!important;
+  box-shadow:0 8px 25px #0008;
+}
+.interactive:hover{border-color:var(--castle-gold)!important;box-shadow:0 0 24px rgba(124,58,237,.25),0 8px 25px #000b!important}
+
+/* ---------- NEXUS / THRONE HALL ---------- */
+.nexus-body{
+  background:
+    radial-gradient(circle at 50% 20%,rgba(124,58,237,.12),transparent 30rem),
+    linear-gradient(180deg,rgba(5,4,9,.4),rgba(2,2,5,.92)),
+    url('../bg/index-bg.webp') center/cover no-repeat fixed!important;
+}
+.nexus-body #dashboard-wrapper{padding:92px 28px 70px;min-height:100vh}
+.nexus-body #dashboard-center{max-width:1500px}
+.nexus-header{
+  padding:28px 28px 22px!important;
+  border:1px solid var(--castle-line);
+  background:linear-gradient(180deg,rgba(17,12,22,.82),rgba(5,4,8,.68));
+  box-shadow:0 0 70px rgba(0,0,0,.7),inset 0 0 55px rgba(124,58,237,.045);
+  clip-path:polygon(0 0,98% 0,100% 10%,100% 90%,98% 100%,2% 100%,0 90%,0 10%);
+}
+.nexus-header::before{
+  content:"✦  THE THRONE GATEWAY  ✦";
+  display:block;color:var(--castle-gold);font-size:.58rem;letter-spacing:.38em;margin-bottom:12px;opacity:.72;
+}
+.nexus-header h1{font-size:clamp(2rem,4vw,4rem)!important;letter-spacing:.12em!important}
+#portal-grid{gap:20px!important;margin-top:24px!important}
+.portal-card{
+  border-radius:2px!important;
+  border-color:var(--castle-line)!important;
+  background:
+    linear-gradient(135deg,rgba(25,17,31,.96),rgba(5,5,9,.97)),
+    radial-gradient(circle at center,rgba(124,58,237,.14),transparent 65%)!important;
+}
+.portal-card::before{
+  content:"";
+  position:absolute;inset:10px;border:1px solid rgba(255,255,255,.05);pointer-events:none;z-index:1;
+}
+.portal-card::after{
+  content:"";
+  position:absolute;left:10%;right:10%;bottom:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--castle-gold),transparent);opacity:.35;z-index:3;
+}
+.portal-card.portal-center{height:430px!important;border-color:var(--castle-gold)!important;box-shadow:0 0 80px rgba(124,58,237,.18),0 0 35px rgba(143,24,48,.18)!important}
+.portal-card.portal-side{height:350px!important}
+.portal-card:hover{transform:translateY(-8px)!important}
+.portal-text{font-size:1.1rem!important;letter-spacing:.2em!important;color:#eee!important}
+.portal-card.portal-center .portal-text{font-size:1.65rem!important;color:var(--castle-gold)!important}
+#blood-pact-ledger{
+  max-width:760px!important;background:rgba(8,6,12,.82)!important;border-color:var(--castle-line)!important;
+}
+#blood-pact-ledger::before{content:"ROYAL RECORD";display:block;font-size:.55rem;letter-spacing:.35em;color:var(--castle-violet-soft);margin-bottom:7px}
+.ticker-container{border-color:var(--castle-line)!important;background:rgba(4,3,7,.9)!important;color:var(--castle-gold)!important}
+
+/* ---------- SHARED CHAMBER FRAMES ---------- */
+.gallery-body #gallery-wrapper,.profile-body .profile-shell,.page-bg .container,.admin-body .admin-wrapper{
+  position:relative;
+}
+.gallery-header,.profile-top,.page-bg .container>h1,.admin-header{
+  border-bottom:1px solid var(--castle-line)!important;
+}
+.gallery-header h1,.profile-top h1,.page-bg h1,.admin-header h1{
+  text-shadow:0 0 30px rgba(124,58,237,.25);
+}
+.gallery-header::before,.profile-top::before,.admin-header::before,.page-bg .container::before{
+  content:"✦  NETHERWORLD CASTLE CHAMBER  ✦";
+  display:block;color:var(--castle-gold);font-size:.55rem;letter-spacing:.35em;opacity:.65;margin-bottom:10px;
+}
+
+/* ---------- FORBIDDEN ARCHIVE ---------- */
+.gallery-body{
+  background:
+    radial-gradient(circle at 50% 0,rgba(124,58,237,.15),transparent 34rem),
+    linear-gradient(180deg,#0b0710,#030306 70%);
+}
+.gallery-body #gallery-wrapper{max-width:1500px!important;padding:110px 28px 80px!important}
+.gallery-header{
+  padding:24px 28px 22px!important;
+  background:rgba(10,7,14,.8);
+  border:1px solid var(--castle-line)!important;
+  box-shadow:0 30px 70px #0009;
+}
+.gallery-header h1{font-size:clamp(2rem,4vw,4rem)!important;letter-spacing:.08em!important}
+.gallery-fame-heading h2,.archive-toolbar,.grimoire-heading{letter-spacing:.12em!important}
+.gallery-hall-of-fame,.gallery-featured-collections,.grimoire-panel,#open-archive-container{
+  background:linear-gradient(145deg,rgba(17,12,22,.94),rgba(5,4,8,.95))!important;
+  border:1px solid var(--castle-line)!important;
+  box-shadow:0 25px 60px #0008,inset 0 0 45px rgba(124,58,237,.035);
+}
+.folder-hub-grid{gap:20px!important}
+.folder-hub-grid>*{
+  border-color:var(--castle-line)!important;
+  background:linear-gradient(145deg,#17101c,#07060b)!important;
+  box-shadow:0 20px 45px #0009!important;
+  transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease!important;
+}
+.folder-hub-grid>*:hover{transform:translateY(-6px);border-color:var(--castle-gold)!important;box-shadow:0 0 35px rgba(124,58,237,.2)!important}
+.relic-card,.collection-card,.activity-entry{border-color:rgba(215,183,106,.16)!important;background:rgba(8,6,11,.8)!important}
+
+/* ---------- SCRYING CHAMBER ---------- */
+.oracle-body{
+  background:
+    radial-gradient(circle at 50% 22%,rgba(124,58,237,.2),transparent 28rem),
+    radial-gradient(circle at 15% 80%,rgba(143,24,48,.12),transparent 24rem),
+    linear-gradient(180deg,#08050d,#020207)!important;
+}
+.oracle-body #oracle-stage{max-width:1250px;margin:auto}
+.oracle-body #top-nav{
+  border-bottom:1px solid var(--castle-line)!important;
+  background:rgba(5,4,9,.72)!important;backdrop-filter:blur(12px);
+}
+.oracle-body #hero-greeting{
+  padding:70px 25px 30px;
+  text-align:center;
+}
+.oracle-body #hero-greeting::before{
+  content:"THE SCRYING CHAMBER";
+  display:block;color:var(--castle-gold);font-size:.58rem;letter-spacing:.4em;margin-bottom:16px;
+}
+.oracle-body #main-title{font-size:clamp(2rem,5vw,4.5rem)!important;text-shadow:0 0 40px rgba(124,58,237,.3)!important}
+.oracle-body #chat-log{
+  max-width:950px;margin:auto;padding:20px;
+}
+.oracle-body .quick-pill{border-color:var(--castle-line)!important;background:rgba(14,9,20,.82)!important}
+.oracle-body .pill-box{
+  border-color:var(--castle-line)!important;
+  background:rgba(8,6,12,.96)!important;
+  box-shadow:0 -10px 40px #000b,0 0 30px rgba(124,58,237,.08);
+}
+
+/* ---------- SOUL CHAMBER ---------- */
+.profile-body{
+  background:
+    radial-gradient(circle at 50% 0,rgba(124,58,237,.15),transparent 32rem),
+    linear-gradient(180deg,#0a0710,#030306 80%);
+}
+.profile-body .profile-shell{max-width:1250px!important;padding-top:110px!important}
+.profile-top,.profile-identity,.profile-stats,.profile-tabs,.profile-panel,.profile-note{
+  background:linear-gradient(145deg,rgba(17,12,22,.92),rgba(5,4,8,.95))!important;
+  border-color:var(--castle-line)!important;
+  box-shadow:0 20px 55px #0008;
+}
+.profile-top h1{font-size:clamp(2rem,4vw,3.8rem)!important}
+.profile-seal{
+  box-shadow:0 0 45px rgba(124,58,237,.25)!important;
+  border-color:var(--castle-gold)!important;
+}
+.profile-tabs button.active,.profile-tabs button:hover{border-color:var(--castle-gold)!important;color:var(--castle-gold)!important}
+
+/* ---------- SUMMONING CHAMBER ---------- */
+.page-bg{
+  background:
+    radial-gradient(circle at 50% 0,rgba(143,24,48,.18),transparent 30rem),
+    linear-gradient(180deg,#0a060b,#030305 80%)!important;
+}
+.page-bg .container{
+  max-width:900px!important;
+  background:linear-gradient(145deg,rgba(17,11,19,.95),rgba(5,4,7,.96))!important;
+  border:1px solid var(--castle-line)!important;
+  box-shadow:0 30px 90px #000b;
+  padding:42px!important;
+}
+.page-bg .social-links a{border-color:var(--castle-line)!important;background:rgba(10,7,13,.8)!important}
+.page-bg .social-links a:hover{border-color:var(--castle-gold)!important}
+
+/* ---------- EMPEROR CONTROL ROOM ---------- */
+.admin-body{
+  background:
+    radial-gradient(circle at 50% 0,rgba(124,58,237,.14),transparent 35rem),
+    linear-gradient(180deg,#08060c,#020205 85%)!important;
+}
+.admin-wrapper{max-width:1250px!important;padding-top:45px}
+.admin-section,.metric-card,.moderation-row{
+  border-color:var(--castle-line)!important;
+  background:linear-gradient(145deg,rgba(18,13,23,.95),rgba(6,5,9,.96))!important;
+}
+.admin-header h1{font-size:clamp(2rem,4vw,3.6rem)!important}
+.metric-card{box-shadow:inset 0 0 35px rgba(124,58,237,.04)!important}
+.admin-section h2{border-bottom-color:var(--castle-line)!important}
+
+/* ---------- MAP ---------- */
+.map-body{background:#040308!important}
+.realm-map-frame{border-color:var(--castle-line)!important;box-shadow:0 30px 90px #000c,0 0 45px rgba(124,58,237,.08)!important}
+.realm-map-world{
+  background:
+    radial-gradient(circle at 48% 48%,rgba(124,58,237,.18),transparent 33%),
+    radial-gradient(circle at 20% 70%,rgba(143,24,48,.12),transparent 28%),
+    linear-gradient(135deg,#0b0810,#17101c 50%,#050409)!important;
+}
+.realm-location{border-color:rgba(215,183,106,.48)!important;background:linear-gradient(145deg,rgba(22,14,28,.96),rgba(5,4,8,.96))!important}
+.realm-location:hover{border-color:var(--castle-gold)!important;box-shadow:0 0 45px rgba(124,58,237,.35)!important}
+.realm-map-controls button{border-color:var(--castle-line)!important}
+.map-location-panel{border-color:var(--castle-line)!important}
+
+/* ---------- MOBILE ---------- */
+@media(max-width:850px){
+  .nexus-body #dashboard-wrapper{padding:86px 12px 45px}
+  .nexus-header{padding:22px 16px!important}
+  .portal-card.portal-center{height:330px!important}
+  .portal-card.portal-side{height:190px!important}
+  .gallery-body #gallery-wrapper{padding:90px 12px 45px!important}
+  .page-bg .container{padding:28px 18px!important}
+  .profile-body .profile-shell{padding-top:90px!important}
+}
+
+.nexus-body .portal-text strong{display:block;font-family:var(--font-heading);font-size:1em;letter-spacing:.16em;font-weight:600}
+.nexus-body .portal-text small{display:block;margin-top:10px;color:#91889b;font:.52rem var(--font-body);letter-spacing:.2em}
+.nexus-body .portal-card.portal-center .portal-text strong{font-size:1.15em;color:var(--castle-gold)}

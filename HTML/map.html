@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living 3D Cartography — Netherworld Domain</title>
+  <link rel="stylesheet" href="/CSS/global.css">
+  <link rel="stylesheet" href="/CSS/gothic-theme.css">
+  <link rel="stylesheet" href="/CSS/castle-hud.css">
+  <link rel="stylesheet" href="/CSS/index.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="map-body">
+  <main id="castle-viewport" data-floor="outer" data-initial-floor="outer">
+    <canvas id="castle-3d-canvas" data-testid="castle-3d-canvas" aria-label="Interactive 3D Realm Cartography"></canvas>
+
+    <section id="castle-bottom-dock" aria-label="3D Cartography Floor and Camera Controls">
+      <button type="button" id="castle-dock-toggle" class="dock-toggle-btn" aria-expanded="true">▾ HIDE CONTROLS</button>
+      <div id="castle-dock-body">
+        <div class="dock-floor-group" role="group" aria-label="Castle floor selector">
+          <button type="button" class="floor-btn" data-floor="all">ALL</button>
+          <button type="button" class="floor-btn" data-floor="f3">F3 · EMPEROR</button>
+          <button type="button" class="floor-btn" data-floor="f2">F2 · 10 VAULTS</button>
+          <button type="button" class="floor-btn" data-floor="f1">F1 · GUEST HALL</button>
+          <button type="button" class="floor-btn" data-floor="b1">B1 · SOULS</button>
+          <button type="button" class="floor-btn active" data-floor="outer">OUTER REALM</button>
+        </div>
+        <div class="dock-tools-group" role="group" aria-label="Camera and Royal Scroll tools">
+          <button type="button" id="open-royal-scroll-btn" class="map-tool-btn">📜 ROYAL SCROLL</button>
+          <button type="button" id="map-zoom-in" class="map-tool-btn" aria-label="Zoom In" title="Zoom In">+</button>
+          <button type="button" id="map-zoom-out" class="map-tool-btn" aria-label="Zoom Out" title="Zoom Out">−</button>
+          <button type="button" id="map-reset-view" class="map-tool-btn" aria-label="Reset Camera" title="Reset Camera">⌂</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="castle-hover-tip" hidden></div>
+
+    <section id="chamber-preview-card" hidden aria-live="polite">
+      <div class="chamber-card-head">
+        <span id="chamber-card-floor" class="chamber-card-floor">OUTER REALM</span>
+        <button type="button" id="chamber-card-close" class="chamber-card-close" aria-label="Close preview">×</button>
+      </div>
+      <h2 id="chamber-card-title">Realm Location</h2>
+      <p id="chamber-card-desc"></p>
+      <div id="chamber-card-meta"></div>
+      <div class="chamber-card-actions">
+        <a id="chamber-card-enter" class="chamber-enter-btn" href="/HTML/village.html">ENTER LOCATION</a>
+      </div>
+    </section>
+
+    <aside id="royal-scroll-drawer" hidden aria-label="Royal Scroll daily counts and leaderboard">
+      <div class="scroll-drawer-header">
+        <h2>📜 ROYAL SCROLL &amp; LEDGER</h2>
+        <button type="button" id="close-royal-scroll-btn" class="chamber-card-close" aria-label="Close Royal Scroll">×</button>
+      </div>
+      <div class="scroll-drawer-body">
+        <div class="scroll-metrics-grid">
+          <div class="scroll-metric-box">
+            <span class="scroll-metric-label">DAILY VISITORS</span>
+            <strong id="scroll-daily-visitors" class="scroll-metric-val">0</strong>
+          </div>
+          <div class="scroll-metric-box">
+            <span class="scroll-metric-label">SOULS BOUND TODAY</span>
+            <strong id="scroll-daily-souls" class="scroll-metric-val">0</strong>
+          </div>
+          <div class="scroll-metric-box">
+            <span class="scroll-metric-label">TOTAL VISITORS</span>
+            <strong id="scroll-total-visitors" class="scroll-metric-val">0</strong>
+          </div>
+          <div class="scroll-metric-box">
+            <span class="scroll-metric-label">TOTAL BOUND SOULS</span>
+            <strong id="scroll-total-souls" class="scroll-metric-val">0</strong>
+          </div>
+        </div>
+        <h3 class="scroll-section-title">RANK &amp; TRIBUTE LEADERBOARD</h3>
+        <div id="scroll-leaderboard-list">Loading Royal Scroll...</div>
+        <h3 class="scroll-section-title">RECENT CASTLE DECREES</h3>
+        <div id="scroll-decrees-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/JS/global.js"></script>
+  <script type="module" src="/JS/castle-hud.js"></script>
+  <script src="/JS/castle-announcements.js"></script>
+  <script type="module" src="/JS/castle-3d.js"></script>
+  <script src="/JS/pwa.js"></script>
+</body>
+</html>

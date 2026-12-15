@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shrine of the Nether Emperor — Netherworld Domain</title>
+<link rel="stylesheet" href="/CSS/global.css">
+<link rel="stylesheet" href="/CSS/gothic-theme.css">
+<link rel="stylesheet" href="/CSS/castle-hud.css">
+<link rel="stylesheet" href="/CSS/realm-room.css">
+<link rel="stylesheet" href="/CSS/world-interactions.css">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="realm-location-body shrine-room">
+<div class="bg-veil"></div>
+<main class="realm-room-shell">
+  <header class="realm-room-header">
+    <a href="/HTML/index.html">← RETURN TO 3D CASTLE</a>
+    <span>OUTER REALM SANCTUM</span>
+    <h1>SHRINE OF THE NETHER EMPEROR</h1>
+    <p>Sacrifice Soul Tribute gathered in the Village &amp; Forest to earn sealed Shrine Gallery Cards—unlocking complete video downloads under 30 seconds.</p>
+  </header>
+  <section class="realm-room-grid">
+    <article class="realm-room-panel">
+      <span class="eyebrow">TRIBUTE LOOP</span>
+      <h2>GATHER &amp; SACRIFICE</h2>
+      <p>Need more Soul Tribute? Barter in the Village of the Damned or defeat encounters in the Forest of Wailing Souls.</p>
+      <a class="interactive" href="/HTML/village.html">VISIT VILLAGE</a>
+      <a class="interactive" href="/HTML/profile.html">VIEW CHAMBER CARDS</a>
+    </article>
+    <article class="realm-room-panel">
+      <span class="eyebrow">DISCOVERY LOG</span>
+      <h2>SANCTUM RECORD</h2>
+      <p id="room-status">The shrine observes your arrival.</p>
+      <button id="mark-discovered" class="interactive" type="button">MARK AS DISCOVERED ✦</button>
+    </article>
+  </section>
+  <section id="world-interactions" aria-live="polite">
+    <p class="world-loading">THE REALM IS LISTENING...</p>
+  </section>
+  <section class="realm-room-panel" style="margin-top:20px;">
+    <span class="eyebrow">SEALED TO YOUR SIGNET</span>
+    <h2>YOUR CLAIMED SHRINE CARDS</h2>
+    <div id="shrine-gallery-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px;"></div>
+  </section>
+</main>
+<script src="/JS/global.js"></script>
+<script src="/JS/netherworld-state.js"></script>
+<script src="/JS/realm-room.js"></script>
+<script type="module" src="/JS/castle-hud.js"></script>
+<script type="module" src="/JS/world-interactions.js"></script>
+<script src="/JS/shrine-gallery-cards.js"></script>
+<script src="/JS/world-quests.js"></script>
+<script src="/JS/pwa.js"></script>
+<script src="/JS/castle-announcements.js"></script>
+</body>
+</html>

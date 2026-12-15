@@ -1,0 +1,9 @@
+.realm-menu-toggle{position:fixed;z-index:1201;top:18px;left:18px;background:rgba(9,9,12,.92);border:1px solid #8a0303;color:#d4af37;padding:11px 15px;font: .7rem var(--font-heading);letter-spacing:2px;cursor:pointer;box-shadow:0 0 18px #0009}
+.realm-menu-scrim{position:fixed;inset:0;background:#000a;z-index:1202;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.realm-side-menu{position:fixed;z-index:1203;inset:0 auto 0 0;width:min(310px,85vw);padding:78px 22px 24px;box-sizing:border-box;background:linear-gradient(160deg,#171014,#07070a 70%);border-right:1px solid #8a0303;box-shadow:15px 0 50px #000b;transform:translateX(-105%);transition:transform .28s ease}
+.realm-side-menu.open{transform:translateX(0)}.realm-menu-scrim.open{opacity:1;visibility:visible}
+.realm-menu-heading{font:1.2rem var(--font-heading);color:var(--accent-gold,#d4af37);letter-spacing:2px;margin-bottom:28px}
+.realm-menu-heading span{font:.6rem var(--font-body,monospace);color:#888;letter-spacing:2px}
+.realm-side-menu>a{display:block;text-decoration:none;color:#d5c9ae;padding:15px 10px;border-bottom:1px solid #ffffff15;font-size:.78rem;letter-spacing:1px}
+.realm-side-menu>a:hover,.realm-side-menu>a[aria-current=page]{color:var(--accent-gold,#d4af37);background:#8a030322}
+.realm-side-menu>button{margin-top:28px;width:100%;padding:12px;background:transparent;border:1px solid #8a0303;color:#cbbd9a;cursor:pointer;letter-spacing:2px}
