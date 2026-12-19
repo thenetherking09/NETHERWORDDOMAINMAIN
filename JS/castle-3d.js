@@ -193,7 +193,9 @@ class InteractiveCastleWorld {
       canMoveTo: (next, current) => {
         // Keep the initial playable area on the existing Grand Hall platform.
         // Expanded room-to-room collision is added with the connected interior geometry.
-        return next.x >= -6.7 && next.x <= 6.7 && next.z >= -5.2 && next.z <= 5.2;
+        // Keep the player inside the enclosed Grand Hall until its connected
+        // corridor and threshold collision volumes are implemented.
+        return next.x >= -6.45 && next.x <= 6.45 && next.z >= -5.0 && next.z <= 5.0;
       }
     });
     this.camera.fov = 72;
@@ -282,6 +284,8 @@ class InteractiveCastleWorld {
     doorSeal.position.set(0, 2.35, -0.18);
     doorPivot.add(doorLeft, doorRight, doorBandA, doorBandB, doorSeal);
     hall.add(doorPivot);
+    this.greatHallDoor = doorPivot;
+    this.greatHallDoorOpen = false;
 
     const doorMeta = {
       id: "grand-hall-great-doors",
@@ -870,6 +874,16 @@ class InteractiveCastleWorld {
 
   openPreview(meta) {
     if (!meta) return;
+    if (meta.action === "door" && this.greatHallDoor) {
+      this.greatHallDoorOpen = !this.greatHallDoorOpen;
+      this.greatHallDoor.rotation.y = this.greatHallDoorOpen ? -Math.PI * 0.48 : 0;
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) {
+        tip.textContent = this.greatHallDoorOpen ? "THE GREAT DOORS STAND OPEN" : "THE GREAT DOORS ARE CLOSED";
+        tip.hidden = false;
+      }
+      return;
+    }
     this.selectedChamber = meta;
     this.viewport.dataset.selectedRoom = meta.id;
 
