@@ -72,6 +72,13 @@ test("public Members Registry exposes only display name, rank and title", async 
   assert.ok(!source.includes("floor_number"));
 });
 
+test("database enforces the approved rank-to-floor allocation", async () => {
+  const source = await read("../database/netherworld_castle_completion.sql");
+  assert.ok(source.includes("when new.rank = 'Emperor' then 3"));
+  assert.ok(source.includes("when new.rank in ('King','Duke','Marquis') then 2"));
+  assert.ok(source.includes("create trigger castle_enforce_member_rank_floor"));
+});
+
 test("Empress remains Emperor-tier residence access without sovereign authority", async () => {
   const [migration, authority] = await Promise.all([
     read("../database/netherworld_castle_completion.sql"),
