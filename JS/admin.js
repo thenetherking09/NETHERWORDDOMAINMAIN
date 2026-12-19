@@ -322,13 +322,14 @@ document.addEventListener("DOMContentLoaded", () => {
     broadcastBtn.disabled = true;
     setStatus(broadcastStatus, "TRANSMITTING DECREE...");
     try {
-      await api("/api/admin/broadcast", {
+      const result = await api("/api/admin/broadcast", {
         method: "POST",
         body: JSON.stringify({ message })
       });
       broadcastInput.value = "";
-      setStatus(broadcastStatus, "✅ DECREE BROADCAST TO THE REALM.");
-      document.dispatchEvent(new CustomEvent("netherworld:announce-local", { detail: { message, voice_line: message } }));
+      setStatus(broadcastStatus, result.message || (result.telegramDelivered
+        ? "IMPERIAL DECREE PUBLISHED IN THE CASTLE AND TELEGRAM."
+        : "IMPERIAL DECREE PUBLISHED IN THE CASTLE."));
     } catch (error) {
       setStatus(broadcastStatus, `⚠️ ${error.message}`, false);
     } finally {
