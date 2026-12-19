@@ -18,10 +18,10 @@ let droneNodes = [];
 function detectWingLabel() {
   const path = location.pathname.toLowerCase();
   if (path.includes("admin")) return "F3 · EMPEROR'S CONTROL";
-  if (path.includes("gallery")) return "F2 · ARCHIVE VAULTS";
+  if (path.includes("gallery")) return "F2 · GALLERY WING";
   if (path.includes("oracle")) return "F1 · ORACLE WING";
   if (path.includes("contact")) return "F1 · SUMMONS & COMMUNITY";
-  if (path.includes("profile")) return "B1 · CHAMBER OF SOULS";
+  if (path.includes("profile")) return "BASEMENT · CHAMBER OF SOULS";
   if (path.includes("map")) return "3D REALM CARTOGRAPHY";
   return "F1 · GRAND CASTLE";
 }
@@ -264,9 +264,9 @@ function renderIdentityIntoHud(identity) {
   const crest = document.getElementById("hud-identity-crest");
   if (crest) {
     if (!identity) {
-      crest.innerHTML = `<span class="hud-crest-badge">◇</span><span>UNBOUND SOUL</span>`;
+      crest.innerHTML = `<span class="hud-crest-badge">◇</span><span>UNBOUND SIGNET</span>`;
     } else {
-      const name = String(identity.displayName || identity.signet || "Soul").slice(0, 22);
+      const name = String(identity.displayName || identity.signet || "Member").slice(0, 22);
       crest.innerHTML = `<span class="hud-crest-badge" style="color:${meta.color}">${meta.badge}</span><span>${escapeHtml(name)}</span><span class="hud-crest-rank">${escapeHtml(rank)}</span>`;
     }
   }
@@ -321,7 +321,7 @@ function buildHud() {
       </div>
       <nav class="hud-quick-links" aria-label="Primary castle wings">
         <a class="hud-btn" href="/HTML/index.html" data-wing="index">3D CASTLE</a>
-        <a class="hud-btn" href="/HTML/gallery.html" data-wing="gallery">10 VAULTS</a>
+        <a class="hud-btn" href="/HTML/gallery.html" data-wing="gallery">10 CORRIDORS</a>
         <a class="hud-btn" href="/HTML/oracle.html" data-wing="oracle">ORACLE</a>
         <a class="hud-btn" href="/HTML/contact.html" data-wing="contact">COMMUNITY</a>
       </nav>
