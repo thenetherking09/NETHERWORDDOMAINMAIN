@@ -219,13 +219,15 @@ class InteractiveCastleWorld {
       canMoveTo: (next) => {
         const x = next.x, z = next.z;
         const inGrandHall = x >= -6.45 && x <= 6.45 && z >= -5.0 && z <= 5.0;
+        const inOracleWalkway = x >= -14.8 && x <= -6.4 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
+        const inCommunityWalkway = x >= 6.4 && x <= 14.8 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
         const onUpperGallery = next.y >= 5.2 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8;
         const onImperialFloor = next.y >= 7.2 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2;
         const onStair12 = x >= 5.0 && x <= 6.5 && z >= -6.8 && z <= 3.8;
         const onStair23 = x >= 3.55 && x <= 4.95 && z >= -5.5 && z <= 3.8;
         const onBasementStair = x >= -6.5 && x <= -4.9 && z >= -4.8 && z <= 4.8;
         const inBasement = next.y <= 0.5 && x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2;
-        return inGrandHall || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
+        return inGrandHall || inOracleWalkway || inCommunityWalkway || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
       }
     });
     this.camera.fov = 72;
@@ -285,11 +287,23 @@ class InteractiveCastleWorld {
     const rear = makeBox(14.2, wallHeight, 0.48, stone);
     rear.position.set(0, wallY, -5.58);
     hall.add(rear);
-    const left = makeBox(0.48, wallHeight, 11.2, stone);
-    left.position.set(-7.08, wallY, 0);
-    const right = makeBox(0.48, wallHeight, 11.2, stone);
-    right.position.set(7.08, wallY, 0);
-    hall.add(left, right);
+    // Side walls are split around real corridor openings into the Oracle
+    // Walkway and Community Hall; the lintels preserve the Gothic wall rhythm.
+    for (const side of [-1, 1]) {
+      for (const z of [-3.65, 3.65]) {
+        const segment = makeBox(0.48, wallHeight, 3.9, stone);
+        segment.position.set(side * 7.08, wallY, z);
+        hall.add(segment);
+      }
+      const lintel = makeBox(0.58, 1.15, 3.0, edge);
+      lintel.position.set(side * 7.08, 5.25, 0);
+      hall.add(lintel);
+      const archPierA = makeBox(0.62, 4.7, 0.62, edge);
+      archPierA.position.set(side * 7.08, 2.45, -1.2);
+      const archPierB = makeBox(0.62, 4.7, 0.62, edge);
+      archPierB.position.set(side * 7.08, 2.45, 1.2);
+      hall.add(archPierA, archPierB);
+    }
 
     const frontLeft = makeBox(5.35, wallHeight, 0.48, stone);
     frontLeft.position.set(-4.42, wallY, 5.58);
