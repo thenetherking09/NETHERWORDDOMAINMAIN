@@ -121,8 +121,8 @@ class InteractiveCastleWorld {
     this.isSoftware = isSoftwareGl;
 
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
-    this.camera.position.set(0, 1.7, -3.6);
-    this.camera.lookAt(0, 1.7, -2.6);
+    this.camera.position.set(0, 1.7, 0);
+    this.camera.lookAt(0, 1.7, 1);
     this.lanternEnabled = false;
     this.carriedLantern = new THREE.SpotLight("#ffd99a", 2.2, 18, Math.PI * 0.19, 0.62, 1.2);
     this.carriedLantern.position.set(0, -0.12, 0.16);
@@ -227,6 +227,8 @@ class InteractiveCastleWorld {
       resident.position.set(position[0], position[1], position[2]);
       const robeMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.88, metalness: 0.08 });
       const faceMat = new THREE.MeshStandardMaterial({ color: "#b99a82", roughness: 0.95 });
+      const hoodMat = new THREE.MeshStandardMaterial({ color: "#17131d", roughness: 0.92, metalness: 0.04 });
+      const insigniaMat = new THREE.MeshStandardMaterial({ color: "#d8b45f", emissive: "#6b4b18", emissiveIntensity: 0.22, roughness: 0.3, metalness: 0.82 });
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.43, 1.35, 10), robeMat);
       body.position.y = 0.92;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), faceMat);
