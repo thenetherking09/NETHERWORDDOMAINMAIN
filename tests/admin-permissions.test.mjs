@@ -43,6 +43,13 @@ test("legacy shared-secret admin login is not routed or used by Realm Control", 
   assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
 });
 
+test("public Community Hall messages do not disclose Signets or private chamber names", async () => {
+  const source = await read("../api/_handlers/realm-messages.js");
+  assert.ok(source.includes("display_name,rank,title,channel,message,created_at"));
+  assert.ok(!source.includes("chamber: row.chamber"));
+  assert.ok(!source.includes("identity.signet"));
+});
+
 test("public Members Registry exposes only display name, rank and title", async () => {
   const source = await read("../api/_handlers/leaderboard.js");
   assert.ok(source.includes("const publicRegistry = activeMembers.slice(0, 15).map(({ displayName, rank, title }) => ({"));
