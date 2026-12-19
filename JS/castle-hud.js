@@ -232,8 +232,7 @@ function renderIdentityIntoHud(identity) {
       crest.innerHTML = `<span class="hud-crest-badge">◇</span><span>UNBOUND SOUL</span>`;
     } else {
       const name = String(identity.displayName || identity.signet || "Soul").slice(0, 22);
-      const trib = Math.max(0, Number(identity.soulTribute) || 0);
-      crest.innerHTML = `<span class="hud-crest-badge" style="color:${meta.color}">${meta.badge}</span><span>${escapeHtml(name)}</span><span class="hud-crest-rank">${escapeHtml(rank)}</span><span class="hud-crest-tribute">⚡${trib}</span>`;
+      crest.innerHTML = `<span class="hud-crest-badge" style="color:${meta.color}">${meta.badge}</span><span>${escapeHtml(name)}</span><span class="hud-crest-rank">${escapeHtml(rank)}</span>`;
     }
   }
 
