@@ -72,6 +72,7 @@ class InteractiveCastleWorld {
 
     this.interactiveTargets = [];
     this.canAccessImperial = false;
+    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
     this.residents = [];
     this.animatedProps = [];
     this.floorGroups = {};
@@ -1323,9 +1324,11 @@ class InteractiveCastleWorld {
     this._lastTime = now;
     const t = now * 0.001;
 
-    for (const prop of this.animatedProps) {
-      prop.mesh.rotation.y += 0.72 * dt * prop.speed;
-      prop.mesh.position.y = prop.baseY + Math.sin(t * 1.6 * prop.speed) * 0.08;
+    if (!this.reducedMotion) {
+      for (const prop of this.animatedProps) {
+        prop.mesh.rotation.y += 0.72 * dt * prop.speed;
+        prop.mesh.position.y = prop.baseY + Math.sin(t * 1.6 * prop.speed) * 0.08;
+      }
     }
 
     if (this.isTweening && this.desiredCameraPos && this.desiredTargetPos) {
