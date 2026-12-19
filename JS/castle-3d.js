@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { FirstPersonCastleController } from "/JS/first-person-controller.js";
-import { GALLERY_VAULTS } from "/lib/realm-rules.mjs";
+import { GALLERY_VAULTS, getRankIndex } from "/lib/realm-rules.mjs";
 import {
   setupCraftRenderer,
   createStoneTextureSet,
@@ -72,6 +72,7 @@ class InteractiveCastleWorld {
 
     this.interactiveTargets = [];
     this.canAccessImperial = false;
+    this.currentIdentity = null;
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
     this.residents = [];
     this.animatedProps = [];
@@ -650,6 +651,34 @@ class InteractiveCastleWorld {
     });
     f1Group.add(f1Floor, f1Border, scrollPedestal);
 
+    const lowerChamberDoors = [
+      { title: "Commoner Chambers", rank: "Commoner", x: -4.7, z: -4.15, color: "#77716b" },
+      { title: "Baronial Chambers", rank: "Baron", x: -1.6, z: -4.15, color: "#8f9aab" },
+      { title: "Viscount Chambers", rank: "Viscount", x: 1.6, z: -4.15, color: "#8aabb8" },
+      { title: "Count Chambers", rank: "Count", x: 4.7, z: -4.15, color: "#b69a78" }
+    ];
+    lowerChamberDoors.forEach(chamber => {
+      const portal = createGothicPortal({
+        width: 1.65, height: 2.55, frameMat: stoneTrim, trimMat: goldMat,
+        glowColor: chamber.color, title: chamber.title.toUpperCase(), subtitle: "FIRST FLOOR · " + chamber.rank.toUpperCase()
+      });
+      portal.position.set(chamber.x, 0.12, chamber.z);
+      portal.rotation.y = Math.PI;
+      this.registerChamber(portal, {
+        id: "rank-chamber-" + chamber.rank.toLowerCase(),
+        floor: "FLOOR 1 · LOWER NOBILITY",
+        title: chamber.title,
+        description: "The " + chamber.rank + " chamber passage belongs to the lower noble floor. Your rank determines whether its private rooms may be entered.",
+        meta: "Requires " + chamber.rank + " rank or higher",
+        rankRequirement: chamber.rank,
+        href: "/HTML/profile.html",
+        accent: chamber.color
+      });
+      f1Group.add(portal);
+    });
+
+
+
     // Left Walking Corridor -> Oracle Wing (/HTML/oracle.html)
     const leftCorridor = new THREE.Group();
     const leftDeck = makeBox(8.4, 0.3, 4.6, stoneMat);
@@ -828,6 +857,31 @@ class InteractiveCastleWorld {
         "“I maintain the archive records and collection order. The Hall of Fame preserves distinguished works and their records. Please ask if you need help locating an archive.”",
         "Hall of Fame")
     );
+    const upperChamberDoors = [
+      { title: "Marquisate Chambers", rank: "Marquis", x: -12.3, z: 3.0, color: "#a58ac7" },
+      { title: "Ducal Chambers", rank: "Duke", x: 12.3, z: 3.0, color: "#c4a0d2" },
+      { title: "Royal Chambers", rank: "King", x: 12.3, z: -3.8, color: "#d8b45e" }
+    ];
+    upperChamberDoors.forEach(chamber => {
+      const portal = createGothicPortal({
+        width: 1.8, height: 2.7, frameMat: stoneTrim, trimMat: goldMat,
+        glowColor: chamber.color, title: chamber.title.toUpperCase(), subtitle: "SECOND FLOOR · " + chamber.rank.toUpperCase()
+      });
+      portal.position.set(chamber.x, 4.0, chamber.z);
+      portal.rotation.y = chamber.x < 0 ? Math.PI / 2 : -Math.PI / 2;
+      this.registerChamber(portal, {
+        id: "rank-chamber-" + chamber.rank.toLowerCase(),
+        floor: "FLOOR 2 · UPPER NOBILITY",
+        title: chamber.title,
+        description: "The " + chamber.rank + " chamber passage belongs to the upper noble floor. Rank and private chamber authorization are checked independently.",
+        meta: "Requires " + chamber.rank + " rank or higher",
+        rankRequirement: chamber.rank,
+        href: "/HTML/profile.html",
+        accent: chamber.color
+      });
+      f2Group.add(portal);
+    });
+
     this.scene.add(f2Group);
     this.floorGroups.f2 = f2Group;
 
@@ -891,6 +945,7 @@ class InteractiveCastleWorld {
       const response = await fetch("/api/identity", { credentials: "same-origin", cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       const identity = data?.identity;
+      this.currentIdentity = identity || null;
       const permissions = Array.isArray(identity?.permissions) ? identity.permissions : [];
       this.canAccessImperial = identity?.rank === "Emperor" || permissions.some(permission => String(permission).startsWith("ADMIN_"));
       this.viewport.dataset.imperialAccess = String(this.canAccessImperial);
@@ -924,6 +979,16 @@ class InteractiveCastleWorld {
 
   openPreview(meta) {
     if (!meta) return;
+    if (meta.rankRequirement && getRankIndex(this.currentIdentity?.rank) < getRankIndex(meta.rankRequirement)) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "THIS CHAMBER REQUIRES " + meta.rankRequirement.toUpperCase() + " RANK."; tip.hidden = false; }
+      return;
+    }
+    if (meta.permissionRequirement && !(this.currentIdentity?.permissions || []).includes(meta.permissionRequirement)) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "YOUR SIGNET DOES NOT CARRY THE REQUIRED CHAMBER PERMISSION."; tip.hidden = false; }
+      return;
+    }
     if (meta.action === "door" && this.greatHallDoor) {
       this.greatHallDoorOpen = !this.greatHallDoorOpen;
       this.greatHallDoor.rotation.y = this.greatHallDoorOpen ? -Math.PI * 0.48 : 0;
