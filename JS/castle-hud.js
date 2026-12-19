@@ -98,7 +98,7 @@ function stopSynthesizedDrone() {
   }
 }
 
-function playRelicFx(type) {
+function playArchiveFx(type) {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -474,7 +474,7 @@ function buildHud() {
   });
 
   drawer.querySelectorAll(".fx-trigger[data-sound]").forEach(btn => {
-    btn.addEventListener("click", () => playRelicFx(btn.dataset.sound));
+    btn.addEventListener("click", () => playArchiveFx(btn.dataset.sound));
   });
 
   syncAudioUi(false);
