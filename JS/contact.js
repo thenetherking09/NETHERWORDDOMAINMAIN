@@ -317,6 +317,10 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Transmission failed.");
+      if (result.skipped) {
+        setStatus("REQUEST SAVED, BUT THE TELEGRAM BOT RELAY IS NOT CONFIGURED. Use the Direct Telegram link above to send this message to @thedevilalive.", "#d8bd83");
+        return;
+      }
 
       await fetch("/api/events", {
         method: "POST",
@@ -346,7 +350,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setStatus(`TRANSMISSION FAILED: ${error.message}`, "var(--blood-red)");
       window.NetherUI?.toast(error.message, "error");
     } finally {
-      submitBtn.textContent = "Send to the Nether Emperor";
+      submitBtn.textContent = "SEND REQUEST TO TELEGRAM";
       submitBtn.disabled = false;
     }
   });
