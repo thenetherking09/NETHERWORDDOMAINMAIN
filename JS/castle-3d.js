@@ -914,16 +914,16 @@ class InteractiveCastleWorld {
 
     const f3Banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 1.3),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("F3 · EMPEROR CONTROL", "ROYAL REGISTRY & BROADCASTS", "#f5d061", "#1a050b") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("F3 · IMPERIAL SANCTUM", "AUTHORITY · DECREES · REALM CONTROL", "#f5d061", "#1a050b") })
     );
     f3Banner.position.set(0, 9.65, 2.6);
     f3Group.add(f3Deck, f3GoldTrim, dais1, dais2, throneSeat, throneBack, crownRing, crownSpire, f3Banner);
     this.registerChamber(f3Group, {
       id: "emperor-control",
       floor: "FLOOR 3 · SOVEREIGN SPIRE",
-      title: "Emperor's Control Room",
+      title: "Imperial Sanctum & Realm Control",
       description: "The Imperial Sanctum governs noble titles, chamber policies, delegated administration, decrees and castle systems.",
-      meta: "Emperor Access Only",
+      meta: "Emperor / Empress and explicitly authorized administrators",
       href: "/admin/authority.html",
       accent: "#f5d061"
     });
