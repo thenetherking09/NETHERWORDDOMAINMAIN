@@ -1,8 +1,0 @@
-# Keep operational source, database dumps, migrations and test material out of
-# Vercel's static output while retaining package metadata and serverless APIs.
-/supabase/**
-/tests/**
-/test/**
-/docs/**
-/render.yaml
-/.github/**
