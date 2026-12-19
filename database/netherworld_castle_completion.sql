@@ -300,6 +300,13 @@ values
   ('commoner','Commoner','neutral','Commoner',true)
 on conflict (title_code) do nothing;
 
+-- Empress is an appointed layered title on the King rank, not a second
+-- sovereign rank. Her separate female Emperor-title capacity is checked by
+-- castle_assign_rank, and chamber.imperial grants residence access only.
+update public.castle_titles
+set rank_code = 'King', title_gender = 'female', display_title = 'Empress', enabled = true
+where title_code = 'empress';
+
 -- The Gallery Wing is available to signed-in members; upper noble chambers
 -- remain protected by their own chamber/rank policies. The Third Floor is
 -- restricted by the explicit chamber.imperial permission, never generic admin.
