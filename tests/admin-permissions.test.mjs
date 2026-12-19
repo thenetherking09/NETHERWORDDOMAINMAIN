@@ -72,6 +72,17 @@ test("public Members Registry exposes only display name, rank and title", async 
   assert.ok(!source.includes("floor_number"));
 });
 
+test("Empress remains Emperor-tier residence access without sovereign authority", async () => {
+  const [migration, authority] = await Promise.all([
+    read("../database/netherworld_castle_completion.sql"),
+    read("../api/_handlers/castle-authority.js")
+  ]);
+  assert.ok(migration.includes("set rank_code = 'Emperor'"));
+  assert.ok(migration.includes("p_rank <> 'Emperor'"));
+  assert.ok(migration.includes("'chamber.imperial'"));
+  assert.ok(authority.includes('if (!sovereign) return json(res,403,{success:false,error:"Only the Emperor may grant noble rank or title."});'));
+});
+
 test("the founder bootstrap client uses the server's canonical action", async () => {
   const [client, server] = await Promise.all([
     read("../JS/emperor-bootstrap.js"),
