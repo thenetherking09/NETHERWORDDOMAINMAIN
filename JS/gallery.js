@@ -247,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const card = document.createElement("article");
       card.className = "featured-collection-card";
       const title = document.createElement("h3");
-      title.textContent = collection.title || "Featured Relics";
+      title.textContent = collection.title || "Featured Works";
       const description = document.createElement("p");
       description.textContent = collection.description || "";
       const media = document.createElement("div");
@@ -573,15 +573,15 @@ document.addEventListener("DOMContentLoaded", () => {
     b.addEventListener("click", () => {
       const img = document.getElementById("theater-image");
       const video = document.getElementById("theater-video");
-      const name = document.getElementById("meta-name")?.textContent || "UNKNOWN RELIC";
+      const name = document.getElementById("meta-name")?.textContent || "UNKNOWN ARCHIVE WORK";
       const source = name + (img?.src || "") + (video?.src || "");
       let hash = 0;
       for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) >>> 0;
       const omens = [
         "NO ACTIVE CURSE DETECTED — residue only.",
-        "TRACE CURSE DETECTED — visual residue is clinging to this relic.",
+        "ARCHIVE ANOMALY DETECTED — visual residue remains on this work.",
         "HIGH OMEN — archive signature is unstable. Handle with caution.",
-        "SEALED MEMORY — this relic carries a dormant Netherworld echo."
+        "SEALED MEMORY — this work carries a dormant Netherworld echo."
       ];
       const omen = omens[hash % omens.length];
       result.textContent = "☠ " + omen;
@@ -900,7 +900,7 @@ async function renderGrimoire() {
     label.textContent = item.item_key || ("SOUL " + (idx + 1));
     const img = document.createElement("img");
     img.src = payload.vault && payload.imageNumber ? "/gallery/" + encodeURIComponent(payload.vault) + "/" + Number(payload.imageNumber) + ".jpg" : payload.path || "";
-    img.alt = "Bound Gallery relic " + (idx + 1);
+    img.alt = "Gallery archive work " + (idx + 1);
     img.style.cssText = "width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--blood-red);";
     wrap.append(label, img);
     grid.appendChild(wrap);
