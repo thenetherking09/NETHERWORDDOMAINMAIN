@@ -22,6 +22,7 @@ export class FirstPersonCastleController {
     onCloseInteraction = () => {},
     onTargetChange = () => {},
     canMoveTo = () => true,
+    getGroundHeight = () => 0,
     eyeHeight = 1.7,
     walkSpeed = 3.1,
     runSpeed = 5.0,
@@ -41,6 +42,7 @@ export class FirstPersonCastleController {
     this.onTargetChange = onTargetChange;
     this.currentTarget = null;
     this.canMoveTo = canMoveTo;
+    this.getGroundHeight = typeof getGroundHeight === "function" ? getGroundHeight : () => 0;
     this.eyeHeight = eyeHeight;
     this.walkSpeed = walkSpeed;
     this.runSpeed = runSpeed;
@@ -160,7 +162,7 @@ export class FirstPersonCastleController {
 
     const speed = this.keys.has("shift") ? this.runSpeed : this.walkSpeed;
     this.nextPosition.copy(this.camera.position).addScaledVector(this.direction, speed * dt);
-    this.nextPosition.y = this.eyeHeight;
+    this.nextPosition.y = this.getGroundHeight(this.nextPosition.x, this.nextPosition.z) + this.eyeHeight;
 
     if (this.canMoveTo(this.nextPosition, this.camera.position)) {
       this.camera.position.copy(this.nextPosition);
