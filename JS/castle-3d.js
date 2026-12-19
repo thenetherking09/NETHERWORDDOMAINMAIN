@@ -22,7 +22,7 @@ const FLOOR_PRESETS = {
     target: new THREE.Vector3(0, 8.0, -1.0)
   },
   f2: {
-    label: "F2 · 10 VAULTS",
+    label: "F2 · GALLERY WING",
     pos: new THREE.Vector3(0, 8.8, 17.8),
     target: new THREE.Vector3(0, 4.1, -1.5)
   },
@@ -36,11 +36,6 @@ const FLOOR_PRESETS = {
     pos: new THREE.Vector3(0, -0.3, 14.2),
     target: new THREE.Vector3(0, -3.5, 0)
   },
-  outer: {
-    label: "OUTER REALM",
-    pos: new THREE.Vector3(0, 15.8, 34),
-    target: new THREE.Vector3(0, 0.2, 10.5)
-  }
 };
 
 // Pre-allocated math scratch objects outside render loop
@@ -67,58 +62,6 @@ function createCornerTower(height, stoneMat, trimMat, roofMat) {
   spire.position.y = 0.6 + height + 1.25;
   tower.add(basePlinth, shaft, collar, spire);
   return tower;
-}
-
-/** Multi-part gothic cottage for Village of the Damned (plinth + timber posts + walls + gabled roof + chimney + lantern) */
-function createVillageCottage(stoneMat, wallMat, timberMat, roofMat, lanternMat) {
-  const house = new THREE.Group();
-  const plinth = makeBox(2.3, 0.28, 2.3, stoneMat);
-  plinth.position.y = 0.14;
-  const body = makeBox(2.05, 1.4, 2.05, wallMat);
-  body.position.y = 0.98;
-
-  // Timber corner beams
-  [[-0.98, -0.98], [0.98, -0.98], [-0.98, 0.98], [0.98, 0.98]].forEach(([bx, bz]) => {
-    const beam = makeBox(0.18, 1.44, 0.18, timberMat);
-    beam.position.set(bx, 0.98, bz);
-    house.add(beam);
-  });
-
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.35, 4), roofMat);
-  roof.position.y = 2.35;
-  roof.rotation.y = Math.PI / 4;
-
-  const chimney = makeBox(0.32, 0.95, 0.32, stoneMat);
-  chimney.position.set(0.55, 2.35, -0.45);
-
-  const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), lanternMat);
-  lantern.position.set(0, 1.15, 1.12);
-
-  const shadow = createContactShadow(1.65, 0.38);
-  shadow.position.y = 0.015;
-
-  house.add(plinth, body, roof, chimney, lantern, shadow);
-  return house;
-}
-
-/** Multi-part hero pine tree (roots/plinth + gnarled trunk + 3 layered foliage tiers + contact shadow) */
-function createWailingPine(scale, trunkMat, leafMat) {
-  const tree = new THREE.Group();
-  const roots = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.35, 6), trunkMat);
-  roots.position.y = 0.175;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 1.65, 7), trunkMat);
-  trunk.position.y = 1.05;
-  const tier1 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.35, 7), leafMat);
-  tier1.position.y = 1.95;
-  const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.2, 7), leafMat);
-  tier2.position.y = 2.75;
-  const tier3 = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.0, 7), leafMat);
-  tier3.position.y = 3.45;
-  const shadow = createContactShadow(1.25, 0.36);
-  shadow.position.y = 0.015;
-  tree.add(roots, trunk, tier1, tier2, tier3, shadow);
-  tree.scale.setScalar(scale);
-  return tree;
 }
 
 class InteractiveCastleWorld {
@@ -606,7 +549,7 @@ class InteractiveCastleWorld {
 
     const b1Banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 1.3),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("B1 · CHAMBER OF SOULS", "RANK · TITLE · CHAMBERS", "#c084fc") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("B1 · CHAMBER OF SOULS", "IDENTITY · TITLE · PERSONAL CHAMBER", "#c084fc") })
     );
     b1Banner.position.set(0, -2.15, 5.25);
     b1Group.add(b1Slab, b1Rim, altarPlinth, altarPedestal, soulShadow, soulPrism, b1Banner);
@@ -615,7 +558,7 @@ class InteractiveCastleWorld {
       floor: "BASEMENT · B1",
       title: "Chamber of Souls",
       description: "Inspect your rank, Title, Permissions, customize your visitor chamber, or claim a Noble Chamber (Baron+).",
-      meta: "Basement Sanctuary · Profile & Shrine Cards",
+      meta: "Basement Sanctuary · Profile & Personal Collections",
       href: "/HTML/profile.html",
       accent: "#c084fc"
     });
@@ -636,7 +579,7 @@ class InteractiveCastleWorld {
     const basementRail = makeBox(0.14, 1.05, 9.3, stoneTrim);
     basementRail.position.set(-6.5, -1.65, 0);
     basementStair.add(basementRail);
-    f1Group.add(basementStair);
+    b1Group.add(basementStair);
 
     // ======================================================================
     // FLOOR 1 (Y = 0): GRAND GUEST HALL + ROYAL SCROLL + LEFT/RIGHT CORRIDORS
@@ -666,7 +609,7 @@ class InteractiveCastleWorld {
     scrollTube.position.y = 1.48;
     const scrollPlaque = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4, 0.85),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("ROYAL SCROLL", "DAILY COUNTS & LEADERBOARD", "#f5d061") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("CASTLE LEDGER", "MEMBERS · ANNOUNCEMENTS · RECORDS", "#f5d061") })
     );
     scrollPlaque.position.set(0, 2.25, 0);
     const scrollShadow = createContactShadow(1.65, 0.42);
@@ -676,8 +619,8 @@ class InteractiveCastleWorld {
     this.registerChamber(scrollPedestal, {
       id: "royal-scroll",
       floor: "FLOOR 1 · GUEST HALL",
-      title: "Royal Scroll & Leaderboard",
-      description: "Daily visitor counts, bound souls, and the Castle Rank & Soul Tribute Leaderboard.",
+      title: "Royal Registry & Castle Ledger",
+      description: "The public registry records castle membership, noble titles, official announcements and public realm statistics.",
       meta: "Click to unroll the Scroll Ledger",
       action: "scroll",
       accent: "#f5d061"
@@ -799,7 +742,7 @@ class InteractiveCastleWorld {
         trimMat: goldMat,
         glowColor: vault.accent,
         title: `${vault.numeral} · ${vault.label}`,
-        subtitle: "3D GALLERY VAULT"
+        subtitle: "GALLERY WING CORRIDOR"
       });
       arch.position.set(x, y, z);
 
@@ -815,7 +758,7 @@ class InteractiveCastleWorld {
         id: `vault-${vault.key.toLowerCase()}`,
         vaultKey: vault.key,
         floor: "FLOOR 2 · ARCHIVE GALLERY",
-        title: `${vault.numeral} · ${vault.label} Vault`,
+        title: `${vault.numeral} · ${vault.label} Corridor`,
         description: vault.tagline,
         meta: "Checking archive counts...",
         href: `/HTML/gallery.html?vault=${encodeURIComponent(vault.key)}&view=3d`,
@@ -872,7 +815,7 @@ class InteractiveCastleWorld {
       id: "emperor-control",
       floor: "FLOOR 3 · SOVEREIGN SPIRE",
       title: "Emperor's Control Room",
-      description: "Promote Commoners up to King, assign Noble Chambers, manage Shrine Cards, and issue voice-over broadcasts.",
+      description: "The Imperial Sanctum governs noble titles, chamber policies, delegated administration, decrees and castle systems.",
       meta: "Emperor Access Only",
       href: "/admin/admin.html",
       accent: "#f5d061"
