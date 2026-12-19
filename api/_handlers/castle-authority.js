@@ -54,7 +54,7 @@ export default async function handler(req, res) {
 
   try {
     let sovereign = await isSovereign(identity.id);
-    const configuredSovereignSignet = cleanString(process.env.NETHER_EMPEROR_SIGNET,100);
+    const configuredSovereignSignet = cleanString(process.env.NETHER_EMPEROR_SIGNET,100) || "NETHERWORLD DOMAIN EMPEROR";
     if (!sovereign && configuredSovereignSignet && identity.signet===configuredSovereignSignet) {
       // The database RPC binds the founder, rank, Imperial chamber, permission,
       // decree, event and audit record atomically. The environment Signet is
@@ -92,7 +92,7 @@ export default async function handler(req, res) {
       ]);
       return json(res,200,{
         success:true,
-        authority:{isSovereign:sovereign,permissions:identity.permissions || []},
+        authority:{isSovereign:sovereign,signet:identity.signet,permissions:identity.permissions || []},
         ranks:["Commoner","Baron","Viscount","Count","Marquis","Duke","King","Emperor"],
         capacity:capacity.data || [],
         titles:titles.data || [],
