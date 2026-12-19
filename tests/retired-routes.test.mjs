@@ -9,6 +9,8 @@ function responseRecorder() {
   const state = { statusCode:0, body:null, headers:{} };
   return {
     state,
+    get statusCode() { return state.statusCode; },
+    set statusCode(value) { state.statusCode=value; },
     setHeader(name,value) { state.headers[name]=value; },
     status(code) { state.statusCode=code; return this; },
     json(body) { state.body=body; return this; },
