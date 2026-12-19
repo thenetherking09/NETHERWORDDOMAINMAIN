@@ -86,6 +86,49 @@ after insert or update on public.member_world_profiles
 deferrable initially deferred
 for each row execute function public.enforce_configured_emperor_profile();
 
+-- A member's assigned rank determines the floor of their noble chamber.
+-- Chamber of Souls remains a separate private basement space.
+create or replace function public.enforce_member_rank_floor()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $$
+declare
+  v_expected_floor integer;
+begin
+  v_expected_floor := case
+    when new.rank = 'Emperor' then 3
+    when new.rank in ('King','Duke','Marquis') then 2
+    else 1
+  end;
+
+  if new.floor_number is distinct from v_expected_floor then
+    raise exception 'Rank % belongs on floor %, not floor %.', new.rank, v_expected_floor, new.floor_number;
+  end if;
+
+  return new;
+end;
+$$;
+
+update public.member_world_profiles
+set floor_number = case
+  when rank = 'Emperor' then 3
+  when rank in ('King','Duke','Marquis') then 2
+  else 1
+end
+where floor_number is distinct from case
+  when rank = 'Emperor' then 3
+  when rank in ('King','Duke','Marquis') then 2
+  else 1
+end;
+
+drop trigger if exists castle_enforce_member_rank_floor on public.member_world_profiles;
+create trigger castle_enforce_member_rank_floor
+before insert or update of rank, floor_number on public.member_world_profiles
+for each row execute function public.enforce_member_rank_floor();
+
+
 create or replace function public.enforce_canonical_sovereign_config()
 returns trigger
 language plpgsql
