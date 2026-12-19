@@ -36,7 +36,7 @@ export default async function handler(req, res) {
     }
 
     const result = await supabaseRequest(
-      "realm_messages?select=id,visitor_key,display_name,rank,chamber,title,channel,message,created_at&status=eq.published&order=created_at.desc&limit=60"
+      "realm_messages?select=id,visitor_key,display_name,rank,title,channel,message,created_at&status=eq.published&order=created_at.desc&limit=60"
     );
     if (!result.response.ok) return json(res, 503, { success: false, error: "Message archive unavailable." });
 
@@ -44,7 +44,6 @@ export default async function handler(req, res) {
       id: row.id,
       display_name: row.display_name,
       rank: row.rank || "Commoner",
-      chamber: row.chamber || "Unchosen Chamber",
       title: row.title || "",
       channel: row.channel || (row.visitor_key === "royal-herald" ? "decrees" : "public"),
       message: row.message,
@@ -86,7 +85,7 @@ export default async function handler(req, res) {
   if (message.length < 3) return json(res, 400, { success: false, error: "Whisper is too short." });
 
   const displayName = identity
-    ? (identity.displayName || identity.signet)
+    ? (identity.displayName || "Castle Member")
     : (cleanString(body.displayName || "Anonymous Soul", 80) || "Anonymous Soul");
 
   const payload = {
