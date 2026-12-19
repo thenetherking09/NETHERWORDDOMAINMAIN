@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+
+test("each active control API enforces its dedicated castle permission", async () => {
+  const handlers = [
+    ["../api/_handlers/admin/broadcast.js", "ADMIN_BROADCAST"],
+    ["../api/_handlers/admin/community.js", "ADMIN_COMMUNITY"],
+    ["../api/_handlers/admin/metrics.js", "ADMIN_STATISTICS"],
+    ["../api/_handlers/admin/moderation.js", "ADMIN_MODERATION"],
+    ["../api/_handlers/admin/oracle.js", "ADMIN_ORACLE"],
+    ["../api/_handlers/telegram.js", "ADMIN_SYSTEM"]
+  ];
+  for (const [path, permission] of handlers) {
+    const source = await read(path);
+    assert.match(source, /requireCastlePermission/);
+    assert.ok(source.includes(permission), path + " must enforce " + permission);
+    assert.doesNotMatch(source, /requireAdmin\s*\(/, path + " must not use the legacy shared admin session");
+  }
+});
+
+test("gallery and system configuration require separate permissions", async () => {
+  const source = await read("../api/_handlers/admin/config.js");
+  assert.match(source, /scope === "gallery"[\s\S]*ADMIN_GALLERY/);
+  assert.match(source, /scope === "system"[\s\S]*ADMIN_SYSTEM/);
+  assert.match(source, /needsGallery[\s\S]*ADMIN_GALLERY/);
+  assert.match(source, /needsSystem[\s\S]*ADMIN_SYSTEM/);
+});
+
+test("legacy shared-secret admin login is not routed or used by Realm Control", async () => {
+  const [router, script, html] = await Promise.all([
+    read("../api/[...path].js"),
+    read("../JS/admin.js"),
+    read("../admin/admin.html")
+  ]);
+  assert.doesNotMatch(router, /\/api\/admin\/auth/);
+  assert.match(router, /\/api\/admin\/oracle/);
+  assert.match(script, /\/api\/castle-authority/);
+  assert.doesNotMatch(script, /\/api\/admin\/auth|authenticateAdmin|NETHER_ADMIN_CODE/);
+  assert.match(html, /id="control-room" hidden/);
+  assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
+});
+
+test("moderation and statistics responses avoid exposing Signets and visitor keys", async () => {
+  const [moderation, metrics, oracle] = await Promise.all([
+    read("../api/_handlers/admin/moderation.js"),
+    read("../api/_handlers/admin/metrics.js"),
+    read("../api/_handlers/admin/oracle.js")
+  ]);
+  assert.doesNotMatch(moderation, /members\?select=[^"]*signet/);
+  assert.doesNotMatch(metrics, /visitor_metrics\?select=[^"]*visitor_key/);
+  assert.doesNotMatch(oracle, /memberSignet\s*:/);
+});
