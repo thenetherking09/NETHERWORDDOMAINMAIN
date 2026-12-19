@@ -691,7 +691,7 @@ class InteractiveCastleWorld {
       frameMat: stoneTrim,
       trimMat: goldMat,
       glowColor: "#93c5fd",
-      title: "ORACLE WING",
+      title: "ORACLE WALKWAY",
       subtitle: "3D SCRYING · LIVE VOICE"
     });
     oraclePortal.position.set(-12.5, 0.13, 0);
@@ -700,7 +700,7 @@ class InteractiveCastleWorld {
     this.registerChamber(leftCorridor, {
       id: "oracle-wing",
       floor: "FLOOR 1 · LEFT CORRIDOR",
-      title: "Oracle Wing",
+      title: "Oracle Walkway",
       description: "Moon-silver corridor leading to 3D Scrying Sanctum, Storytelling with Images, and Live Gemini Oracle Voice.",
       meta: "Left Walkway · 3D Sanctum & Live Voice",
       href: "/HTML/oracle.html",
@@ -720,18 +720,38 @@ class InteractiveCastleWorld {
       frameMat: crimsonMat,
       trimMat: goldMat,
       glowColor: "#f87171",
-      title: "COMMUNITY & SUMMONS",
-      subtitle: "RIGHT CORRIDOR · COUNCIL"
+      title: "ENVOY WALKWAY",
+      subtitle: "COMMUNITY · DIPLOMACY · DECREES"
     });
     contactPortal.position.set(12.5, 0.13, 0);
     contactPortal.rotation.y = -Math.PI * 0.18;
-    rightCorridor.add(rightDeck, rightTrim, contactPortal);
+    const communityPortal = createGothicPortal({
+      width: 2.2,
+      height: 2.7,
+      frameMat: stoneTrim,
+      trimMat: goldMat,
+      glowColor: "#c084fc",
+      title: "COMMUNITY HALL",
+      subtitle: "MEMBER HALL · PUBLIC NOTICES"
+    });
+    communityPortal.position.set(8.2, 0.13, 0);
+    communityPortal.rotation.y = -Math.PI * 0.18;
+    rightCorridor.add(rightDeck, rightTrim, contactPortal, communityPortal);
+    this.registerChamber(communityPortal, {
+      id: "community-hall",
+      floor: "FLOOR 1 · GRAND HALL WING",
+      title: "Community Hall",
+      description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
+      meta: "Public Community Hall",
+      href: "/HTML/contact.html",
+      accent: "#c084fc"
+    });
     this.registerChamber(rightCorridor, {
-      id: "contact-community-wing",
+      id: "envoy-walkway",
       floor: "FLOOR 1 · RIGHT CORRIDOR",
-      title: "Summoning & Community Room",
-      description: "Public Hall, Baron+ Council Chamber, Royal Decrees ledger, and rank-privileged Sovereign Summons.",
-      meta: "Right Walkway · Community & Contact",
+      title: "Envoy Walkway",
+      description: "The castle’s diplomatic passage for community messages, correspondence, public announcements and authorized council access.",
+      meta: "Community · Diplomacy · Royal Decrees",
       href: "/HTML/contact.html",
       accent: "#f87171"
     });
