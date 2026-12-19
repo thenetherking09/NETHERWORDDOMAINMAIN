@@ -1,3 +1,4 @@
+import { deriveConversationAesKey, encryptPrivateMessage, decryptPrivateMessage } from "/lib/private-crypto.mjs";
 const $ = id => document.getElementById(id);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -209,33 +210,6 @@ async function unlockOrCreateKey() {
   setStatus("Private encryption is unlocked on this device. Your private key never leaves the browser.");
 }
 
-async function deriveConversationAesKey(privateKey, peerPublicKeyText, conversationKey) {
-  const peerPublicKey = await crypto.subtle.importKey(
-    "spki",
-    fromBase64(peerPublicKeyText),
-    { name:"ECDH", namedCurve:"P-256" },
-    false,
-    []
-  );
-  const sharedSecret = await crypto.subtle.deriveBits(
-    { name:"ECDH", public:peerPublicKey },
-    privateKey,
-    256
-  );
-  const hkdfMaterial = await crypto.subtle.importKey("raw", sharedSecret, "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey(
-    {
-      name:"HKDF",
-      hash:"SHA-256",
-      salt:encoder.encode(conversationKey),
-      info:encoder.encode("netherworld-castle-private-message-v1")
-    },
-    hkdfMaterial,
-    { name:"AES-GCM", length:256 },
-    false,
-    ["encrypt","decrypt"]
-  );
-}
 
 async function loadDirectory() {
   const data = await api("/api/private-messages?mode=directory");
@@ -260,17 +234,13 @@ function showEmptyThread(message) {
 async function decryptMessage(message, conversationKey) {
   const mine = message.sender_id === identity.id;
   const peerPublicKey = mine ? message.recipient_public_key : message.sender_public_key;
-  const aesKey = await deriveConversationAesKey(
+  return decryptPrivateMessage(
     cryptoState.privateKey,
     peerPublicKey,
-    conversationKey
+    conversationKey,
+    message.iv,
+    message.ciphertext
   );
-  const clear = await crypto.subtle.decrypt(
-    { name:"AES-GCM", iv:fromBase64(message.iv) },
-    aesKey,
-    fromBase64(message.ciphertext)
-  );
-  return decoder.decode(clear);
 }
 
 async function loadConversation() {
@@ -345,16 +315,11 @@ async function sendPrivateMessage(event) {
   const sendButton = $("private-message-send");
   sendButton.disabled = true;
   try {
-    const aesKey = await deriveConversationAesKey(
+    const encrypted = await encryptPrivateMessage(
       cryptoState.privateKey,
       conversation.peerKey.publicKey,
-      conversation.conversationKey
-    );
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const encrypted = await crypto.subtle.encrypt(
-      { name:"AES-GCM", iv },
-      aesKey,
-      encoder.encode(content)
+      conversation.conversationKey,
+      content
     );
     await api("/api/private-messages", {
       method:"POST",
@@ -362,8 +327,8 @@ async function sendPrivateMessage(event) {
       body:JSON.stringify({
         action:"send",
         recipientId:activeRecipient,
-        iv:toBase64(iv),
-        ciphertext:toBase64(encrypted)
+        iv:encrypted.iv,
+        ciphertext:encrypted.ciphertext
       })
     });
     $("private-message-compose").value = "";
