@@ -141,6 +141,7 @@ class InteractiveCastleWorld {
 
     this.initScene();
     this.buildArchitecture();
+    this.buildGrandHallInterior();
     this.bindUi();
     this.initEntranceGate();
     this.loadLiveStats();
@@ -214,6 +215,168 @@ class InteractiveCastleWorld {
       this.renderer.setSize(w, h, false);
       if (this.isSoftware) this.requestRender();
     });
+  }
+
+
+  /**
+   * Physical first-person Grand Hall shell. This is deliberately a real room,
+   * not another floating map platform: floor, enclosing walls, arches, pillars,
+   * ceiling ribs, banners and a usable entrance door share one coordinate space.
+   */
+  buildGrandHallInterior() {
+    const stone = new THREE.MeshStandardMaterial({ color: "#282331", roughness: 0.9, metalness: 0.08 });
+    const edge = new THREE.MeshStandardMaterial({ color: "#51404a", roughness: 0.62, metalness: 0.32 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: "#24150f", roughness: 0.78, metalness: 0.08 });
+    const iron = new THREE.MeshStandardMaterial({ color: "#17151c", roughness: 0.38, metalness: 0.78 });
+    const gold = new THREE.MeshStandardMaterial({ color: "#b8944e", roughness: 0.3, metalness: 0.82 });
+    const candle = new THREE.MeshStandardMaterial({
+      color: "#ffd99a", emissive: "#ff9d42", emissiveIntensity: 1.45, roughness: 0.22
+    });
+    const hall = new THREE.Group();
+    hall.name = "physical-grand-hall";
+
+    // The existing first-floor slab remains the structural floor; these inset
+    // tiles and border make the playable interior legible at eye level.
+    const tileMat = new THREE.MeshStandardMaterial({ color: "#37313a", roughness: 0.88, metalness: 0.12 });
+    for (let x = -5; x <= 5; x += 2) {
+      for (let z = -4; z <= 4; z += 2) {
+        const tile = makeBox(1.92, 0.035, 1.92, tileMat);
+        tile.position.set(x, 0.145, z);
+        hall.add(tile);
+      }
+    }
+
+    const wallHeight = 5.8;
+    const wallY = 0.12 + wallHeight / 2;
+    // Rear wall and side walls close the room. The front wall is split around
+    // the great entrance so the player can see the gate threshold.
+    const rear = makeBox(14.2, wallHeight, 0.48, stone);
+    rear.position.set(0, wallY, -5.58);
+    hall.add(rear);
+    const left = makeBox(0.48, wallHeight, 11.2, stone);
+    left.position.set(-7.08, wallY, 0);
+    const right = makeBox(0.48, wallHeight, 11.2, stone);
+    right.position.set(7.08, wallY, 0);
+    hall.add(left, right);
+
+    const frontLeft = makeBox(5.35, wallHeight, 0.48, stone);
+    frontLeft.position.set(-4.42, wallY, 5.58);
+    const frontRight = makeBox(5.35, wallHeight, 0.48, stone);
+    frontRight.position.set(4.42, wallY, 5.58);
+    const entranceLintel = makeBox(3.45, 1.15, 0.72, edge);
+    entranceLintel.position.set(0, 5.35, 5.58);
+    hall.add(frontLeft, frontRight, entranceLintel);
+
+    // Heavy timber double doors, hinged as one ceremonial gate leaf pair.
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(0, 0.15, 5.28);
+    const doorLeft = makeBox(1.48, 4.65, 0.22, darkWood);
+    doorLeft.position.set(-0.76, 2.32, 0);
+    const doorRight = makeBox(1.48, 4.65, 0.22, darkWood);
+    doorRight.position.set(0.76, 2.32, 0);
+    const doorBandA = makeBox(3.05, 0.16, 0.3, iron);
+    doorBandA.position.set(0, 1.25, 0);
+    const doorBandB = makeBox(3.05, 0.16, 0.3, iron);
+    doorBandB.position.set(0, 3.45, 0);
+    const doorSeal = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), gold);
+    doorSeal.position.set(0, 2.35, -0.18);
+    doorPivot.add(doorLeft, doorRight, doorBandA, doorBandB, doorSeal);
+    hall.add(doorPivot);
+
+    const doorMeta = {
+      id: "grand-hall-great-doors",
+      floor: "FLOOR 1 · GRAND HALL",
+      title: "The Great Castle Doors",
+      description: "The monumental entrance to the Netherworld Castle. The outer threshold and gate passage will be connected during the entrance-wing build.",
+      meta: "Grand Hall · Main Entrance",
+      action: "door",
+      accent: "#d6b46a"
+    };
+    doorPivot.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.interactionMeta = doorMeta;
+        this.interactiveTargets.push(obj);
+      }
+    });
+
+    // Repeating stone piers, carved capitals and Gothic ribs establish scale.
+    for (const x of [-5.6, -2.9, 2.9, 5.6]) {
+      for (const z of [-4.25, 4.25]) {
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.34, 5.35, 10), edge);
+        pier.position.set(x, 2.82, z);
+        const capital = makeBox(0.82, 0.28, 0.82, gold);
+        capital.position.set(x, 5.48, z);
+        const base = makeBox(0.8, 0.28, 0.8, edge);
+        base.position.set(x, 0.3, z);
+        hall.add(pier, capital, base);
+      }
+    }
+    for (const x of [-4.2, 0, 4.2]) {
+      const rib = makeBox(0.22, 0.24, 10.2, edge);
+      rib.position.set(x, 5.78, 0);
+      hall.add(rib);
+    }
+    const ceiling = makeBox(14.2, 0.32, 11.2, darkWood);
+    ceiling.position.set(0, 6.05, 0);
+    hall.add(ceiling);
+
+    // Wall-mounted banners and warm sconces; emissive fixtures add atmosphere
+    // without requiring autoplay audio or an external asset.
+    for (const x of [-5.95, 5.95]) {
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.35, 2.55),
+        new THREE.MeshStandardMaterial({ color: x < 0 ? "#651b2a" : "#29223d", roughness: 0.92, side: THREE.DoubleSide })
+      );
+      banner.position.set(x, 3.45, -5.28);
+      hall.add(banner);
+      const bracket = makeBox(0.18, 0.18, 0.58, iron);
+      bracket.position.set(x, 4.85, -5.18);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), candle);
+      flame.position.set(x, 2.55, -5.05);
+      const light = new THREE.PointLight("#ffad62", 1.25, 7, 2);
+      light.position.copy(flame.position);
+      hall.add(bracket, flame, light);
+    }
+
+    // Central chandelier suspended above the hall's central aisle.
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.25, 8), iron);
+    chain.position.set(0, 5.35, -0.4);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.075, 8, 24), gold);
+    ring.position.set(0, 4.65, -0.4);
+    ring.rotation.x = Math.PI / 2;
+    hall.add(chain, ring);
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i / 8) * Math.PI * 2;
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), candle);
+      flame.position.set(Math.cos(angle), 4.65, -0.4 + Math.sin(angle));
+      const light = new THREE.PointLight("#ffbd78", 0.55, 4.5, 2);
+      light.position.copy(flame.position);
+      hall.add(flame, light);
+    }
+
+    // Grand Hall orientation plaque is a real interactable object.
+    const registry = new THREE.Group();
+    const plaque = makeBox(2.2, 1.35, 0.18, darkWood);
+    plaque.position.set(0, 2.55, -5.22);
+    const plaqueFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.9, 1.05),
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("THE GRAND HALL", "GUEST HALL · ROYAL REGISTRY", "#d8bd83"), side: THREE.DoubleSide })
+    );
+    plaqueFace.position.set(0, 2.55, -5.105);
+    registry.add(plaque, plaqueFace);
+    this.registerChamber(registry, {
+      id: "grand-hall-registry",
+      floor: "FLOOR 1 · GRAND HALL",
+      title: "Grand Hall & Royal Registry",
+      description: "The public heart of the castle: orientation, public decrees, the Royal Registry and access to authorized first-floor corridors.",
+      meta: "Grand Hall · Public Orientation",
+      href: "/registry",
+      accent: "#d8bd83"
+    });
+    hall.add(registry);
+
+    this.scene.add(hall);
+    this.grandHallInterior = hall;
   }
 
   registerChamber(meshOrGroup, meta) {
