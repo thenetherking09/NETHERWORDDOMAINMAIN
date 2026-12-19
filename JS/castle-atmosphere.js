@@ -13,6 +13,7 @@ try {
 } catch {}
 
 if (volume) volume.value = String(audio.volume);
+try { audio.muted = localStorage.getItem("castle-ambience-muted") === "yes"; } catch {}
 
 function updateControls() {
   if (toggle) {
@@ -40,6 +41,7 @@ toggle?.addEventListener("click", async () => {
 
 mute?.addEventListener("click", () => {
   audio.muted = !audio.muted;
+  try { localStorage.setItem("castle-ambience-muted", audio.muted ? "yes" : "no"); } catch {}
   updateControls();
 });
 
