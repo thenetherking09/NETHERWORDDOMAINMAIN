@@ -811,11 +811,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/api/oracle", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "x-nether-visitor": window.NetherWorldState?.visitorKey?.() || localStorage.getItem("nether-visitor-key") || ""
+          "Content-Type": "application/json"
         },
+        credentials: "same-origin",
         body: JSON.stringify({
-          visitorKey: window.NetherWorldState?.visitorKey?.() || localStorage.getItem("nether-visitor-key") || "",
           prompt: message.rawText || message.text || "",
           history: chatHistory.slice(-60).map(item => ({ role: item.sender === "oracle" ? "assistant" : "user", content: item.rawText || item.text || "" })),
           state: window.NetherWorldState?.get?.() || {},
