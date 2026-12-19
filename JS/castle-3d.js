@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { FirstPersonCastleController } from "/JS/first-person-controller.js";
 import { GALLERY_VAULTS } from "/lib/realm-rules.mjs";
 import {
   setupCraftRenderer,
@@ -175,17 +175,32 @@ class InteractiveCastleWorld {
     this.renderer = renderer;
     this.isSoftware = isSoftwareGl;
 
-    this.controls = new OrbitControls(this.camera, this.canvas);
-    this.controls.target.copy(preset.target);
-    this.controls.enableDamping = !this.isSoftware;
-    this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 8;
-    this.controls.maxDistance = 56;
-    this.controls.maxPolarAngle = Math.PI * 0.49;
-    this.controls.addEventListener("start", () => { this.isTweening = false; });
-    this.controls.addEventListener("change", () => {
-      if (this.isSoftware) this.requestRender();
+    // First-person is the primary way to experience the castle. The old orbit camera is retired.
+    this.camera.position.set(0, 1.7, 8);
+    this.camera.lookAt(0, 1.7, 0);
+    this.firstPerson = new FirstPersonCastleController({
+      camera: this.camera,
+      canvas: this.canvas,
+      getTargets: () => this.interactiveTargets,
+      onInteract: (meta) => this.openPreview(meta),
+      onPause: (paused) => {
+        this.viewport.dataset.paused = String(paused);
+        const tip = document.getElementById("castle-hover-tip");
+        if (tip && paused) { tip.textContent = "PAUSED · Press Esc to resume"; tip.hidden = false; }
+        else if (tip) tip.hidden = true;
+      },
+      onCloseInteraction: () => {
+        const card = document.getElementById("chamber-preview-card");
+        if (card) card.hidden = true;
+      },
+      canMoveTo: (next, current) => {
+        // Keep the initial playable area on the existing Grand Hall platform.
+        // Expanded room-to-room collision is added with the connected interior geometry.
+        return next.x >= -6.7 && next.x <= 6.7 && next.z >= -5.2 && next.z <= 5.2;
+      }
     });
+    this.camera.fov = 72;
+    this.camera.updateProjectionMatrix();
 
     // Warm key + cool sky/ground HemisphereLight + violet rim light contrast
     const hemi = new THREE.HemisphereLight("#93a8ff", "#1c121b", 1.1);
@@ -692,8 +707,7 @@ class InteractiveCastleWorld {
   tweenCamera(pos, target) {
     if (this.isSoftware) {
       this.camera.position.copy(pos);
-      this.controls.target.copy(target);
-      this.controls.update();
+      this.camera.lookAt(target);
       this.requestRender();
       return;
     }
@@ -920,7 +934,7 @@ class InteractiveCastleWorld {
       if (e.key === "o" || e.key === "O") this.focusFloor("outer");
     });
 
-    this.focusFloor(this.activeFloor);
+    this.focusFloor("f1");
   }
 
   async initEntranceGate() {
@@ -1058,7 +1072,7 @@ class InteractiveCastleWorld {
     if (this._renderRaf) return;
     this._renderRaf = requestAnimationFrame(() => {
       this._renderRaf = 0;
-      this.controls.update();
+      this.firstPerson?.update(0);
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -1078,15 +1092,15 @@ class InteractiveCastleWorld {
     if (this.isTweening && this.desiredCameraPos && this.desiredTargetPos) {
       const alpha = 1 - Math.exp(-5.5 * dt);
       this.camera.position.lerp(this.desiredCameraPos, alpha);
-      this.controls.target.lerp(this.desiredTargetPos, alpha);
+      this.camera.lookAt(this.desiredTargetPos);
       if (this.camera.position.distanceTo(this.desiredCameraPos) < 0.04) {
         this.camera.position.copy(this.desiredCameraPos);
-        this.controls.target.copy(this.desiredTargetPos);
+        this.camera.lookAt(this.desiredTargetPos);
         this.isTweening = false;
       }
     }
 
-    this.controls.update();
+    this.firstPerson?.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }
