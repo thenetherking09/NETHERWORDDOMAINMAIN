@@ -65,7 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const memberOptions = (data.members || []).map(member => ({
         id: member.id,
         signet: member.signet,
-        label: (member.display_name || member.signet || member.id) + " · " + (member.status || "member")
+        rank: member.profile?.rank || "Commoner",
+        titleCode: member.profile?.title_code || "",
+        label: (member.display_name || member.signet || member.id) + " · " + (member.profile?.title || member.profile?.rank || "Commoner")
       }));
       if (canUsers && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
@@ -83,7 +85,16 @@ document.addEventListener("DOMContentLoaded", () => {
           titleSelect.disabled = matching.length === 0;
         };
         rankSelect.addEventListener("change", refreshTitles);
-        refreshTitles();
+        const syncRankTitle = () => {
+          const member = memberOptions.find(item => item.id === memberSelect.value);
+          if (member) {
+            rankSelect.value = member.rank;
+            refreshTitles();
+            if (member.titleCode) titleSelect.value = member.titleCode;
+          }
+        };
+        memberSelect.addEventListener("change", syncRankTitle);
+        syncRankTitle();
         memberSelect.addEventListener("change", () => {
           const member = selectedMember();
           rankBox.querySelector("[data-current-member]")?.remove();
