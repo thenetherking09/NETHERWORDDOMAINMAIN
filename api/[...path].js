@@ -1,9 +1,9 @@
 import { json } from "./_lib/supabase.js";
-import adminAuth from "./_handlers/admin/auth.js";
 import adminBroadcast from "./_handlers/admin/broadcast.js";
 import adminCommunity from "./_handlers/admin/community.js";
 import adminConfig from "./_handlers/admin/config.js";
 import adminMetrics from "./_handlers/admin/metrics.js";
+import adminOracle from "./_handlers/admin/oracle.js";
 import adminModeration from "./_handlers/admin/moderation.js";
 import publicConfig from "./_handlers/config.js";
 import events from "./_handlers/events.js";
@@ -40,11 +40,11 @@ export const config = {
 };
 
 const routes = new Map([
-    ["/api/admin/auth", adminAuth],
     ["/api/admin/broadcast", adminBroadcast],
     ["/api/admin/config", adminConfig],
     ["/api/admin/community", adminCommunity],
     ["/api/admin/metrics", adminMetrics],
+    ["/api/admin/oracle", adminOracle],
     ["/api/admin/moderation", adminModeration],
     ["/api/config", publicConfig],
     ["/api/events", events],
