@@ -17,7 +17,7 @@ const FLOOR_PRESETS = {
     target: new THREE.Vector3(0, 2.2, 0)
   },
   f3: {
-    label: "F3 · EMPEROR",
+    label: "F3 · IMPERIAL SANCTUM",
     pos: new THREE.Vector3(0, 11.4, 13.8),
     target: new THREE.Vector3(0, 8.0, -1.0)
   },
@@ -32,7 +32,7 @@ const FLOOR_PRESETS = {
     target: new THREE.Vector3(0, 1.0, 0)
   },
   b1: {
-    label: "B1 · SOUL CHAMBER",
+    label: "BASEMENT · CHAMBER OF SOULS",
     pos: new THREE.Vector3(0, -0.3, 14.2),
     target: new THREE.Vector3(0, -3.5, 0)
   },
@@ -1430,7 +1430,7 @@ class InteractiveCastleWorld {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
     });
 
-    this.focusFloor("f1");
+    this.focusFloor(this.activeFloor);
   }
 
   async initEntranceGate() {
