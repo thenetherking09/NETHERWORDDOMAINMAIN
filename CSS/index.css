@@ -567,3 +567,43 @@
   border-radius: 3px;
   font: 700 .85rem "Courier New", monospace;
 }
+
+
+/* Minimal first-person control legend; no orbit/map controls remain. */
+#castle-control-guide {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 9px 14px;
+  color: #cfc3ad;
+  background: rgba(7, 6, 11, .88);
+  border: 1px solid rgba(212, 175, 55, .32);
+  box-shadow: 0 8px 24px rgba(0,0,0,.55);
+  font: 600 .58rem "Cinzel", "Times New Roman", serif;
+  letter-spacing: .08em;
+  pointer-events: none;
+}
+#castle-control-guide span { display: inline-flex; align-items: center; gap: 4px; }
+#castle-control-guide kbd {
+  min-width: 17px;
+  padding: 3px 5px;
+  color: #f0d28b;
+  background: #19131b;
+  border: 1px solid rgba(212,175,55,.38);
+  border-radius: 3px;
+  font: 700 .58rem "Courier New", monospace;
+  text-align: center;
+}
+@media (max-width: 680px) {
+  #castle-control-guide { gap: 6px 9px; bottom: 8px; font-size: .5rem; }
+  #castle-control-guide span { gap: 3px; }
+}
