@@ -432,9 +432,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   async function loadEffectConfig() {
-    if (!effectSelect) return;
+    if (!effectSelect && !timeCycleEnabled) return;
     const data = await api("/api/admin/config?scope=system", { cache: "no-store" });
-    effectSelect.value = data.config?.special_effects?.active || "none";
+    if (effectSelect) effectSelect.value = data.config?.special_effects?.active || "none";
+    if (timeCycleEnabled) timeCycleEnabled.checked = data.config?.time_cycle_enabled !== false;
   }
 
   async function loadCommunity() {
@@ -547,14 +548,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (dashboardStarted) return;
     dashboardStarted = true;
     try {
-      const tasks = [];
+      const configPromise = hasPermission("ADMIN_GALLERY") ? loadConfig() : Promise.resolve(null);
+      const tasks = [configPromise];
       if (hasPermission("ADMIN_STATISTICS")) tasks.push(loadMetrics());
-      if (hasPermission("ADMIN_GALLERY")) tasks.push(loadConfig());
       if (hasPermission("ADMIN_MODERATION")) tasks.push(loadLedger());
       if (hasPermission("ADMIN_SYSTEM")) tasks.push(loadEffectConfig(), checkBotHealth());
       if (hasPermission("ADMIN_COMMUNITY")) tasks.push(loadCommunity());
       if (hasPermission("ADMIN_ORACLE")) tasks.push(loadOracleConfig());
-      await Promise.all(tasks);
+      const [config] = await Promise.all(tasks);
+      if (config) renderGallerySelections(config, latestMetrics);
     } catch (error) {
       console.error(error);
       window.NetherUI?.toast(error.message || "Realm Control could not load every authorized section.", "error");
