@@ -43,6 +43,16 @@
     </div>
   </section>
 
+  <section class="castle-notifications-panel" aria-label="Castle notifications">
+    <div class="castle-notifications-heading">
+      <h2>ROYAL MESSAGES &amp; NOTIFICATIONS <span id="castle-notification-count">0 UNREAD</span></h2>
+      <button id="castle-notifications-read-all" type="button">MARK ALL READ</button>
+    </div>
+    <div id="castle-notifications-list" aria-live="polite">
+      <p>Your castle notifications will appear here.</p>
+    </div>
+  </section>
+
   <section class="profile-privileges" id="profile-privileges" aria-label="Granted Privileges"></section>
 
   <section class="profile-stats">
@@ -135,6 +145,7 @@
 <script src="/JS/netherworld-state.js"></script>
 <script type="module" src="/JS/castle-hud.js"></script>
 <script type="module" src="/JS/profile.js"></script>
+<script type="module" src="/JS/castle-notifications.js"></script>
 
 <script src="/JS/pwa.js"></script>
 <script src="/JS/castle-announcements.js"></script>
