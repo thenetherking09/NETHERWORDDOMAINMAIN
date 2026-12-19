@@ -201,12 +201,27 @@ class InteractiveCastleWorld {
         label.textContent = target.meta.action === "door" ? "OPEN / CLOSE DOORS" : (target.meta.title || "INTERACT").toUpperCase();
         prompt.hidden = false;
       },
-      canMoveTo: (next, current) => {
-        // Keep the initial playable area on the existing Grand Hall platform.
-        // Expanded room-to-room collision is added with the connected interior geometry.
-        // Keep the player inside the enclosed Grand Hall until its connected
-        // corridor and threshold collision volumes are implemented.
-        return next.x >= -6.45 && next.x <= 6.45 && next.z >= -5.0 && next.z <= 5.0;
+      getGroundHeight: (x, z) => {
+        // F1 -> F2 east stair, then F2 -> F3 imperial stair. Heights follow
+        // the walkable stepped runs so the player rises without a jump key.
+        if (x >= 5.0 && x <= 6.5 && z <= 3.8 && z >= -6.8) {
+          return Math.max(0, Math.min(3.8, (3.8 - z) / 10.6 * 3.8));
+        }
+        if (x >= 3.55 && x <= 4.95 && z <= 3.8 && z >= -5.5) {
+          return 3.8 + Math.max(0, Math.min(3.8, (3.8 - z) / 9.3 * 3.8));
+        }
+        if (x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8) return 3.8;
+        if (x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2) return 7.6;
+        return 0;
+      },
+      canMoveTo: (next) => {
+        const x = next.x, z = next.z;
+        const inGrandHall = x >= -6.45 && x <= 6.45 && z >= -5.0 && z <= 5.0;
+        const onUpperGallery = next.y >= 5.2 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8;
+        const onImperialFloor = next.y >= 7.2 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2;
+        const onStair12 = x >= 5.0 && x <= 6.5 && z >= -6.8 && z <= 3.8;
+        const onStair23 = x >= 3.55 && x <= 4.95 && z >= -5.5 && z <= 3.8;
+        return inGrandHall || onUpperGallery || onImperialFloor || onStair12 || onStair23;
       }
     });
     this.camera.fov = 72;
@@ -644,6 +659,35 @@ class InteractiveCastleWorld {
     f2Trim.position.set(0, 3.7, -1.6);
     f2Group.add(f2Deck, f2Trim);
 
+    // Grand Hall to Gallery Wing: broad stone stair run along the east wall.
+    const stair12 = new THREE.Group();
+    const stairStone = new THREE.MeshStandardMaterial({ color: "#38313a", roughness: 0.88, metalness: 0.12 });
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.65, 0.22, 0.62, stairStone);
+      step.position.set(5.75, 0.19 + i * 0.19, 3.53 - i * 0.53);
+      const nosing = makeBox(1.72, 0.045, 0.08, goldMat);
+      nosing.position.set(5.75, 0.305 + i * 0.19, 3.24 - i * 0.53);
+      stair12.add(step, nosing);
+    }
+    const stair12Rail = makeBox(0.16, 1.1, 10.5, stoneTrim);
+    stair12Rail.position.set(6.62, 1.95, -1.5);
+    stair12.add(stair12Rail);
+    f1Group.add(stair12);
+
+    // Gallery Wing to Imperial Sanctum: narrower, guarded upper stair.
+    const stair23 = new THREE.Group();
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.45, 0.22, 0.58, stairStone);
+      step.position.set(4.25, 3.99 + i * 0.19, 3.53 - i * 0.465);
+      const nosing = makeBox(1.5, 0.045, 0.075, goldMat);
+      nosing.position.set(4.25, 4.105 + i * 0.19, 3.27 - i * 0.465);
+      stair23.add(step, nosing);
+    }
+    const upperRail = makeBox(0.14, 1.1, 9.2, stoneTrim);
+    upperRail.position.set(5.03, 5.75, -0.85);
+    stair23.add(upperRail);
+    f2Group.add(stair23);
+
     GALLERY_VAULTS.forEach((vault, idx) => {
       const colIdx = idx % 5;
       const rowIdx = Math.floor(idx / 5);
@@ -746,13 +790,8 @@ class InteractiveCastleWorld {
       btn.classList.toggle("active", btn.dataset.floor === key);
     });
 
-    Object.entries(this.floorGroups).forEach(([gKey, group]) => {
-      let show = true;
-      if (key === "b1" && (gKey === "f1" || gKey === "f2" || gKey === "f3" || gKey === "entrance")) show = false;
-      if (key === "f1" && (gKey === "f2" || gKey === "f3")) show = false;
-      if (key === "f2" && gKey === "f3") show = false;
-      group.visible = show;
-    });
+    // First-person exploration keeps connected floors visible together.
+    Object.values(this.floorGroups).forEach((group) => { group.visible = true; });
 
     // Floor selection changes the visible architectural layer; it does not switch to an orbit camera.
     if (this.isSoftware) this.requestRender();
