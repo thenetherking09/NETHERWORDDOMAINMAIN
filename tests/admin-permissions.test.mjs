@@ -77,8 +77,8 @@ test("the founder bootstrap client uses the server's canonical action", async ()
     read("../JS/emperor-bootstrap.js"),
     read("../api/_handlers/castle-authority.js")
   ]);
-  assert.ok(client.includes('action:"bootstrap"'));
-  assert.ok(server.includes('action === "bootstrap"'));
+  assert.ok(client.includes('action:"bootstrap_sovereign"'));
+  assert.ok(server.includes('action, 40) === "bootstrap_sovereign"'));
   assert.ok(client.includes('identity?.signet !== "NETHERWORLD DOMAIN EMPEROR"'));
 });
 
