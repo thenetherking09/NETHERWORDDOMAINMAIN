@@ -49,8 +49,9 @@ export async function loadWorldIdentity(req) {
     for (const row of (Array.isArray(r.data) ? r.data : [])) reputations[row.location] = Number(row.reputation) || 0;
   } catch {}
   try {
+    const now = encodeURIComponent(new Date().toISOString());
     const r = await supabaseRequest("member_permissions?select=permission,granted,metadata&member_id=eq." +
-      encodeURIComponent(member.id) + "&granted=eq.true");
+      encodeURIComponent(member.id) + "&granted=eq.true&revoked_at=is.null&or=(expires_at.is.null,expires_at.gt." + now + ")");
     permissions = (Array.isArray(r.data) ? r.data : []).map(x => x.permission);
   } catch {}
   try {
