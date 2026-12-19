@@ -175,7 +175,8 @@ end
 $$;
 
 drop trigger if exists members_create_personal_castle_chamber on public.members;
-create trigger members_create_personal_castle_chamber
+drop trigger if exists zz_members_create_personal_castle_chamber on public.members;
+create trigger zz_members_create_personal_castle_chamber
 after insert on public.members
 for each row execute function public.ensure_member_personal_chamber();
 
@@ -286,6 +287,193 @@ set access_policy = 'PERMISSION',
     security_level = 'IMPERIAL',
     updated_at = now()
 where access_key in ('f2-f3-imperial-threshold','f3-f2-imperial-threshold');
+
+
+-- Rank/title grants update the profile's floor, but the personal Chamber of
+-- Souls always remains in the basement. Empress is a distinct appointment:
+-- third-floor residence, without sovereign identity or authority.
+create or replace function public.castle_assign_rank(
+  p_actor_id uuid,
+  p_target_id uuid,
+  p_rank text,
+  p_title_code text,
+  p_reason text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  target public.members;
+  profile public.member_world_profiles;
+  title_row public.castle_titles;
+  cap integer;
+  current_count integer;
+  event_id bigint;
+  decree_id uuid;
+  previous jsonb;
+  next_values jsonb;
+  target_floor smallint;
+  chamber_theme text;
+begin
+  if not public.castle_is_sovereign(p_actor_id) then
+    raise exception 'Only the Emperor may grant noble rank or title';
+  end if;
+  if p_rank not in ('Commoner','Baron','Viscount','Count','Marquis','Duke','King','Emperor') then
+    raise exception 'Invalid rank';
+  end if;
+
+  select * into target from public.members where id = p_target_id for update;
+  if not found then raise exception 'Member not found'; end if;
+  if target.status <> 'active' or target.is_banned then
+    raise exception 'Inactive or banned members cannot receive a rank';
+  end if;
+
+  if public.castle_is_sovereign(p_target_id)
+     and (p_rank <> 'Emperor' or p_title_code <> 'emperor') then
+    raise exception 'The sovereign cannot be demoted or retitled as Empress';
+  end if;
+  if p_rank = 'Emperor'
+     and (not public.castle_is_sovereign(p_target_id) or p_title_code <> 'emperor') then
+    raise exception 'Only the configured sovereign may hold the Emperor rank';
+  end if;
+  if p_title_code = 'empress'
+     and (public.castle_is_sovereign(p_target_id) or p_rank = 'Emperor') then
+    raise exception 'The Empress title cannot be assigned to the sovereign or used as the Emperor rank';
+  end if;
+
+  select * into profile
+  from public.member_world_profiles
+  where member_id = p_target_id
+  for update;
+  if not found then raise exception 'Member profile not found'; end if;
+
+  select * into title_row
+  from public.castle_titles
+  where title_code = p_title_code
+    and enabled = true
+    and (rank_code = p_rank or p_title_code = 'empress');
+  if not found then raise exception 'Title does not match the selected rank'; end if;
+
+  select capacity into cap
+  from public.castle_rank_capacity
+  where rank_code = p_rank
+    and title_gender = title_row.title_gender
+    and enabled = true
+  for update;
+  if not found then raise exception 'Rank capacity is disabled'; end if;
+
+  if cap is not null then
+    select count(*) into current_count
+    from public.member_world_profiles
+    where rank = p_rank
+      and title_gender = title_row.title_gender
+      and member_id <> p_target_id;
+    if current_count >= cap then raise exception 'Rank capacity has been reached'; end if;
+  end if;
+
+  target_floor := case
+    when p_title_code = 'empress' then 3
+    when p_rank in ('Emperor') then 3
+    when p_rank in ('King','Duke','Marquis') then 2
+    else 1
+  end;
+
+  chamber_theme := case p_rank
+    when 'Emperor' then 'imperial'
+    when 'King' then 'royal'
+    when 'Duke' then 'duke'
+    when 'Marquis' then 'marquis'
+    when 'Count' then 'count'
+    when 'Viscount' then 'viscount'
+    when 'Baron' then 'baron'
+    else 'common'
+  end;
+
+  previous := jsonb_build_object(
+    'rank', profile.rank, 'title', profile.title,
+    'titleCode', profile.title_code, 'gender', profile.title_gender,
+    'floor', profile.floor_number
+  );
+
+  update public.member_world_profiles
+  set rank = p_rank,
+      title = title_row.display_title,
+      title_code = p_title_code,
+      title_gender = title_row.title_gender,
+      floor_number = target_floor,
+      updated_at = now()
+  where member_id = p_target_id;
+
+  insert into public.castle_chambers (
+    owner_id, chamber_key, display_name, floor_number, theme_tier,
+    visibility_state, rank_requirement, access_policy, invitation_policy, status
+  ) values (
+    p_target_id,
+    'member:' || p_target_id::text,
+    coalesce(nullif(trim(profile.chamber),''), target.display_name || '''s Chamber'),
+    0,
+    chamber_theme,
+    'DISCOVERABLE_LOCKED',
+    null,
+    'OWNER_AND_INVITED',
+    'OWNER',
+    'active'
+  )
+  on conflict (chamber_key) do nothing;
+
+  update public.castle_chambers
+  set floor_number = 0,
+      theme_tier = chamber_theme,
+      rank_requirement = null,
+      updated_at = now()
+  where owner_id = p_target_id
+    and chamber_key = 'member:' || p_target_id::text;
+
+  next_values := jsonb_build_object(
+    'rank', p_rank, 'title', title_row.display_title,
+    'titleCode', p_title_code, 'gender', title_row.title_gender,
+    'floor', target_floor, 'personalChamberFloor', 0
+  );
+
+  insert into public.castle_realm_events(event_type,severity,actor_id,target_id,payload)
+  values (
+    'rank_title_granted',
+    case when p_rank in ('King','Emperor') or p_title_code = 'empress' then 'IMPERIAL' else 'MAJOR' end,
+    p_actor_id,p_target_id,
+    jsonb_build_object('previous',previous,'new',next_values)
+  ) returning id into event_id;
+
+  insert into public.imperial_decrees(
+    actor_id,target_id,action,previous_values,new_values,reason,realm_event_id
+  ) values (
+    p_actor_id,p_target_id,'RANK_TITLE_GRANTED',previous,next_values,
+    left(coalesce(p_reason,''),1000),event_id
+  ) returning id into decree_id;
+
+  insert into public.castle_audit_log(
+    actor_id,target_id,action,previous_values,new_values,reason,source,decree_id,event_id
+  ) values (
+    p_actor_id,p_target_id,'RANK_TITLE_GRANTED',previous,next_values,
+    left(coalesce(p_reason,''),1000),'api',decree_id,event_id
+  );
+
+  insert into public.castle_notifications(member_id,event_id,notification_type,title,message)
+  values (
+    p_target_id,event_id,'rank','A noble decree has been issued',
+    'You are now ' || title_row.display_title || '. Your assigned castle floor has been updated.'
+  );
+
+  return jsonb_build_object(
+    'memberId',p_target_id,'rank',p_rank,'title',title_row.display_title,
+    'floor',target_floor,'personalChamberFloor',0,'eventId',event_id,'decreeId',decree_id
+  );
+end
+$function$;
+
+revoke all on function public.castle_assign_rank(uuid,uuid,text,text,text) from public, anon, authenticated;
+grant execute on function public.castle_assign_rank(uuid,uuid,text,text,text) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 4. Access-aware staff directions and natural role-based dialogue
