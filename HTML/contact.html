@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Summoning &amp; Community Hall — Netherworld Domain</title>
+    <title>Envoy Walkway &amp; Community Hall — Netherworld Castle</title>
     <link rel="stylesheet" href="/CSS/global.css">
     <link rel="stylesheet" href="/CSS/gothic-theme.css">
     <link rel="stylesheet" href="/CSS/castle-hud.css">
@@ -17,8 +17,8 @@
 
     <section class="privilege-banner" id="contact-privilege-banner" aria-live="polite">
         <div>
-            <div class="privilege-banner-title" id="contact-rank-heading">FLOOR 1 RIGHT CORRIDOR · SUMMONING &amp; COMMUNITY HALL</div>
-            <div class="privilege-banner-desc" id="contact-privilege-desc">Bind your signet to unlock rank-recognized Summoning Tiers and the Baron+ Council Hall.</div>
+            <div class="privilege-banner-title" id="contact-rank-heading">FLOOR 1 · ENVOY WALKWAY &amp; COMMUNITY HALL</div>
+            <div class="privilege-banner-desc" id="contact-privilege-desc">Send a message or suggest a feature for Netherworld Castle. Private member messaging is a separate, protected feature.</div>
         </div>
         <span class="privilege-tier-pill" id="contact-privilege-pill">STANDARD WHISPER</span>
     </section>
@@ -26,31 +26,19 @@
     <div class="contact-shell">
         <section class="container" id="summoning-desk">
             <a href="/HTML/index.html" id="back-to-nexus">← RETURN TO 3D CASTLE</a>
-            <h1>Summoning Desk</h1>
+            <h1>Contact the Castle</h1>
 
             <div class="social-links" id="direct-links">
-                <a href="https://t.me/thedevilalive" target="_blank" rel="noopener noreferrer">Direct Telegram</a>
-                <a href="https://facebook.com/YourFacebook" target="_blank" rel="noopener noreferrer">Direct Facebook</a>
+                <a href="https://t.me/thedevilalive" target="_blank" rel="noopener noreferrer">CONTACT ON TELEGRAM · @THEDEVILALIVE</a>
             </div>
 
             <hr class="divider">
-            <h3>Dispatch Direct Request &amp; Tribute</h3>
-            <p class="subtitle">Upload media, record a voice note, or forge a Royal Registry decree.</p>
-
-            <div class="contact-field-group" id="decree-forge">
-                <label for="urgency-tier">TRIBUTE URGENCY TIER:</label>
-                <select id="urgency-tier">
-                    <option value="Standard Whisper">Standard Whisper (Default)</option>
-                    <option value="High Priority Decree">High Priority Decree ⚡</option>
-                    <option value="Blood Oath">Blood Oath 🩸</option>
-                </select>
-                <button id="generate-decree-btn" class="interactive" type="button">FORGE SECRET DECREE ✦</button>
-                <div id="decree-output" class="decree-output" aria-live="polite"></div>
-            </div>
+            <h3>Send a Message or Feature Request</h3>
+            <p class="subtitle">Tell the castle owner what you need, report an issue, or suggest a new feature. You can also contact directly through Telegram.</p>
 
             <textarea id="contact-text" rows="4" maxlength="5000" placeholder="Describe your request..."></textarea>
 
-            <div class="contact-media-row" id="media-tribute">
+            <div class="contact-media-row" id="request-attachments">
                 <input type="file" id="contact-image" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm">
                 <button id="record-audio-btn" class="interactive voice-record-btn" type="button">🎙️ Record Voice Note</button>
             </div>
@@ -59,16 +47,16 @@
             <audio id="audio-preview" controls hidden></audio>
 
             <button id="submit-btn" type="button" class="wax-seal-btn">
-                <span class="seal-text">Send to the Nether Emperor</span>
+                <span class="seal-text">SEND REQUEST TO TELEGRAM</span>
             </button>
 
-            <div id="transmission-terminal" aria-live="polite">[System Ready] Awaiting transmission payload...</div>
+            <div id="transmission-terminal" aria-live="polite">[System Ready] Awaiting your message or feature request...</div>
         </section>
 
         <section class="container" id="community-hall">
-            <span class="privilege-banner-title">FLOOR 1 RIGHT CORRIDOR · GATHERING OF SOULS</span>
-            <h1 style="margin-top:8px;">Community Room</h1>
-            <p class="subtitle">Speak across the hall, deliberate in the Baron+ Council Chamber, or read Royal Registry Decrees.</p>
+            <span class="privilege-banner-title">FLOOR 1 · COMMUNITY HALL</span>
+            <h1 style="margin-top:8px;">Community Hall</h1>
+            <p class="subtitle">Join public discussions or access the restricted Council channel. These public posts are not private member-to-member messages.</p>
 
             <div class="community-tabs" role="tablist" aria-label="Community channels">
                 <button class="community-tab-btn active" data-channel="public" type="button" role="tab" aria-selected="true">PUBLIC HALL</button>

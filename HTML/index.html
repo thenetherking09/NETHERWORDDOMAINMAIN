@@ -64,9 +64,9 @@
       </div>
     </section>
 
-    <aside id="royal-scroll-drawer" hidden aria-label="Royal Registry and castle ledger">
+    <aside id="royal-scroll-drawer" hidden aria-label="Members registry decree">
       <div class="scroll-drawer-header">
-        <h2>📜 ROYAL SCROLL &amp; LEDGER</h2>
+        <h2>📜 MEMBERS’ REGISTRY DECREE</h2>
         <button type="button" id="close-royal-scroll-btn" class="chamber-card-close" aria-label="Close Royal Scroll">×</button>
       </div>
       <div class="scroll-drawer-body">
@@ -90,9 +90,16 @@
         </div>
         <h3 class="scroll-section-title">NOBLE RANK &amp; TITLE REGISTRY</h3>
         <div id="scroll-leaderboard-list">Loading Royal Scroll...</div>
-        <h3 class="scroll-section-title">RECENT CASTLE DECREES</h3>
-        <div id="scroll-decrees-list"></div>
       </div>
+    </aside>
+
+    <aside id="emperor-decree-drawer" hidden aria-label="Emperor's official decrees">
+      <div class="scroll-drawer-header">
+        <h2>EMPEROR’S DECREE</h2>
+        <button type="button" id="close-emperor-decree-btn" class="chamber-card-close" aria-label="Close Emperor's Decree">×</button>
+      </div>
+      <p class="imperial-decree-intro">Official proclamations, rules and declarations of the Netherworld Castle.</p>
+      <div id="emperor-decree-list" class="imperial-decree-list" aria-live="polite">The imperial record is waiting.</div>
     </aside>
 
     <section id="castle-entrance-gate" hidden aria-modal="true" role="dialog" aria-labelledby="account-modal-title">
@@ -111,7 +118,6 @@
           <button id="finish-account-setup" class="entrance-primary-btn" type="button" style="margin-top:8px;">ENTER GRAND GUEST HALL</button>
         </div>
         <p id="account-status" role="status" aria-live="polite"></p>
-        <button id="enter-as-guest-btn" class="entrance-guest-btn" type="button">Observe the Castle as a Passing Traveler</button>
       </div>
     </section>
   </main>

@@ -653,3 +653,45 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Separate Grand Hall Emperor's Decree display */
+#emperor-decree-drawer {
+  position: fixed;
+  z-index: 35;
+  top: calc(var(--hud-height, 48px) + 14px);
+  right: 14px;
+  width: min(430px, calc(100vw - 28px));
+  max-height: min(76vh, 720px);
+  overflow: auto;
+  padding: 18px;
+  color: #e8dfcf;
+  background: linear-gradient(145deg, rgba(24, 18, 17, .98), rgba(5, 5, 7, .99));
+  border: 1px solid rgba(214, 180, 106, .58);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .78);
+}
+#emperor-decree-drawer[hidden] { display: none; }
+.imperial-decree-intro {
+  color: #c7b99e;
+  font: 0.76rem/1.55 Georgia, serif;
+  margin: 12px 0 16px;
+}
+.imperial-decree-list { display: grid; gap: 10px; }
+.imperial-decree-entry {
+  padding: 12px;
+  border-left: 2px solid #c6a45e;
+  background: rgba(132, 94, 42, .12);
+}
+.imperial-decree-entry p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  font: 0.84rem/1.55 Georgia, serif;
+}
+.imperial-decree-entry time {
+  display: block;
+  margin-top: 8px;
+  color: #b5a37f;
+  font: 0.62rem/1.4 monospace;
+}
+.imperial-decree-empty { color: #b5a37f; font: 0.82rem/1.5 Georgia, serif; }

@@ -121,8 +121,8 @@ class InteractiveCastleWorld {
     this.isSoftware = isSoftwareGl;
 
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
-    this.camera.position.set(0, 1.7, 0);
-    this.camera.lookAt(0, 1.7, 1);
+    this.camera.position.set(0, 1.7, 11.2);
+    this.camera.lookAt(0, 1.7, 10.2);
     this.lanternEnabled = false;
     this.carriedLantern = new THREE.SpotLight("#ffd99a", 2.2, 18, Math.PI * 0.19, 0.62, 1.2);
     this.carriedLantern.position.set(0, -0.12, 0.16);
@@ -187,6 +187,7 @@ class InteractiveCastleWorld {
       canMoveTo: (next) => {
         const x = next.x, z = next.z;
         const inGrandHall = x >= -6.45 && x <= 6.45 && z >= -5.0 && z <= 5.0;
+        const inGateApproach = x >= -3.05 && x <= 3.05 && z >= 5.0 && z <= 12.2;
         const inOracleWalkway = x >= -14.8 && x <= -6.4 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
         const inCommunityWalkway = x >= 6.4 && x <= 14.8 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
         const onUpperGallery = next.y >= 5.2 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8;
@@ -197,7 +198,7 @@ class InteractiveCastleWorld {
         if (enteringImperial && !this.canAccessImperial) return false;
         const onBasementStair = x >= -6.5 && x <= -4.9 && z >= -4.8 && z <= 4.8;
         const inBasement = next.y <= 0.5 && x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2;
-        return inGrandHall || inOracleWalkway || inCommunityWalkway || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
+        return inGateApproach || inGrandHall || inOracleWalkway || inCommunityWalkway || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
       }
     });
     this.camera.fov = 72;
@@ -345,7 +346,10 @@ class InteractiveCastleWorld {
     doorPivot.add(doorLeft, doorRight, doorBandA, doorBandB, doorSeal);
     hall.add(doorPivot);
     this.greatHallDoor = doorPivot;
-    this.greatHallDoorOpen = false;
+    // The authenticated arrival doors stand open so the Grand Hall is the
+    // natural first space beyond the Signet threshold.
+    this.greatHallDoorOpen = true;
+    doorPivot.rotation.y = -Math.PI * 0.48;
 
     const doorMeta = {
       id: "grand-hall-great-doors",
@@ -418,6 +422,39 @@ class InteractiveCastleWorld {
       hall.add(flame, light);
     }
 
+    // The Grand Hall contains two distinct, physically mounted public records.
+    const membersDisplay = new THREE.Group();
+    const membersBoard = makeBox(2.75, 1.62, 0.2, darkWood);
+    membersBoard.position.set(-3.55, 2.7, -5.2);
+    const membersFace = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 1.35), new THREE.MeshBasicMaterial({
+      map: makePlacardTexture("MEMBERS’ REGISTRY", "PUBLIC MEMBER LIST · TITLES · RANKS", "#d8bd83"), side: THREE.DoubleSide
+    }));
+    membersFace.position.set(-3.55, 2.7, -5.085);
+    membersDisplay.add(membersBoard, membersFace);
+    this.registerChamber(membersDisplay, {
+      id: "grand-hall-members-registry", action: "scroll", scrollType: "members",
+      floor: "FLOOR 1 · GRAND HALL", title: "Members’ Registry Decree",
+      description: "The public register of members, showing only their permitted public names, ranks and titles.",
+      meta: "Public member information · Private account details remain sealed", accent: "#d8bd83"
+    });
+    hall.add(membersDisplay);
+
+    const emperorDisplay = new THREE.Group();
+    const emperorBoard = makeBox(2.75, 1.62, 0.2, darkWood);
+    emperorBoard.position.set(3.55, 2.7, -5.2);
+    const emperorFace = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 1.35), new THREE.MeshBasicMaterial({
+      map: makePlacardTexture("EMPEROR’S DECREE", "IMPERIAL PROCLAMATIONS · RULES", "#f1d58a", "#21150e"), side: THREE.DoubleSide
+    }));
+    emperorFace.position.set(3.55, 2.7, -5.085);
+    emperorDisplay.add(emperorBoard, emperorFace);
+    this.registerChamber(emperorDisplay, {
+      id: "grand-hall-emperors-decree", action: "scroll", scrollType: "decrees",
+      floor: "FLOOR 1 · GRAND HALL", title: "Emperor’s Decree",
+      description: "Official imperial announcements, rules and declarations issued by the Emperor or published by explicitly authorized administrators.",
+      meta: "Official imperial record · Publication rights are permission-controlled", accent: "#f1d58a"
+    });
+    hall.add(emperorDisplay);
+
     // Grand Hall orientation plaque is a real interactable object.
     const registry = new THREE.Group();
     const plaque = makeBox(2.2, 1.35, 0.18, darkWood);
@@ -439,13 +476,27 @@ class InteractiveCastleWorld {
     });
     hall.add(registry);
 
-    // Castle residents are household staff and guides, never quest givers.
+    const contactArchway = createGothicPortal({
+      width: 1.85, height: 2.8, frameMat: edge, trimMat: gold,
+      glowColor: "#229ed9", title: "CONTACT ARCHWAY", subtitle: "DIRECT TELEGRAM"
+    });
+    contactArchway.position.set(6.45, 0.18, 0);
+    contactArchway.rotation.y = -Math.PI / 2;
+    this.registerChamber(contactArchway, {
+      id: "grand-hall-contact-archway", floor: "FLOOR 1 · GRAND HALL",
+      title: "Contact Archway",
+      description: "Send a direct message or feature suggestion to the castle owner through Telegram.",
+      meta: "Telegram · @thedevilalive", href: "https://t.me/thedevilalive", externalUrl: true, accent: "#229ed9"
+    });
+    hall.add(contactArchway);
 
+    // Castle residents are household staff and guides, never quest givers.
+    // The gate guard stands at the actual entrance threshold, not inside the hall.
+    entranceForecourt.add(this.createResident("Captain Rowan", "Gate Guard", [-1.75, 0.18, 8.45], "#332b37",
+      "“Welcome to Netherworld Castle. Bind your Signet at this gate; beyond it, every visitor first enters the Grand Hall. I can explain the entrance and the castle rules.”",
+      "Dark Castle Gate"));
 
     hall.add(
-      this.createResident("Captain Rowan", "Gate Guard", [-2.8, 0.18, 3.1], "#332b37",
-        "“Welcome beneath the Netherworld banners. I keep the inner threshold and direct arrivals to the Grand Hall. Restricted doors remain sealed unless the proper authority has granted passage.”",
-        "Castle Gate"),
       this.createResident("Mara", "Senior Chambermaid", [2.8, 0.18, -1.6], "#5b2632",
         "“Good day. I oversee the guest chambers and household order. If you need your chamber prepared or wish to understand the guest wing, I can show you the proper corridor.”",
         "First Floor Guest Chambers"),
@@ -532,6 +583,38 @@ class InteractiveCastleWorld {
       glow.position.copy(lantern.position);
       entranceForecourt.add(pier, crown, lantern, glow);
     }
+    // Monumental open iron gate: the two leaves are swung back against the
+    // gate piers so the visitor can physically walk through the threshold.
+    const gateIron = new THREE.MeshStandardMaterial({ color: "#17191c", roughness: 0.38, metalness: 0.88 });
+    const gateArch = makeBox(6.9, 0.42, 0.72, entranceTrim);
+    gateArch.position.set(0, 5.18, 9.35);
+    entranceForecourt.add(gateArch);
+    const gateLeaves = [
+      { hingeX: -2.72, panelX: 1.27, swing: -0.92 },
+      { hingeX: 2.72, panelX: -1.27, swing: 0.92 }
+    ];
+    gateLeaves.forEach(({ hingeX, panelX, swing }) => {
+      const leaf = new THREE.Group();
+      leaf.position.set(hingeX, 0.12, 9.35);
+      leaf.rotation.y = swing;
+      const panel = makeBox(2.5, 4.55, 0.18, gateIron);
+      panel.position.set(panelX, 2.28, 0);
+      leaf.add(panel);
+      for (let i = 0; i < 7; i += 1) {
+        const bar = makeBox(0.075, 4.25, 0.12, gateIron);
+        bar.position.set(panelX - 1.05 + i * 0.35, 2.28, -0.015);
+        leaf.add(bar);
+        const spear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.28, 5), gateIron);
+        spear.position.set(panelX - 1.05 + i * 0.35, 4.55, -0.015);
+        leaf.add(spear);
+      }
+      for (const y of [0.72, 2.25, 3.82]) {
+        const rail = makeBox(2.55, 0.12, 0.2, gateIron);
+        rail.position.set(panelX, y, 0);
+        leaf.add(rail);
+      }
+      entranceForecourt.add(leaf);
+    });
     const gateHeader = new THREE.Mesh(
       new THREE.PlaneGeometry(5.4, 1.0),
       new THREE.MeshBasicMaterial({ map: makePlacardTexture("NETHERWORLD CASTLE", "THE IMPERIAL GOTHIC DOMAIN", "#d8bd83"), side: THREE.DoubleSide })
@@ -1039,7 +1122,8 @@ class InteractiveCastleWorld {
     this.viewport.dataset.selectedRoom = meta.id;
 
     if (meta.action === "scroll") {
-      this.openRoyalScroll();
+      if (meta.scrollType === "decrees") this.openEmperorDecree();
+      else this.openRoyalScroll();
     }
     if (meta.action === "resident") {
       this.requestResidentInteraction(meta);
@@ -1073,8 +1157,10 @@ class InteractiveCastleWorld {
         this.firstPerson?.closeInteraction();
       };
     } else {
-      enterBtn.textContent = "ENTER CHAMBER";
+      enterBtn.textContent = meta.externalUrl ? "OPEN TELEGRAM" : "ENTER CHAMBER";
       enterBtn.href = meta.href || "#";
+      enterBtn.target = meta.externalUrl ? "_blank" : "";
+      enterBtn.rel = meta.externalUrl ? "noopener noreferrer" : "";
       enterBtn.hidden = false;
       enterBtn.onclick = null;
     }
@@ -1133,6 +1219,48 @@ class InteractiveCastleWorld {
       if (desc && this.selectedChamber?.id === meta.id) desc.textContent = meta.description;
     } catch {
       // The authored dialogue remains visible if the staff registry is offline.
+    }
+  }
+
+  async openEmperorDecree() {
+    const drawer = document.getElementById("emperor-decree-drawer");
+    const listEl = document.getElementById("emperor-decree-list");
+    if (!drawer || !listEl) return;
+    drawer.hidden = false;
+    listEl.textContent = "Consulting the imperial record…";
+    try {
+      const response = await fetch("/api/leaderboard", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "The imperial record is sealed.");
+      listEl.replaceChildren();
+      const decrees = Array.isArray(data.recentDecrees) ? data.recentDecrees : [];
+      if (!decrees.length) {
+        const empty = document.createElement("p");
+        empty.className = "imperial-decree-empty";
+        empty.textContent = "No imperial decrees have been proclaimed yet.";
+        listEl.appendChild(empty);
+      } else {
+        decrees.slice(0, 20).forEach((decree) => {
+          const entry = document.createElement("article");
+          entry.className = "imperial-decree-entry";
+          const message = document.createElement("p");
+          message.textContent = String(decree.message || "Imperial proclamation");
+          entry.appendChild(message);
+          if (decree.created_at || decree.createdAt) {
+            const date = document.createElement("time");
+            const rawDate = decree.created_at || decree.createdAt;
+            const parsed = new Date(rawDate);
+            if (!Number.isNaN(parsed.getTime())) {
+              date.dateTime = parsed.toISOString();
+              date.textContent = parsed.toLocaleString();
+              entry.appendChild(date);
+            }
+          }
+          listEl.appendChild(entry);
+        });
+      }
+    } catch (error) {
+      listEl.textContent = error.message || "The imperial record could not be reached.";
     }
   }
 
@@ -1233,6 +1361,9 @@ class InteractiveCastleWorld {
     document.getElementById("close-royal-scroll-btn")?.addEventListener("click", () => {
       document.getElementById("royal-scroll-drawer").hidden = true;
     });
+    document.getElementById("close-emperor-decree-btn")?.addEventListener("click", () => {
+      document.getElementById("emperor-decree-drawer").hidden = true;
+    });
     document.getElementById("chamber-card-close")?.addEventListener("click", () => {
       document.getElementById("chamber-preview-card").hidden = true;
     });
@@ -1256,13 +1387,6 @@ class InteractiveCastleWorld {
     if (!gate) return;
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get("autostart") === "1") {
-      gate.hidden = true;
-      this.viewport.dataset.bound = "true";
-      this.focusFloor(this.activeFloor);
-      return;
-    }
-
     try {
       const res = await fetch("/api/members", { credentials: "same-origin", cache: "no-store" });
       if (res.ok) {
@@ -1291,7 +1415,6 @@ class InteractiveCastleWorld {
     const recDisplay = document.getElementById("recovery-key-display");
     const copyBtn = document.getElementById("copy-recovery-key");
     const finishBtn = document.getElementById("finish-account-setup");
-    const guestBtn = document.getElementById("enter-as-guest-btn");
     let restoreMode = false;
 
     const syncMode = (isRestore) => {
@@ -1304,12 +1427,6 @@ class InteractiveCastleWorld {
     };
 
     toggleBtn?.addEventListener("click", () => syncMode(!restoreMode));
-
-    guestBtn?.addEventListener("click", () => {
-      gate.hidden = true;
-      this.viewport.dataset.bound = "guest";
-      this.focusFloor("f1");
-    });
 
     submitBtn?.addEventListener("click", async () => {
       const signet = nameInput?.value.trim() || "";
