@@ -6,7 +6,7 @@ import {
 } from "/lib/realm-rules.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
-  window.NetherWorldState?.discover("FORBIDDEN ARCHIVE");
+  window.NetherWorldState?.discover("GALLERY WING");
   const occult = ["∆", "‡", "Ω", "⚚", "⊗", "ψ"];
 
   function decrypt(el) {
@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!validSelections.length) {
       const empty = document.createElement("p");
       empty.className = "gallery-fame-empty";
-      empty.textContent = "NO WORKS HAVE BEEN ENSHRINED YET. THE EMPEROR'S SELECTIONS WILL APPEAR HERE.";
+      empty.textContent = "NO WORKS HAVE BEEN SELECTED FOR THE HALL OF FAME YET.";
       grid.appendChild(empty);
       return;
     }
@@ -559,7 +559,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 120);
   });
 
-  const curseBar = document.getElementById("theater-action-bar");
+  const curseBar = null; // Curse-scan gameplay was retired; the gallery is a curated archive.
   if (curseBar && !document.getElementById("curse-scan-btn")) {
     const b = document.createElement("button");
     b.id = "curse-scan-btn";
@@ -711,7 +711,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!imgObj) return;
     const btn = document.getElementById("bind-soul-btn");
     btn.disabled = true;
-    btn.textContent = "BINDING...";
+    btn.textContent = "SAVING...";
     const itemKey = currentVault + ":" + imgObj.id;
     try {
       const response = await fetch("/api/member-library", {
@@ -726,8 +726,8 @@ document.addEventListener("DOMContentLoaded", () => {
         })
       });
       if (response.ok) {
-        postEvent("soul_bound", { vault: currentVault, imageNumber: imgObj.id });
-        btn.textContent = "SOUL BOUND TO SIGNET";
+        postEvent("gallery_item_saved", { vault: currentVault, imageNumber: imgObj.id });
+        btn.textContent = "SAVED TO COLLECTION";
       } else if (response.status === 401) {
         let boundSouls;
         try { boundSouls = JSON.parse(localStorage.getItem("grimoire-souls")) || []; } catch { boundSouls = []; }
@@ -735,16 +735,16 @@ document.addEventListener("DOMContentLoaded", () => {
           boundSouls.push(imgObj.path);
           localStorage.setItem("grimoire-souls", JSON.stringify(boundSouls));
         }
-        btn.textContent = "BOUND LOCALLY";
+        btn.textContent = "SAVED ON THIS DEVICE";
         renderGrimoire();
       } else {
         throw new Error("Bind failed");
       }
     } catch {
-      btn.textContent = "BIND FAILED";
+      btn.textContent = "SAVE FAILED";
     } finally {
       btn.disabled = false;
-      setTimeout(() => { btn.textContent = "BIND IMAGE"; }, 2600);
+      setTimeout(() => { btn.textContent = "SAVE IMAGE"; }, 2600);
     }
   });
 
@@ -754,7 +754,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btn = document.getElementById("bind-clip-btn");
     if (!imgObj || !clip) {
       btn.textContent = "NO ASSOCIATED CLIP";
-      setTimeout(() => { btn.textContent = "BIND CLIP"; }, 1800);
+      setTimeout(() => { btn.textContent = "SAVE CLIP"; }, 1800);
       return;
     }
     btn.disabled = true;
@@ -772,13 +772,13 @@ document.addEventListener("DOMContentLoaded", () => {
           payload: { vault: currentVault, filename: clip.filename }
         })
       });
-      if (response.ok) btn.textContent = "CLIP BOUND TO SIGNET";
+      if (response.ok) btn.textContent = "CLIP SAVED TO COLLECTION";
       else btn.textContent = "SIGN IN TO SYNC CLIP";
     } catch {
-      btn.textContent = "BIND FAILED";
+      btn.textContent = "SAVE FAILED";
     } finally {
       btn.disabled = false;
-      setTimeout(() => { btn.textContent = "BIND CLIP"; }, 2600);
+      setTimeout(() => { btn.textContent = "SAVE CLIP"; }, 2600);
     }
   });
 
@@ -790,7 +790,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.disabled = true;
     try {
       const clip = findClipForImage(imgObj.id);
-      const signet = localStorage.getItem("user-signet") || "Unknown Soul";
+      const signet = localStorage.getItem("user-signet") || "Unknown Member";
       const caption = `[User: ${signet.toUpperCase()}]\n\nSeal: ${currentVault.toUpperCase()}\nPlate Artifact: #${imgObj.id}\nClip Range: ${getClipLabel(clip)}`;
       const apiRes = await fetch("/api/telegram", {
         method: "POST",
