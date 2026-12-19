@@ -725,3 +725,7 @@
 @media (prefers-reduced-motion: reduce) {
   #castle-reticle { transition: none; }
 }
+
+#emperor-bootstrap-key-input[hidden] {
+  display: none !important;
+}
