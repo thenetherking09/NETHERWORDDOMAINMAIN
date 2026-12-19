@@ -128,6 +128,7 @@ class InteractiveCastleWorld {
     if (!this.viewport || !this.canvas) return;
 
     this.interactiveTargets = [];
+    this.residents = [];
     this.animatedProps = [];
     this.floorGroups = {};
     this.vaultStatsMap = new Map();
@@ -268,9 +269,18 @@ class InteractiveCastleWorld {
       const insignia = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), insigniaMat);
       insignia.position.set(0, 1.05, 0.39);
       resident.add(body, head, hood, insignia);
+      const roleKeys = {
+        "Gate Guard": "gate_guard",
+        "Senior Chambermaid": "senior_chambermaid",
+        "Castle Guide": "castle_guide",
+        "Gallery Attendant": "gallery_attendant",
+        "Archive Attendant": "archive_attendant",
+        "Imperial Attendant": "imperial_attendant"
+      };
       const meta = {
         id: `resident-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
         action: "resident",
+        residentRole: roleKeys[role] || "castle_staff",
         floor: "CASTLE HOUSEHOLD",
         title: name,
         description: dialogue,
@@ -283,6 +293,9 @@ class InteractiveCastleWorld {
           this.interactiveTargets.push(obj);
         }
       });
+      resident.userData.residentMeta = meta;
+      this.residents.push(resident);
+      if (meta.residentRole === "imperial_attendant") resident.visible = false;
       return resident;
   }
 
@@ -917,6 +930,9 @@ class InteractiveCastleWorld {
     if (meta.action === "scroll") {
       this.openRoyalScroll();
     }
+    if (meta.action === "resident") {
+      this.requestResidentInteraction(meta);
+    }
 
     const card = document.getElementById("chamber-preview-card");
     if (!card) return;
@@ -953,6 +969,60 @@ class InteractiveCastleWorld {
     }
     card.style.borderColor = meta.accent || "#d4af37";
     card.hidden = false;
+  }
+
+  async loadCastleStaff() {
+    try {
+      const response = await fetch("/api/castle-staff", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      const staff = Array.isArray(data.npcs) ? data.npcs : [];
+      const byRole = new Map(staff.map(npc => [npc.metadata?.role, npc]));
+      for (const resident of this.residents) {
+        const meta = resident.userData.residentMeta;
+        const npc = byRole.get(meta.residentRole);
+        if (npc) {
+          meta.npcId = npc.id;
+          meta.location = npc.location;
+          meta.availableActions = npc.available_actions || ["talk"];
+          meta.description = npc.description || meta.description;
+          resident.visible = true;
+        } else if (meta.residentRole === "imperial_attendant") {
+          resident.visible = false;
+        }
+      }
+    } catch {
+      // Keep ordinary household residents available with their authored
+      // orientation dialogue; restricted imperial staff stay hidden.
+    }
+  }
+
+  async requestResidentInteraction(meta) {
+    if (!meta?.npcId || !meta.location) return;
+    try {
+      const response = await fetch("/api/castle-staff", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "interact",
+          location: meta.location,
+          npcId: meta.npcId,
+          interaction: "talk"
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        meta.description = data.error || "The household member cannot speak with you at present.";
+      } else {
+        const result = data.result || {};
+        meta.description = result.message || result.dialogue || meta.description;
+      }
+      const desc = document.getElementById("chamber-card-desc");
+      if (desc && this.selectedChamber?.id === meta.id) desc.textContent = meta.description;
+    } catch {
+      // The authored dialogue remains visible if the staff registry is offline.
+    }
   }
 
   async openRoyalScroll() {
@@ -1145,6 +1215,7 @@ class InteractiveCastleWorld {
           gate.hidden = true;
           this.viewport.dataset.bound = "true";
           this.focusFloor(this.activeFloor);
+          this.loadCastleStaff();
           return;
         }
       }
@@ -1231,6 +1302,7 @@ class InteractiveCastleWorld {
           gate.hidden = true;
           this.viewport.dataset.bound = "true";
           this.focusFloor("f1");
+          this.loadCastleStaff();
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = err.message || "Unable to open the castle gate.";
@@ -1250,6 +1322,7 @@ class InteractiveCastleWorld {
       gate.hidden = true;
       this.viewport.dataset.bound = "true";
       this.focusFloor("f1");
+      this.loadCastleStaff();
     });
 
     nameInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitBtn?.click(); });
