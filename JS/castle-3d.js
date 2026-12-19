@@ -693,7 +693,7 @@ class InteractiveCastleWorld {
       id: "chamber-of-souls",
       floor: "BASEMENT · B1",
       title: "Chamber of Souls",
-      description: "Inspect your rank, Title, Permissions, customize your visitor chamber, or claim a Noble Chamber (Baron+).",
+      description: "Inspect your Signet identity, title and private Chamber of Souls. Customize your chamber, saved collections, preferences and privacy; noble suites remain separately access-controlled.",
       meta: "Basement Sanctuary · Profile & Personal Collections",
       href: "/HTML/profile.html",
       accent: "#c084fc"
