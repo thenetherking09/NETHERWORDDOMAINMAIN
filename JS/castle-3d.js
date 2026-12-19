@@ -460,7 +460,7 @@ class InteractiveCastleWorld {
     meshOrGroup.traverse((obj) => {
       if (obj.isMesh) {
         obj.userData.chamberMeta = meta;
-        this.interactiveTargets.push(obj);
+        if (!this.interactiveTargets.includes(obj)) this.interactiveTargets.push(obj);
       }
     });
   }
