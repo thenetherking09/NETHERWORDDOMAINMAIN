@@ -89,7 +89,6 @@ test("ordinary members cannot select the Imperial Chamber", () => {
 import { webcrypto } from "node:crypto";
 globalThis.crypto = webcrypto;
 import {
-  deriveConversationAesKey,
   encryptPrivateMessage,
   decryptPrivateMessage
 } from "../lib/private-crypto.mjs";
