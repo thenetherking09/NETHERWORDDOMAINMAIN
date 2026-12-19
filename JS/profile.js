@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         { label: "Noble Chambers (Baron+)", unlocked: hasMinimumRank(rank, "Baron") || perms.includes("chamber.special") },
         { label: "Priority Summons", unlocked: hasMinimumRank(rank, "Baron") || perms.includes("contact.priority") },
         { label: "Royal Correspondence (Count+)", unlocked: hasMinimumRank(rank, "Count") || perms.includes("contact.royal_correspondence") },
-        { label: "Emperor's Control (F3)", unlocked: rank === "Emperor" }
+        { label: "Imperial Administration (authorized)", unlocked: rank === "Emperor" || perms.some(permission => permission.startsWith("ADMIN_")) }
       ];
       baseChecks.forEach(item => {
         const chip = document.createElement("span");
