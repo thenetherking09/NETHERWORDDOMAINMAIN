@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         credentials:"same-origin",
         cache:"no-store",
         headers:{ "Content-Type":"application/json" },
-        body:JSON.stringify({ action:"bootstrap_sovereign", bootstrapKey })
+        body:JSON.stringify({ action:"bootstrap", bootstrapKey })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.success) {
