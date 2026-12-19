@@ -1,3 +1,4 @@
+import { getAssignableTitles } from "/lib/realm-rules.mjs";
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.getElementById("imperial-authority-panel");
   if (!root) return;
@@ -74,7 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const rankSelect = select(data.ranks || [], "", "");
         const titleSelect = select([], "title_code", "display_title");
         const refreshTitles = () => {
-          const matching = (data.titles || []).filter(item => item.rank_code === rankSelect.value);
+          const matching = getAssignableTitles(data.titles || [], rankSelect.value);
           titleSelect.replaceChildren();
           matching.forEach(item => {
             const option = document.createElement("option");
