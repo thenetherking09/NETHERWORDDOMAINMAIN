@@ -22,24 +22,12 @@
   <main id="castle-viewport" data-floor="all" data-initial-floor="all">
     <canvas id="castle-3d-canvas" data-testid="castle-3d-canvas" aria-label="Interactive 3D Netherworld Castle and Outer Realm"></canvas>
 
-    <section id="castle-bottom-dock" aria-label="3D Castle Floor and Camera Controls">
-      <button type="button" id="castle-dock-toggle" class="dock-toggle-btn" aria-expanded="true">▾ HIDE CONTROLS</button>
-      <div id="castle-dock-body">
-        <div class="dock-floor-group" role="group" aria-label="Castle floor selector">
-          <button type="button" class="floor-btn active" data-floor="all">ALL</button>
-          <button type="button" class="floor-btn" data-floor="f3">F3 · EMPEROR</button>
-          <button type="button" class="floor-btn" data-floor="f2">F2 · 10 VAULTS</button>
-          <button type="button" class="floor-btn" data-floor="f1">F1 · GUEST HALL</button>
-          <button type="button" class="floor-btn" data-floor="b1">B1 · SOULS</button>
-          <button type="button" class="floor-btn" data-floor="outer">OUTER REALM</button>
-        </div>
-        <div class="dock-tools-group" role="group" aria-label="Camera and Royal Scroll tools">
-          <button type="button" id="open-royal-scroll-btn" class="map-tool-btn">📜 ROYAL SCROLL</button>
-          <button type="button" id="map-zoom-in" class="map-tool-btn" aria-label="Zoom In" title="Zoom In">+</button>
-          <button type="button" id="map-zoom-out" class="map-tool-btn" aria-label="Zoom Out" title="Zoom Out">−</button>
-          <button type="button" id="map-reset-view" class="map-tool-btn" aria-label="Reset Camera" title="Reset Camera">⌂</button>
-        </div>
-      </div>
+    <section id="castle-control-guide" aria-label="Castle movement controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> WALK</span>
+      <span><kbd>MOUSE</kbd> LOOK</span>
+      <span><kbd>E</kbd> INTERACT</span>
+      <span><kbd>SHIFT</kbd> WALK FASTER</span>
+      <span><kbd>ESC</kbd> CLOSE / PAUSE</span>
     </section>
 
     <div id="castle-hover-tip" hidden></div>
