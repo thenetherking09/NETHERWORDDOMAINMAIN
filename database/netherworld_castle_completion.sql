@@ -1061,6 +1061,42 @@ set metadata = metadata - 'legacy_name' - 'permission',
     updated_at = now()
 where metadata ? 'legacy_name' or metadata ? 'permission';
 
+-- Keep only approved castle household roles and in-castle locations active.
+-- Historical NPC rows remain in place, but no outside/RPG staff can be served.
+update public.world_npcs
+set available_actions = array(
+      select distinct action
+      from unnest(coalesce(available_actions, array[]::text[])) as action
+      where action = any(array['talk','help','navigate']::text[])
+    ),
+    updated_at = now()
+where active = true
+  and location in (
+    'castle_gate','grand_hall','oracle_walkway','envoy_walkway',
+    'community_hall','gallery_wing','chamber_of_souls','imperial_sanctum'
+  )
+  and coalesce(staff_role, metadata->>'role', '') in (
+    'gate_guard','senior_chambermaid','imperial_attendant','gallery_attendant',
+    'archive_attendant','castle_guide','chambermaid','housekeeper',
+    'attendant','door_attendant','sentry','guide'
+  );
+
+update public.world_npcs
+set active = false, updated_at = now()
+where active = true
+  and (
+    location not in (
+      'castle_gate','grand_hall','oracle_walkway','envoy_walkway',
+      'community_hall','gallery_wing','chamber_of_souls','imperial_sanctum'
+    )
+    or coalesce(staff_role, metadata->>'role', '') not in (
+      'gate_guard','senior_chambermaid','imperial_attendant','gallery_attendant',
+      'archive_attendant','castle_guide','chambermaid','housekeeper',
+      'attendant','door_attendant','sentry','guide'
+    )
+    or coalesce(array_length(available_actions,1),0) = 0
+  );
+
 update public.gallery_reward_pool
 set active = false
 where active = true;
@@ -1080,6 +1116,34 @@ $$;
 -- The old Soul Tribute balances, inventories, quests, and reward records are
 -- intentionally retained as historical data. The retired /api/world handler
 -- rejects new gameplay actions, and no data is deleted by this migration.
+
+-- Disable obsolete RPC entry points while preserving their function definitions
+-- and all historical rows. The active Castle APIs use the castle_* functions.
+do $$
+declare
+  legacy_function record;
+begin
+  for legacy_function in
+    select p.oid::regprocedure as signature
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = any(array[
+        'resolve_world_interaction',
+        'resolve_world_quest',
+        'sacrifice_soul_tribute',
+        'sync_world_quest_progress',
+        'royal_registry_update_member',
+        'purge_expired_admin_sessions'
+      ])
+  loop
+    execute format(
+      'revoke execute on function %s from public, anon, authenticated, service_role',
+      legacy_function.signature
+    );
+  end loop;
+end;
+$$;
 
 
 -- ---------------------------------------------------------------------------
