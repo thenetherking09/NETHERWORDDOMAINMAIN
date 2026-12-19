@@ -39,6 +39,9 @@ export default async function handler(req, res) {
     const activeMembers = joined.filter(member => member.status === "active" && !member.isBanned);
     const rankOrder = { Emperor: 7, King: 6, Duke: 5, Marquis: 4, Count: 3, Viscount: 2, Baron: 1, Commoner: 0 };
     activeMembers.sort((a, b) => (rankOrder[b.rank] ?? 0) - (rankOrder[a.rank] ?? 0) || String(a.displayName).localeCompare(String(b.displayName)));
+    const publicRegistry = activeMembers.slice(0, 15).map(({ displayName, rank, title }) => ({
+      displayName, rank, title
+    }));
 
     return json(res, 200, {
       success: true,
@@ -46,7 +49,7 @@ export default async function handler(req, res) {
       dailySoulsBound: extractCount(soulsTodayRes),
       totalVisitors: extractCount(visitorsTotalRes),
       totalSoulsBound: activeMembers.length,
-      leaderboard: activeMembers.slice(0, 15),
+      leaderboard: publicRegistry,
       recentDecrees: Array.isArray(decreesRes.data) ? decreesRes.data : []
     });
   } catch (error) {
