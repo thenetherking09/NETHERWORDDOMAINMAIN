@@ -502,7 +502,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (oracleMemorySummary) {
       const memories = Number(data.memoryCount || 0);
       const stories = Number(data.storyCount || 0);
-      oracleMemorySummary.textContent = memories + " memory records · " + stories + " story records";
+      oracleMemorySummary.textContent = memories + " recent memory records · " + stories + " recent story records";
     }
   }
 
