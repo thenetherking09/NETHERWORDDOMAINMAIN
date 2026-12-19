@@ -777,6 +777,36 @@ class InteractiveCastleWorld {
       arch.add(beacon);
       this.animatedProps.push({ mesh: beacon, speed: 0.7 + idx * 0.07, baseY: 3.45 });
 
+      if (vault.key === "HallOfFame") {
+        const ivory = new THREE.MeshStandardMaterial({ color: "#e8dfc9", roughness: 0.42, metalness: 0.08 });
+        const darkOak = new THREE.MeshStandardMaterial({ color: "#24170f", roughness: 0.72, metalness: 0.12 });
+        const goldRelief = new THREE.MeshStandardMaterial({ color: "#f6d978", emissive: "#6b4b0b", emissiveIntensity: 0.18, metalness: 0.82, roughness: 0.22 });
+        const hallBanner = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.0, 0.82),
+          new THREE.MeshBasicMaterial({ map: makePlacardTexture("HALL OF FAME", "IMPERIAL COLLECTION", "#f6d978", "#24170f") })
+        );
+        hallBanner.position.set(0, 2.55, 0.18);
+        arch.add(hallBanner);
+        [-0.62, 0.62].forEach((offset, statueIndex) => {
+          const pedestal = makeBox(0.56, 0.58, 0.56, darkOak);
+          pedestal.position.set(offset, 0.34, 0.28);
+          const capstone = makeBox(0.68, 0.1, 0.68, goldRelief);
+          capstone.position.set(offset, 0.68, 0.28);
+          const statueBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.72, 8), ivory);
+          statueBody.position.set(offset, 1.12, 0.28);
+          const statueHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), goldRelief);
+          statueHead.position.set(offset, 1.58, 0.28);
+          const statueCrown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 5), goldRelief);
+          statueCrown.position.set(offset, 1.82, 0.28);
+          const plaque = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.48, 0.22),
+            new THREE.MeshBasicMaterial({ map: makePlacardTexture(statueIndex ? "HONOURED" : "DISTINGUISHED", "CASTLE ARCHIVE", "#f6d978", "#24170f") })
+          );
+          plaque.position.set(offset, 0.4, 0.575);
+          arch.add(pedestal, capstone, statueBody, statueHead, statueCrown, plaque);
+        });
+      }
+
       this.registerChamber(arch, {
         id: `vault-${vault.key.toLowerCase()}`,
         vaultKey: vault.key,
