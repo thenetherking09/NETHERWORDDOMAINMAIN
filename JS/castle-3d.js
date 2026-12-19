@@ -1526,6 +1526,10 @@ class InteractiveCastleWorld {
           throw new Error(data.error || "The gate remained shut.");
         }
 
+        if (emperorBootstrapInput) {
+          emperorBootstrapInput.value = "";
+          emperorBootstrapInput.hidden = true;
+        }
         localStorage.setItem("user-signet", data.member.signet);
         window.NetherWorldIdentityEngine?.hydrate();
         fetch("/api/events", {
