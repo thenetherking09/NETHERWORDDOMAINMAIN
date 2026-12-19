@@ -500,9 +500,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (oracleMemoryLimit) oracleMemoryLimit.value = String(settings.memory_limit ?? 12);
     if (oracleMaintenanceMessage) oracleMaintenanceMessage.value = settings.maintenance_message || "";
     if (oracleMemorySummary) {
-      const memories = Array.isArray(data.recentMemory) ? data.recentMemory.length : 0;
-      const stories = Array.isArray(data.storyProgress) ? data.storyProgress.length : 0;
-      oracleMemorySummary.textContent = memories + " recent memory records · " + stories + " story records";
+      const memories = Number(data.memoryCount || 0);
+      const stories = Number(data.storyCount || 0);
+      oracleMemorySummary.textContent = memories + " memory records · " + stories + " story records";
     }
   }
 
