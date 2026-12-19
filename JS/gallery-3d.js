@@ -502,6 +502,7 @@ class Gallery3DStage {
     this.stageEl.hidden = false;
     document.body.classList.add("has-3d-gallery-open");
     this.initThree();
+    if (this.firstPerson) { this.firstPerson.isPaused = false; this.firstPerson.keys.clear(); }
 
     const w = this.stageEl.clientWidth || window.innerWidth;
     const h = this.stageEl.clientHeight || window.innerHeight;
