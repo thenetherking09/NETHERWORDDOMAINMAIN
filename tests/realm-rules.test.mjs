@@ -87,7 +87,7 @@ test("ordinary members cannot select the Imperial Chamber", () => {
 
 
 import { webcrypto } from "node:crypto";
-globalThis.crypto = webcrypto;
+assert.ok(globalThis.crypto?.subtle, "Node must expose Web Crypto");
 import {
   encryptPrivateMessage,
   decryptPrivateMessage
