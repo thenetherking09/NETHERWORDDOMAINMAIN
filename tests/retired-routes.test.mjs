@@ -11,7 +11,8 @@ function responseRecorder() {
     state,
     setHeader(name,value) { state.headers[name]=value; },
     status(code) { state.statusCode=code; return this; },
-    json(body) { state.body=body; return this; }
+    json(body) { state.body=body; return this; },
+    end(payload) { state.body=JSON.parse(String(payload || "null")); }
   };
 }
 
