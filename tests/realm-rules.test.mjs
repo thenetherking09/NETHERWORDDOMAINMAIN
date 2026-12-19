@@ -144,3 +144,45 @@ test("private messages cannot be decrypted under a different conversation contex
     decryptPrivateMessage(recipient.privateKey, senderPublic, "a:c", encrypted.iv, encrypted.ciphertext)
   );
 });
+
+
+test("private signing material is passphrase-wrapped and imported non-extractably", async () => {
+  const subtle = webcrypto.subtle;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const passphrase = "a sufficiently long private passphrase";
+  const salt = webcrypto.getRandomValues(new Uint8Array(16));
+  const iv = webcrypto.getRandomValues(new Uint8Array(12));
+  const pair = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const privateJwk = await subtle.exportKey("jwk", pair.privateKey);
+  const material = await subtle.importKey("raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  const wrappingKey = await subtle.deriveKey(
+    { name:"PBKDF2", salt, iterations:310000, hash:"SHA-256" },
+    material,
+    { name:"AES-GCM", length:256 },
+    false,
+    ["encrypt","decrypt"]
+  );
+  const encrypted = await subtle.encrypt(
+    { name:"AES-GCM", iv },
+    wrappingKey,
+    encoder.encode(JSON.stringify(privateJwk))
+  );
+  const restoredJwk = JSON.parse(decoder.decode(await subtle.decrypt({ name:"AES-GCM", iv }, wrappingKey, encrypted)));
+  const restored = await subtle.importKey(
+    "jwk", restoredJwk, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]
+  );
+  assert.equal(restored.extractable, false);
+
+  const wrongMaterial = await subtle.importKey("raw", encoder.encode("wrong passphrase"), "PBKDF2", false, ["deriveKey"]);
+  const wrongKey = await subtle.deriveKey(
+    { name:"PBKDF2", salt, iterations:310000, hash:"SHA-256" },
+    wrongMaterial,
+    { name:"AES-GCM", length:256 },
+    false,
+    ["decrypt"]
+  );
+  await assert.rejects(subtle.decrypt({ name:"AES-GCM", iv }, wrongKey, encrypted));
+});
