@@ -755,6 +755,15 @@ class InteractiveCastleWorld {
       href: "/HTML/contact.html",
       accent: "#f87171"
     });
+    this.registerChamber(communityPortal, {
+      id: "community-hall",
+      floor: "FLOOR 1 · GRAND HALL WING",
+      title: "Community Hall",
+      description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
+      meta: "Public Community Hall",
+      href: "/HTML/contact.html",
+      accent: "#c084fc"
+    });
     f1Group.add(rightCorridor);
 
     this.scene.add(f1Group);
