@@ -15,11 +15,15 @@ function escapeHtml(value) {
 
 async function updateBroadcastStatus(id, patch) {
   if (!id) return;
-  await supabaseRequest(`broadcasts?id=eq.${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify(patch)
-  });
+  try {
+    await supabaseRequest(`broadcasts?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify(patch)
+    });
+  } catch (error) {
+    console.error("Broadcast audit status update failed:", error);
+  }
 }
 
 export default async function handler(req, res) {
