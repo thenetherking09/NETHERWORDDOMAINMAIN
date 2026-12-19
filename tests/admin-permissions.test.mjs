@@ -29,6 +29,15 @@ test("gallery and system configuration require separate permissions", async () =
   assert.match(source, /needsSystem[\s\S]*ADMIN_SYSTEM/);
 });
 
+test("database migration deactivates outside staff and disables legacy RPG RPCs", async () => {
+  const source = await read("../database/netherworld_castle_completion.sql");
+  assert.ok(source.includes("where active = true"));
+  assert.ok(source.includes("'castle_gate','grand_hall','oracle_walkway','envoy_walkway'"));
+  assert.ok(source.includes("revoke execute on function %s from public, anon, authenticated, service_role"));
+  assert.ok(source.includes("'sacrifice_soul_tribute'"));
+  assert.ok(source.includes("'resolve_world_quest'"));
+});
+
 test("local API fallback contains Castle staff only, not RPG loops", async () => {
   const source = await read("../api/_lib/supabase.js");
   assert.ok(source.includes("resolve_castle_staff_interaction"));
