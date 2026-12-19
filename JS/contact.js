@@ -404,11 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = document.createElement("strong");
         name.textContent = String(m.display_name || "Anonymous Soul") + (m.title ? ` · "${m.title}"` : "");
 
-        const chamber = document.createElement("span");
-        chamber.className = "whisper-chamber-tag";
-        chamber.textContent = m.chamber ? `[${m.chamber}]` : "";
-
-        header.append(badge, name, chamber);
+        header.append(badge, name);
 
         const text = document.createElement("p");
         text.textContent = String(m.message || "");
