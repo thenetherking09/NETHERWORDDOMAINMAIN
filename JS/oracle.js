@@ -815,7 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify({
           visitorKey: window.NetherWorldState?.visitorKey?.() || localStorage.getItem("nether-visitor-key") || "",
           prompt: message.rawText || message.text || "",
-          history: chatHistory.slice(-12).map(item => ({ role: item.sender === "oracle" ? "assistant" : "user", content: item.rawText || item.text || "" })),
+          history: chatHistory.slice(-60).map(item => ({ role: item.sender === "oracle" ? "assistant" : "user", content: item.rawText || item.text || "" })),
           state: window.NetherWorldState?.get?.() || {},
           imageAttached: Boolean(message.imageBase64),
           chamber: currentChamber
