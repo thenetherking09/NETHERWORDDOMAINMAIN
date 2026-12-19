@@ -72,6 +72,16 @@ test("public Members Registry exposes only display name, rank and title", async 
   assert.ok(!source.includes("floor_number"));
 });
 
+test("the founder bootstrap client uses the server's canonical action", async () => {
+  const [client, server] = await Promise.all([
+    read("../JS/emperor-bootstrap.js"),
+    read("../api/_handlers/castle-authority.js")
+  ]);
+  assert.ok(client.includes('action:"bootstrap"'));
+  assert.ok(server.includes('action === "bootstrap"'));
+  assert.ok(client.includes('identity?.signet !== "NETHERWORLD DOMAIN EMPEROR"'));
+});
+
 test("the authority member directory does not disclose other members' Signets", async () => {
   const source = await read("../api/_handlers/castle-authority.js");
   assert.match(source, /members\?select=id,display_name,status,is_banned,joined_at/);
