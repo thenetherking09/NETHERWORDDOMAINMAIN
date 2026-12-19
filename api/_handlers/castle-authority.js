@@ -154,6 +154,14 @@ export default async function handler(req, res) {
       }
       const permissions=[...new Set(body.permissions.map(x=>cleanString(x,80)))];
       if (permissions.some(x=>!PERMISSIONS.has(x))) return json(res,400,{success:false,error:"The permission list contains an unknown permission."});
+      // The Empress title grants residence access to the Imperial Sanctum only.
+      // Preserve that chamber permission when the Emperor edits separate admin grants.
+      const targetProfile = await supabaseRequest(
+        "member_world_profiles?select=title_code&member_id=eq." + encodeURIComponent(targetId) + "&limit=1"
+      );
+      if (targetProfile.data?.[0]?.title_code === "empress" && !permissions.includes("chamber.imperial")) {
+        permissions.push("chamber.imperial");
+      }
       const result=await rpc("castle_set_member_permissions",{
         p_actor_id:identity.id,p_target_id:targetId,p_permissions:permissions,p_reason:reason || null
       });
