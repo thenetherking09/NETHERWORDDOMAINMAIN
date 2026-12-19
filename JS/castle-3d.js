@@ -1192,6 +1192,7 @@ class InteractiveCastleWorld {
           this.viewport.dataset.bound = "true";
           this.focusFloor(this.activeFloor);
           this.loadCastleStaff();
+           this.loadImperialAccess();
           return;
         }
       }
@@ -1279,6 +1280,7 @@ class InteractiveCastleWorld {
           this.viewport.dataset.bound = "true";
           this.focusFloor("f1");
           this.loadCastleStaff();
+           this.loadImperialAccess();
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = err.message || "Unable to open the castle gate.";
@@ -1299,6 +1301,7 @@ class InteractiveCastleWorld {
       this.viewport.dataset.bound = "true";
       this.focusFloor("f1");
       this.loadCastleStaff();
+           this.loadImperialAccess();
     });
 
     nameInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitBtn?.click(); });
