@@ -57,10 +57,15 @@ test("imperial broadcasts publish to the in-castle decree archive", async () => 
 });
 
 test("public Community Hall messages do not disclose Signets or private chamber names", async () => {
-  const source = await read("../api/_handlers/realm-messages.js");
+  const [source, client] = await Promise.all([
+    read("../api/_handlers/realm-messages.js"),
+    read("../JS/contact.js")
+  ]);
   assert.ok(source.includes("display_name,rank,title,channel,message,created_at"));
   assert.ok(!source.includes("chamber: row.chamber"));
   assert.ok(!source.includes("identity.signet"));
+  assert.ok(!client.includes("m.chamber"));
+  assert.ok(!client.includes("whisper-chamber-tag"));
 });
 
 test("public Members Registry exposes only display name, rank and title", async () => {
