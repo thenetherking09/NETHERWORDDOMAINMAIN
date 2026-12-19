@@ -1,4 +1,4 @@
-import { deriveConversationAesKey, encryptPrivateMessage, decryptPrivateMessage } from "/lib/private-crypto.mjs";
+import { encryptPrivateMessage, decryptPrivateMessage } from "/lib/private-crypto.mjs";
 const $ = id => document.getElementById(id);
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
