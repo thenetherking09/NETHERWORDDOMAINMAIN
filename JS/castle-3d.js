@@ -71,6 +71,7 @@ class InteractiveCastleWorld {
     if (!this.viewport || !this.canvas) return;
 
     this.interactiveTargets = [];
+    this.canAccessImperial = false;
     this.residents = [];
     this.animatedProps = [];
     this.floorGroups = {};
@@ -88,6 +89,7 @@ class InteractiveCastleWorld {
     this.buildGrandHallInterior();
     this.bindUi();
     this.initEntranceGate();
+    this.loadImperialAccess();
     this.loadLiveStats();
 
     if (!this.isSoftware) this.renderer.compile(this.scene, this.camera);
@@ -189,6 +191,8 @@ class InteractiveCastleWorld {
         const onImperialFloor = next.y >= 7.2 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2;
         const onStair12 = x >= 5.0 && x <= 6.5 && z >= -6.8 && z <= 3.8;
         const onStair23 = x >= 3.55 && x <= 4.95 && z >= -5.5 && z <= 3.8;
+        const enteringImperial = next.y >= 5.2 && (onImperialFloor || onStair23);
+        if (enteringImperial && !this.canAccessImperial) return false;
         const onBasementStair = x >= -6.5 && x <= -4.9 && z >= -4.8 && z <= 4.8;
         const inBasement = next.y <= 0.5 && x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2;
         return inGrandHall || inOracleWalkway || inCommunityWalkway || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
@@ -849,6 +853,20 @@ class InteractiveCastleWorld {
     // The castle's exterior is limited to the gate threshold and forecourt.
     // All former village / forest / shrine gameplay structures are retired.
     this.floorGroups.entrance = entranceForecourt;
+  }
+
+  async loadImperialAccess() {
+    try {
+      const response = await fetch("/api/identity", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      const identity = data?.identity;
+      const permissions = Array.isArray(identity?.permissions) ? identity.permissions : [];
+      this.canAccessImperial = identity?.rank === "Emperor" || permissions.some(permission => String(permission).startsWith("ADMIN_"));
+      this.viewport.dataset.imperialAccess = String(this.canAccessImperial);
+    } catch {
+      this.canAccessImperial = false;
+      this.viewport.dataset.imperialAccess = "false";
+    }
   }
 
   focusFloor(floorKey) {
