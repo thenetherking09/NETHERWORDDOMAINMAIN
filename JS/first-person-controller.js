@@ -99,6 +99,7 @@ export class FirstPersonCastleController {
     this.pitch -= event.movementY * this.sensitivity;
     this.pitch = Math.max(-Math.PI / 2 + 0.04, Math.min(Math.PI / 2 - 0.04, this.pitch));
     this.camera.rotation.x = this.pitch;
+    this.updateTarget();
   }
 
   onKeyDown(event) {
