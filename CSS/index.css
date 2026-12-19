@@ -607,3 +607,39 @@
   #castle-control-guide { gap: 6px 9px; bottom: 8px; font-size: .5rem; }
   #castle-control-guide span { gap: 3px; }
 }
+
+
+#castle-atmosphere-controls {
+  position: fixed;
+  z-index: 30;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(190, 157, 104, .32);
+  border-radius: 4px;
+  background: rgba(9, 8, 13, .84);
+  color: #d9c9a8;
+  font: 10px/1.2 Georgia, serif;
+  letter-spacing: .08em;
+  backdrop-filter: blur(8px);
+}
+#castle-atmosphere-controls button {
+  border: 1px solid rgba(190, 157, 104, .35);
+  background: rgba(49, 37, 31, .72);
+  color: #ead6a8;
+  padding: 7px 9px;
+  cursor: pointer;
+  font: inherit;
+}
+#castle-atmosphere-controls input[type="range"] {
+  width: 76px;
+  accent-color: #c5a56a;
+}
+@media (max-width: 640px) {
+  #castle-atmosphere-controls { top: 8px; right: 8px; gap: 5px; padding: 6px; }
+  #castle-atmosphere-controls label { display: none; }
+  #castle-atmosphere-controls input[type="range"] { width: 52px; }
+}
