@@ -535,3 +535,35 @@
     width: auto;
   }
 }
+
+
+/* First-person contextual interaction prompt */
+#castle-interaction-prompt {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  color: #f1e8d6;
+  background: rgba(8, 7, 12, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.62);
+  box-shadow: 0 8px 26px rgba(0,0,0,.62);
+  font: 600 .68rem "Cinzel", "Times New Roman", serif;
+  letter-spacing: .12em;
+  pointer-events: none;
+}
+#castle-interaction-prompt[hidden] { display: none; }
+#castle-interaction-prompt .interaction-key {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  color: #120d12;
+  background: #d6b46a;
+  border-radius: 3px;
+  font: 700 .85rem "Courier New", monospace;
+}
