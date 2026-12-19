@@ -84,3 +84,69 @@ test("ordinary members cannot select the Imperial Chamber", () => {
   assert.equal(result.valid, false);
   assert.equal(result.status, 403);
 });
+
+
+import { webcrypto } from "node:crypto";
+import {
+  deriveConversationAesKey,
+  encryptPrivateMessage,
+  decryptPrivateMessage
+} from "../lib/private-crypto.mjs";
+
+test("private correspondence derives the same AES key at both endpoints", async () => {
+  const subtle = webcrypto.subtle;
+  const sender = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const recipient = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const senderPublic = Buffer.from(await subtle.exportKey("spki", sender.publicKey)).toString("base64");
+  const recipientPublic = Buffer.from(await subtle.exportKey("spki", recipient.publicKey)).toString("base64");
+  const conversation = "member-a:member-b";
+
+  const senderKey = await deriveConversationAesKey(sender.privateKey, recipientPublic, conversation);
+  const recipientKey = await deriveConversationAesKey(recipient.privateKey, senderPublic, conversation);
+  const senderRaw = new Uint8Array(await subtle.exportKey("raw", senderKey));
+  const recipientRaw = new Uint8Array(await subtle.exportKey("raw", recipientKey));
+  assert.deepEqual(senderRaw, recipientRaw);
+
+  const encrypted = await encryptPrivateMessage(
+    sender.privateKey, recipientPublic, conversation, "The inner hall is secure."
+  );
+  const clear = await decryptPrivateMessage(
+    recipient.privateKey, senderPublic, conversation, encrypted.iv, encrypted.ciphertext
+  );
+  assert.equal(clear, "The inner hall is secure.");
+});
+
+test("private correspondence uses a unique AES-GCM nonce for each message", async () => {
+  const subtle = webcrypto.subtle;
+  const sender = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const recipient = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const recipientPublic = Buffer.from(await subtle.exportKey("spki", recipient.publicKey)).toString("base64");
+  const first = await encryptPrivateMessage(sender.privateKey, recipientPublic, "a:b", "same text");
+  const second = await encryptPrivateMessage(sender.privateKey, recipientPublic, "a:b", "same text");
+  assert.notEqual(first.iv, second.iv);
+  assert.notEqual(first.ciphertext, second.ciphertext);
+});
+
+test("private messages cannot be decrypted under a different conversation context", async () => {
+  const subtle = webcrypto.subtle;
+  const sender = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const recipient = await subtle.generateKey(
+    { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]
+  );
+  const senderPublic = Buffer.from(await subtle.exportKey("spki", sender.publicKey)).toString("base64");
+  const recipientPublic = Buffer.from(await subtle.exportKey("spki", recipient.publicKey)).toString("base64");
+  const encrypted = await encryptPrivateMessage(sender.privateKey, recipientPublic, "a:b", "sealed");
+  await assert.rejects(
+    decryptPrivateMessage(recipient.privateKey, senderPublic, "a:c", encrypted.iv, encrypted.ciphertext)
+  );
+});
