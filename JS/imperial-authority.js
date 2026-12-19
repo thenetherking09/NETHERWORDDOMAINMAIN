@@ -65,10 +65,9 @@ document.addEventListener("DOMContentLoaded", () => {
       body.append(signetLine);
       const memberOptions = (data.members || []).map(member => ({
         id: member.id,
-        signet: member.display_name,
         rank: member.profile?.rank || "Commoner",
         titleCode: member.profile?.title_code || "",
-        label: (member.display_name || member.display_name || member.id) + " · " + (member.profile?.title || member.profile?.rank || "Commoner")
+        label: (member.display_name || member.id) + " · " + (member.profile?.title || member.profile?.rank || "Commoner")
       }));
       if (canUsers && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
