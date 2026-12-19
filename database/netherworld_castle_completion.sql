@@ -380,8 +380,9 @@ begin
     else 1
   end;
 
-  chamber_theme := case p_rank
-    when 'Emperor' then 'imperial'
+  chamber_theme := case
+    when p_title_code = 'empress' then 'imperial'
+    when p_rank = 'Emperor' then 'imperial'
     when 'King' then 'royal'
     when 'Duke' then 'duke'
     when 'Marquis' then 'marquis'
@@ -412,7 +413,7 @@ begin
   ) values (
     p_target_id,
     'member:' || p_target_id::text,
-    coalesce(nullif(trim(profile.chamber),''), target.display_name || '''s Chamber'),
+    coalesce(nullif(trim(profile.chamber),''), coalesce(nullif(trim(target.display_name),''),'Member') || '''s Chamber'),
     0,
     chamber_theme,
     'DISCOVERABLE_LOCKED',
