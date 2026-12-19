@@ -742,7 +742,7 @@ class InteractiveCastleWorld {
     directoryStep.position.y = 0.12;
     const directoryColumn = makeBox(1.4, 0.9, 1.4, stoneMat);
     directoryColumn.position.y = 0.69;
-    const directoryBoard = makeBox(3.5, 1.2, 0.16, darkWood);
+    const directoryBoard = makeBox(3.5, 1.2, 0.16, woodMat);
     directoryBoard.position.y = 1.78;
     const directoryPlaque = new THREE.Mesh(
       new THREE.PlaneGeometry(3.2, 0.92),
