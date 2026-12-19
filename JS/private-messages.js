@@ -331,6 +331,10 @@ async function sendPrivateMessage(event) {
   event.preventDefault();
   const content = $("private-message-compose").value.trim();
   if (!content || !cryptoState || !conversation?.peerKey || !activeRecipient) return;
+  if (!$("private-message-verified").checked) {
+    setStatus("Verify the recipient fingerprint through a separate trusted channel before sending.", true);
+    return;
+  }
   if (content.length > 4000) {
     setStatus("Messages are limited to 4,000 characters.", true);
     return;
