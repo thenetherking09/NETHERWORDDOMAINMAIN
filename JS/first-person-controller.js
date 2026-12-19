@@ -7,8 +7,7 @@
  *   E              interact with the object in the centre of view
  *   Shift          walk faster
  *   Escape         close an interaction or pause
- *
- * F is intentionally not implemented yet; the lantern is a later feature.
+ *   F              toggle the carried lantern
  */
 import * as THREE from "three";
 
@@ -21,6 +20,7 @@ export class FirstPersonCastleController {
     onPause = () => {},
     onCloseInteraction = () => {},
     onTargetChange = () => {},
+    onToggleLantern = () => {},
     canMoveTo = () => true,
     getGroundHeight = () => 0,
     eyeHeight = 1.7,
@@ -40,6 +40,7 @@ export class FirstPersonCastleController {
     this.onPause = onPause;
     this.onCloseInteraction = onCloseInteraction;
     this.onTargetChange = onTargetChange;
+    this.onToggleLantern = onToggleLantern;
     this.currentTarget = null;
     this.canMoveTo = canMoveTo;
     this.getGroundHeight = typeof getGroundHeight === "function" ? getGroundHeight : () => 0;
@@ -124,6 +125,12 @@ export class FirstPersonCastleController {
     if (["w", "a", "s", "d", "shift"].includes(key)) {
       event.preventDefault();
       this.keys.add(key);
+      return;
+    }
+
+    if (key === "f" && !event.repeat && !this.isPaused) {
+      event.preventDefault();
+      this.onToggleLantern();
       return;
     }
 
