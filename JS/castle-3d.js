@@ -1059,7 +1059,7 @@ class InteractiveCastleWorld {
       title: "Imperial Sanctum & Realm Control",
       description: "The Imperial Sanctum governs noble titles, chamber policies, delegated administration, decrees and castle systems.",
       meta: "Emperor / Empress and explicitly authorized administrators",
-      href: "/admin/authority.html",
+      action: "imperial",
       accent: "#f5d061"
     });
     f3Group.add(
@@ -1083,9 +1083,11 @@ class InteractiveCastleWorld {
       this.currentIdentity = identity || null;
       const permissions = Array.isArray(identity?.permissions) ? identity.permissions : [];
       this.canAccessImperial = identity?.rank === "Emperor" || permissions.includes("chamber.imperial");
+      this.canManageImperial = identity?.rank === "Emperor" || permissions.some(permission => String(permission).startsWith("ADMIN_"));
       this.viewport.dataset.imperialAccess = String(this.canAccessImperial);
     } catch {
       this.canAccessImperial = false;
+      this.canManageImperial = false;
       this.viewport.dataset.imperialAccess = "false";
     }
   }
@@ -1168,6 +1170,22 @@ class InteractiveCastleWorld {
       enterBtn.textContent = "UNROLL ROYAL SCROLL";
       enterBtn.href = "#royal-scroll-drawer";
       enterBtn.hidden = false;
+    } else if (meta.action === "imperial") {
+      if (this.canManageImperial) {
+        enterBtn.textContent = "OPEN REALM CONTROL";
+        enterBtn.href = "/admin/authority.html";
+        enterBtn.hidden = false;
+        enterBtn.onclick = null;
+      } else {
+        enterBtn.textContent = "CLOSE SANCTUM VIEW";
+        enterBtn.href = "#";
+        enterBtn.hidden = false;
+        enterBtn.onclick = (event) => {
+          event.preventDefault();
+          card.hidden = true;
+          this.firstPerson?.closeInteraction();
+        };
+      }
     } else if (meta.action === "info") {
       enterBtn.textContent = "CLOSE DIRECTORY";
       enterBtn.href = "#";
