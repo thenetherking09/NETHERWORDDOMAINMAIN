@@ -51,9 +51,9 @@ jobs:
           parse_sql(source)
 
           function_pattern = re.compile(
-              r"create\\s+(?:or\\s+replace\\s+)?function\\s+public\\.[a-z_][a-z0-9_]*"
-              r"\\s*\\(.*?\\)\\s*returns\\b.*?\\blanguage\\s+plpgsql\\b"
-              r".*?\\bas\\s+(\\$\\$|\\$[a-z_][a-z0-9_]*\\$).*?\\1\\s*;",
+              r"create\s+(?:or\s+replace\s+)?function\s+public\.[a-z_][a-z0-9_]*"
+              r"\s*\(.*?\)\s*returns\b.*?\blanguage\s+plpgsql\b"
+              r".*?\bas\s+(\$\$|\$[a-z_][a-z0-9_]*\$).*?\1\s*;",
               re.IGNORECASE | re.DOTALL,
           )
           functions = list(function_pattern.finditer(source))
@@ -62,7 +62,7 @@ jobs:
           for function in functions:
               parse_plpgsql(function.group(0))
 
-          do_pattern = re.compile(r"\\bdo\\s+(\\$\\$|\\$[a-z_][a-z0-9_]*\\$).*?\\1\\s*;", re.IGNORECASE | re.DOTALL)
+          do_pattern = re.compile(r"\bdo\s+(\$\$|\$[a-z_][a-z0-9_]*\$).*?\1\s*;", re.IGNORECASE | re.DOTALL)
           for block in do_pattern.finditer(source):
               parse_plpgsql(block.group(0))
 
