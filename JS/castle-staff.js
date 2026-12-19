@@ -26,7 +26,8 @@ function roleName(npc){return roleNames[npc.metadata?.role]||"Castle Household";
 function addressFor(person,firstMeeting){
   const rank=String(person?.rank||"Commoner");
   const title=String(person?.title||rank).toLowerCase();
-  if(rank==="Emperor")return title.includes("empress")||firstMeeting?"Your Imperial Majesty":"Sire";
+  if(title.includes("empress"))return "Your Imperial Majesty";
+  if(rank==="Emperor")return firstMeeting?"Your Imperial Majesty":"Sire";
   if(rank==="King")return title.includes("queen")?"Your Majesty":firstMeeting?"Your Majesty":"Sire";
   if(title.includes("duchess")||title.includes("duke"))return "Your Grace";
   if(title.includes("marchioness")||title.includes("marquise"))return "Your Ladyship";
