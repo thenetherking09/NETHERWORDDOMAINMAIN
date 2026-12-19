@@ -190,6 +190,17 @@ class InteractiveCastleWorld {
         const card = document.getElementById("chamber-preview-card");
         if (card) card.hidden = true;
       },
+      onTargetChange: (target) => {
+        const prompt = document.getElementById("castle-interaction-prompt");
+        const label = document.getElementById("castle-interaction-label");
+        if (!prompt || !label) return;
+        if (!target?.meta) {
+          prompt.hidden = true;
+          return;
+        }
+        label.textContent = target.meta.action === "door" ? "OPEN / CLOSE DOORS" : (target.meta.title || "INTERACT").toUpperCase();
+        prompt.hidden = false;
+      },
       canMoveTo: (next, current) => {
         // Keep the initial playable area on the existing Grand Hall platform.
         // Expanded room-to-room collision is added with the connected interior geometry.
