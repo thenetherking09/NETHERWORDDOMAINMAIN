@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { requireAdmin } from "../../_lib/admin-auth.js";
+import { requireCastlePermission } from "../../_lib/castle-auth.js";
 import { supabaseRequest, json, methodNotAllowed, cleanString } from "../../_lib/supabase.js";
 import { VAULT_KEYS } from "../../../lib/realm-rules.mjs";
 
@@ -77,12 +77,17 @@ function cleanFeaturedCollections(value) {
     return result;
 }
 export default async function handler(req, res) {
-    const admin = await requireAdmin(req, res);
-    if (!admin) return;
-
     try {
         if (req.method === "GET") {
-            const { data } = await supabaseRequest("realm_config?select=*&id=eq.1", { method: "GET" });
+            const scope = new URL(req.url || "/", `https://${req.headers.host || "localhost"}`).searchParams.get("scope") || "gallery";
+            const permission = scope === "gallery" ? "ADMIN_GALLERY" : scope === "system" ? "ADMIN_SYSTEM" : null;
+            if (!permission) return json(res, 400, { success: false, error: "Unknown configuration scope." });
+            const admin = await requireCastlePermission(req, res, permission);
+            if (!admin) return;
+            const fields = scope === "gallery"
+                ? "hall_of_fame,gallery_portal_clips,featured_collections,updated_at"
+                : "special_effects,time_cycle_enabled,updated_at";
+            const { data } = await supabaseRequest("realm_config?select=" + fields + "&id=eq.1", { method: "GET" });
             return json(res, 200, { success: true, config: data?.[0] || null });
         }
 
@@ -91,6 +96,14 @@ export default async function handler(req, res) {
         }
 
         const body = req.body || {};
+        const galleryKeys = ["hallOfFame", "galleryPortalClips", "featuredCollections"];
+        const systemKeys = ["specialEffects", "timeCycleEnabled"];
+        const needsGallery = galleryKeys.some(key => body[key] !== undefined);
+        const needsSystem = systemKeys.some(key => body[key] !== undefined);
+        if (!needsGallery && !needsSystem) return json(res, 400, { success: false, error: "No configuration changes supplied." });
+        if (needsGallery && !await requireCastlePermission(req, res, "ADMIN_GALLERY")) return;
+        if (needsSystem && !await requireCastlePermission(req, res, "ADMIN_SYSTEM")) return;
+
         const patch = {};
 
         if (body.hallOfFame !== undefined) {
