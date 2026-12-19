@@ -105,6 +105,7 @@ class Gallery3DStage {
     document.getElementById("g3d-inspect-close")?.addEventListener("click", () => {
       const card = document.getElementById("g3d-inspect-card");
       if (card) card.hidden = true;
+      this.firstPerson?.closeInteraction();
     });
 
     document.getElementById("g3d-inspect-theater")?.addEventListener("click", () => {
@@ -502,7 +503,7 @@ class Gallery3DStage {
     this.stageEl.hidden = false;
     document.body.classList.add("has-3d-gallery-open");
     this.initThree();
-    if (this.firstPerson) { this.firstPerson.isPaused = false; this.firstPerson.keys.clear(); }
+    if (this.firstPerson) { this.firstPerson.isPaused = false; this.firstPerson.keys.clear(); this.firstPerson.lastInteraction = null; }
 
     const w = this.stageEl.clientWidth || window.innerWidth;
     const h = this.stageEl.clientHeight || window.innerHeight;
@@ -524,6 +525,7 @@ class Gallery3DStage {
     this.isOpen = false;
     this.stageEl.hidden = true;
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.();
+    if (this.firstPerson) this.firstPerson.lastInteraction = null;
     const inspectCard = document.getElementById("g3d-inspect-card");
     if (inspectCard) inspectCard.hidden = true;
     document.body.classList.remove("has-3d-gallery-open");
