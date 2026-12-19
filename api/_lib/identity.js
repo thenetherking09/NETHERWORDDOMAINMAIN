@@ -37,7 +37,7 @@ export async function loadWorldIdentity(req) {
   let reputations = {};
   let permissions = [];
    try {
-    const r = await supabaseRequest("member_world_profiles?select=rank,chamber,title,soul_tribute,oracle_trust,created_at,updated_at&member_id=eq." +
+    const r = await supabaseRequest("member_world_profiles?select=rank,chamber,title,oracle_trust,created_at,updated_at&member_id=eq." +
       encodeURIComponent(member.id) + "&limit=1");
     profile = Array.isArray(r.data) ? (r.data[0] || {}) : {};
   } catch {}
