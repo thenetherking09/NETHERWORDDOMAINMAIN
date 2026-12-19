@@ -203,6 +203,9 @@ class InteractiveCastleWorld {
       },
       getGroundHeight: (x, z, currentY = 1.7) => {
         // Resolve stacked floor footprints using the player's current elevation.
+        if (currentY < 2.5 && x >= -6.5 && x <= -4.9 && z <= 4.8 && z >= -4.8) {
+          return -Math.max(0, Math.min(3.8, (4.8 - z) / 9.6 * 3.8));
+        }
         if (currentY > 5.4 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2) return 7.6;
         if (currentY > 3.0 && x >= 3.55 && x <= 4.95 && z <= 3.8 && z >= -5.5) {
           return 3.8 + Math.max(0, Math.min(3.8, (3.8 - z) / 9.3 * 3.8));
@@ -220,7 +223,9 @@ class InteractiveCastleWorld {
         const onImperialFloor = next.y >= 7.2 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2;
         const onStair12 = x >= 5.0 && x <= 6.5 && z >= -6.8 && z <= 3.8;
         const onStair23 = x >= 3.55 && x <= 4.95 && z >= -5.5 && z <= 3.8;
-        return inGrandHall || onUpperGallery || onImperialFloor || onStair12 || onStair23;
+        const onBasementStair = x >= -6.5 && x <= -4.9 && z >= -4.8 && z <= 4.8;
+        const inBasement = next.y <= 0.5 && x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2;
+        return inGrandHall || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
       }
     });
     this.camera.fov = 72;
@@ -540,6 +545,22 @@ class InteractiveCastleWorld {
     });
     this.scene.add(b1Group);
     this.floorGroups.b1 = b1Group;
+
+    // A private-feeling west stair descends from the Grand Hall to the
+    // Chamber of Souls, keeping the basement physically within the castle.
+    const basementStair = new THREE.Group();
+    const basementStepMat = new THREE.MeshStandardMaterial({ color: "#302a35", roughness: 0.9, metalness: 0.1 });
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.5, 0.22, 0.58, basementStepMat);
+      step.position.set(-5.7, -0.095 - i * 0.19, 4.51 - i * 0.48);
+      const nosing = makeBox(1.55, 0.045, 0.075, goldMat);
+      nosing.position.set(-5.7, 0.02 - i * 0.19, 4.25 - i * 0.48);
+      basementStair.add(step, nosing);
+    }
+    const basementRail = makeBox(0.14, 1.05, 9.3, stoneTrim);
+    basementRail.position.set(-6.5, -1.65, 0);
+    basementStair.add(basementRail);
+    f1Group.add(basementStair);
 
     // ======================================================================
     // FLOOR 1 (Y = 0): GRAND GUEST HALL + ROYAL SCROLL + LEFT/RIGHT CORRIDORS
