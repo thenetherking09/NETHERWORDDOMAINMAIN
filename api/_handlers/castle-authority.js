@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { json, methodNotAllowed, cleanString, supabaseRequest } from "../_lib/supabase.js";
 import { loadWorldIdentity } from "../_lib/identity.js";
 
@@ -54,19 +55,32 @@ export default async function handler(req, res) {
 
   try {
     let sovereign = await isSovereign(identity.id);
-    const configuredSovereignSignet = "NETHERWORLD DOMAIN EMPEROR";
-    if (!sovereign && configuredSovereignSignet && identity.signet===configuredSovereignSignet) {
-      // The database RPC binds the founder, rank, Imperial chamber, permission,
-      // decree, event and audit record atomically. The exact canonical Signet
-      // is checked again against the authenticated member inside the RPC.
-      await rpc("castle_bind_sovereign",{
-        p_member_id:identity.id,
-        p_signet:configuredSovereignSignet
+
+    // A Signet is a public identifier, not proof of ownership. Never bind the
+    // Emperor automatically merely because a newly registered account uses
+    // the canonical text. Bootstrap requires a separate server-only secret.
+    if (req.method === "POST" && cleanString(req.body?.action, 40) === "bootstrap_sovereign") {
+      const canonicalSignet = "NETHERWORLD DOMAIN EMPEROR";
+      const expectedSecret = String(process.env.NETHER_EMPEROR_BOOTSTRAP_KEY || "");
+      const suppliedSecret = String(req.body?.bootstrapKey || "");
+      if (identity.signet !== canonicalSignet) {
+        return json(res, 403, { success:false, error:"Only the canonical Emperor Signet may request founder binding." });
+      }
+      if (!expectedSecret) {
+        return json(res, 503, { success:false, error:"The one-time Emperor bootstrap key is not configured." });
+      }
+      const expected = Buffer.from(expectedSecret, "utf8");
+      const supplied = Buffer.from(suppliedSecret, "utf8");
+      if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+        return json(res, 403, { success:false, error:"Founder verification failed." });
+      }
+      const result = await rpc("castle_bootstrap_sovereign", {
+        p_member_id: identity.id,
+        p_signet: canonicalSignet
       });
-      sovereign=await isSovereign(identity.id);
-      if(!sovereign)throw new Error("Founder Signet binding did not confirm sovereign authority.");
-      identity=await loadWorldIdentity(req);
-      if(!identity)throw new Error("The bound Founder Signet could not be reloaded.");
+      const confirmed = await isSovereign(identity.id);
+      if (!confirmed) throw new Error("Founder Signet bootstrap did not confirm sovereign authority.");
+      return json(res, 200, { success:true, sovereign:true, result });
     }
 
     if (req.method === "GET") {
