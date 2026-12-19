@@ -97,7 +97,7 @@ export default async function handler(req, res) {
         supabaseRequest("castle_rank_capacity?select=rank_code,title_gender,capacity,enabled&order=rank_code.asc"),
         supabaseRequest("castle_titles?select=title_code,rank_code,title_gender,display_title,enabled&order=rank_code.asc"),
         supabaseRequest("castle_permission_catalog?select=permission_code,description,permission_group,is_admin_permission,sovereign_only_grant&order=permission_group.asc,permission_code.asc"),
-        canUsers ? supabaseRequest("members?select=id,signet,display_name,status,is_banned,joined_at&order=joined_at.asc&limit=1000") : Promise.resolve({data:[]}),
+        canUsers ? supabaseRequest("members?select=id,display_name,status,is_banned,joined_at&order=joined_at.asc&limit=1000") : Promise.resolve({data:[]}),
         canChambers ? supabaseRequest("castle_chambers?select=id,owner_id,chamber_key,display_name,floor_number,theme_tier,visibility_state,rank_requirement,access_policy,status&order=floor_number.asc") : Promise.resolve({data:[]}),
         sovereign ? supabaseRequest("castle_authority_config?select=rank_challenge_mode,sovereign_member_id&id=eq.1&limit=1") : Promise.resolve({data:[]}),
         sovereign ? supabaseRequest("castle_rank_challenges?select=id,challenger_id,target_member_id,target_rank,status,reason,created_at&status=eq.pending&order=created_at.asc") : Promise.resolve({data:[]}),
