@@ -814,6 +814,10 @@ update public.gallery_reward_pool
 set active = false
 where active = true;
 
+update public.member_gallery_cards
+set active = false
+where active = true;
+
 do $$
 begin
   if to_regclass('public.world_quests') is not null then
