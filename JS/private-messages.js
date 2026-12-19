@@ -170,6 +170,12 @@ async function registerPublicKey(publicKey) {
   });
 }
 
+async function fingerprint(publicKeyText) {
+  const digest = await crypto.subtle.digest("SHA-256", fromBase64(publicKeyText));
+  const hex = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2,"0").toUpperCase()).join("");
+  return hex.match(/.{1,4}/g).join(" ");
+}
+
 async function unlockOrCreateKey() {
   if (!identity?.id) throw new Error("Bind your Signet before setting up private correspondence.");
   const passphrase = $("private-key-passphrase").value;
@@ -206,6 +212,7 @@ async function unlockOrCreateKey() {
   $("private-key-passphrase").value = "";
   $("private-key-export").disabled = false;
   $("private-message-open").disabled = false;
+  $("private-message-own-fingerprint").textContent = "YOUR KEY FINGERPRINT: " + await fingerprint(localBundle.publicKey);
   await loadDirectory();
   setStatus("Private encryption is unlocked on this device. Your private key never leaves the browser.");
 }
@@ -243,7 +250,9 @@ async function decryptMessage(message, conversationKey) {
   );
 }
 
-async function loadConversation() {
+async function loadConversation(options = {}) {
+  const previousFingerprint = $("private-message-peer-fingerprint").dataset.fingerprint || "";
+  const keepVerified = Boolean(options.preserveVerification && $("private-message-verified").checked);
   const recipientId = $("private-message-recipient").value;
   if (!recipientId) {
     showEmptyThread("Choose a member to open a private channel.");
@@ -266,10 +275,22 @@ async function loadConversation() {
     thread.replaceChildren();
 
     if (!conversation.peerKey) {
+      $("private-message-verified").checked = false;
+      $("private-message-verified").disabled = true;
+      $("private-message-peer-fingerprint").textContent = "RECIPIENT KEY FINGERPRINT: NOT REGISTERED";
+      $("private-message-peer-fingerprint").dataset.fingerprint = "";
       showEmptyThread("This member has not registered a private encryption key yet. They must set up Private Correspondence before you can exchange messages.");
       setStatus("Your key is ready. The selected member still needs to set up encryption.");
       return;
     }
+
+    const peerFingerprint = await fingerprint(conversation.peerKey.publicKey);
+    $("private-message-peer-fingerprint").textContent = "RECIPIENT KEY FINGERPRINT: " + peerFingerprint;
+    $("private-message-peer-fingerprint").dataset.fingerprint = peerFingerprint;
+    $("private-message-verified").disabled = false;
+    $("private-message-verified").checked = keepVerified && previousFingerprint === peerFingerprint;
+    $("private-message-compose").disabled = !$("private-message-verified").checked;
+    $("private-message-send").disabled = !$("private-message-verified").checked;
 
     if (!(conversation.messages || []).length) {
       showEmptyThread("No messages yet. Your private correspondence is ready.");
@@ -291,9 +312,12 @@ async function loadConversation() {
       }
     }
 
-    $("private-message-compose").disabled = false;
-    $("private-message-send").disabled = false;
-    setStatus("End-to-end encrypted channel open. Only the two member devices holding the matching private keys can read message contents.");
+    const verified = $("private-message-verified").checked;
+    $("private-message-compose").disabled = !verified;
+    $("private-message-send").disabled = !verified;
+    setStatus(verified
+      ? "Fingerprint verified for this session. Messages are encrypted on your device before transmission."
+      : "Review the recipient fingerprint and verify it through a separate trusted channel before sending.");
     thread.scrollTop = thread.scrollHeight;
   } catch (error) {
     showEmptyThread(error.message);
@@ -332,7 +356,7 @@ async function sendPrivateMessage(event) {
       })
     });
     $("private-message-compose").value = "";
-    await loadConversation();
+    await loadConversation({ preserveVerification:true });
   } catch (error) {
     setStatus(error.message, true);
   } finally {
@@ -399,9 +423,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("private-message-recipient")?.addEventListener("change", () => {
     activeRecipient = null;
     conversation = null;
+    $("private-message-verified").checked = false;
+    $("private-message-verified").disabled = true;
+    $("private-message-peer-fingerprint").textContent = "RECIPIENT KEY FINGERPRINT: CHOOSE A MEMBER";
+    $("private-message-peer-fingerprint").dataset.fingerprint = "";
     $("private-message-compose").disabled = true;
     $("private-message-send").disabled = true;
     showEmptyThread("Open the selected member's private channel.");
+  });
+  $("private-message-verified")?.addEventListener("change", () => {
+    const verified = Boolean($("private-message-verified").checked && conversation?.peerKey);
+    $("private-message-compose").disabled = !verified;
+    $("private-message-send").disabled = !verified;
+    setStatus(verified
+      ? "You marked this recipient fingerprint as verified for this session."
+      : "Verify the recipient fingerprint through a separate trusted channel before sending.");
   });
 
   try {
