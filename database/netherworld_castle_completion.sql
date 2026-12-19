@@ -407,6 +407,35 @@ begin
       updated_at = now()
   where member_id = p_target_id;
 
+  -- The Empress receives explicit Imperial Sanctum access only. This is a
+  -- chamber-access permission, not sovereign identity or admin authority.
+  if p_title_code = 'empress' then
+    insert into public.member_permissions (
+      member_id, permission, granted, metadata, granted_by,
+      granted_by_member_id, revoked_at, expires_at, updated_at
+    ) values (
+      p_target_id, 'chamber.imperial', true,
+      jsonb_build_object('reason','Empress appointment; Third Floor residence only'),
+      'emperor', p_actor_id, null, null, now()
+    )
+    on conflict (member_id, permission) do update set
+      granted = true,
+      metadata = excluded.metadata,
+      granted_by = excluded.granted_by,
+      granted_by_member_id = excluded.granted_by_member_id,
+      revoked_at = null,
+      expires_at = null,
+      updated_at = now();
+  elsif profile.title_code = 'empress' then
+    update public.member_permissions
+    set granted = false,
+        revoked_at = now(),
+        updated_at = now()
+    where member_id = p_target_id
+      and permission = 'chamber.imperial'
+      and metadata->>'reason' = 'Empress appointment; Third Floor residence only';
+  end if;
+
   insert into public.castle_chambers (
     owner_id, chamber_key, display_name, floor_number, theme_tier,
     visibility_state, rank_requirement, access_policy, invitation_policy, status
