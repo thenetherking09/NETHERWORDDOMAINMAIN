@@ -392,6 +392,9 @@ function createMockStore() {
             const member = tables.members.find(item => item.id === args.p_member_id);
             if (!member) return [];
             const action = String(args.p_action || "").toLowerCase();
+            if (member.id === tables.castle_authority_config[0]?.sovereign_member_id && ["ban","deactivate"].includes(action)) {
+                throw makeMockError("The configured Emperor cannot be banned or deactivated.", 403);
+            }
             if (action === "flag") member.is_flagged = true;
             else if (action === "unflag") member.is_flagged = false;
             else if (action === "ban") member.is_banned = true;
