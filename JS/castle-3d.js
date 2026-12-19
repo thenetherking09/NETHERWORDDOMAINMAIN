@@ -509,6 +509,25 @@ class InteractiveCastleWorld {
         "Grand Hall Orientation")
     );
 
+    // Fine suspended dust catches the candlelight and gives the stone hall depth.
+    // It remains nearly still when reduced-motion preferences are enabled.
+    const moteCount = 110;
+    const motePositions = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i += 1) {
+      motePositions[i * 3] = (Math.random() - 0.5) * 12.4;
+      motePositions[i * 3 + 1] = 0.55 + Math.random() * 4.7;
+      motePositions[i * 3 + 2] = (Math.random() - 0.5) * 9.6;
+    }
+    const moteGeometry = new THREE.BufferGeometry();
+    moteGeometry.setAttribute("position", new THREE.BufferAttribute(motePositions, 3));
+    const moteMaterial = new THREE.PointsMaterial({
+      color: "#e8d5ad", size: 0.035, transparent: true, opacity: 0.34,
+      depthWrite: false, sizeAttenuation: true
+    });
+    this.dustMotes = new THREE.Points(moteGeometry, moteMaterial);
+    this.dustMotes.frustumCulled = false;
+    hall.add(this.dustMotes);
+
     this.scene.add(hall);
     this.grandHallInterior = hall;
   }
@@ -1552,6 +1571,10 @@ class InteractiveCastleWorld {
         const scale = 1 + variation * 0.22;
         fixture.flame.scale.set(scale, scale * 1.08, scale);
       }
+    }
+    if (this.dustMotes && !this.reducedMotion) {
+      this.dustMotes.position.y = Math.sin(t * 0.32) * 0.045;
+      this.dustMotes.rotation.y = Math.sin(t * 0.11) * 0.012;
     }
 
     this.firstPerson?.update(dt);
