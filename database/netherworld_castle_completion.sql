@@ -33,6 +33,10 @@ create unique index if not exists member_world_profiles_single_emperor_uidx
   on public.member_world_profiles (rank)
   where rank = 'Emperor';
 
+create unique index if not exists member_world_profiles_single_empress_uidx
+  on public.member_world_profiles (title_code)
+  where title_code = 'empress';
+
 create or replace function public.enforce_configured_emperor_profile()
 returns trigger
 language plpgsql
@@ -393,18 +397,25 @@ begin
 
   select capacity into cap
   from public.castle_rank_capacity
-  where rank_code = p_rank
+  where rank_code = case when p_title_code = 'empress' then 'Emperor' else p_rank end
     and title_gender = title_row.title_gender
     and enabled = true
   for update;
   if not found then raise exception 'Rank capacity is disabled'; end if;
 
   if cap is not null then
-    select count(*) into current_count
-    from public.member_world_profiles
-    where rank = p_rank
-      and title_gender = title_row.title_gender
-      and member_id <> p_target_id;
+    if p_title_code = 'empress' then
+      select count(*) into current_count
+      from public.member_world_profiles
+      where title_code = 'empress'
+        and member_id <> p_target_id;
+    else
+      select count(*) into current_count
+      from public.member_world_profiles
+      where rank = p_rank
+        and title_gender = title_row.title_gender
+        and member_id <> p_target_id;
+    end if;
     if current_count >= cap then raise exception 'Rank capacity has been reached'; end if;
   end if;
 
