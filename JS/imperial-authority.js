@@ -115,6 +115,26 @@ document.addEventListener("DOMContentLoaded", () => {
         else rankBox.append(el("p", "Only the Emperor may grant or change noble rank and title."));
         body.append(rankBox);
       }
+      if (canUsers && memberOptions.length) {
+        const renameCard = el("section", undefined, "imperial-authority-card");
+        const renameMember = select(memberOptions, "id", "label");
+        const displayName = document.createElement("input");
+        displayName.maxLength = 60;
+        displayName.placeholder = "New public display name";
+        const reason = document.createElement("textarea");
+        reason.maxLength = 1000;
+        reason.placeholder = "Reason for registry correction";
+        renameCard.append(el("h3", "Royal Registry · Public display identity"), field("Member Signet", renameMember), field("Display name", displayName), field("Audit reason", reason));
+        renameCard.append(actionButton("UPDATE DISPLAY NAME", async () => {
+          try {
+            if (!displayName.value.trim()) throw new Error("Enter a display name.");
+            await request("POST", {action:"update_member_name",memberId:renameMember.value,displayName:displayName.value.trim(),reason:reason.value});
+            setStatus("DISPLAY IDENTITY UPDATED.");
+            await load();
+          } catch(error) { setStatus(error.message, true); }
+        }));
+        body.append(renameCard);
+      }
       if (isSovereign && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
         const permissionChecks = el("div", undefined, "imperial-permission-grid");
