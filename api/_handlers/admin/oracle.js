@@ -8,15 +8,15 @@ export default async function handler(req,res) {
   try {
     if (req.method==="GET") {
       const [settings,memory,progress]=await Promise.all([
-        supabaseRequest("castle_oracle_settings?select=*&id=eq.1&limit=1"),
-        supabaseRequest("oracle_memory?select=visitor_key,member_signet,updated_at&order=updated_at.desc&limit=100"),
-        supabaseRequest("oracle_story_progress?select=story_id,completed,updated_at&order=updated_at.desc&limit=100")
+        supabaseRequest("castle_oracle_settings?select=enabled,voice_enabled,max_history,memory_limit,maintenance_message,updated_at&id=eq.1&limit=1"),
+        supabaseRequest("oracle_memory?select=updated_at&order=updated_at.desc&limit=100"),
+        supabaseRequest("oracle_story_progress?select=completed&order=updated_at.desc&limit=100")
       ]);
       return json(res,200,{
         success:true,
         settings:settings.data?.[0] || null,
-        recentMemory:(memory.data||[]).map(row=>({updatedAt:row.updated_at,hasMember:!!row.member_signet})),
-        storyProgress:progress.data||[]
+        memoryCount:(memory.data||[]).length,
+        storyCount:(progress.data||[]).length
       });
     }
     if (req.method!=="PATCH" && req.method!=="POST") return methodNotAllowed(res,["GET","PATCH","POST"]);
