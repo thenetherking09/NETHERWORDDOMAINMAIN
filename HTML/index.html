@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/CSS/gothic-theme.css">
   <link rel="stylesheet" href="/CSS/castle-hud.css">
   <link rel="stylesheet" href="/CSS/index.css">
+  <link rel="stylesheet" href="/CSS/castle-staff.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <script type="importmap">
     {
@@ -30,6 +31,16 @@
       <span><kbd>ESC</kbd> CLOSE / PAUSE</span>
     </section>
 
+    <button id="open-castle-staff-btn" class="castle-staff-open interactive" type="button">HOUSEHOLD STAFF</button>
+    <aside id="castle-staff-drawer" class="castle-staff-drawer" hidden aria-label="Castle household staff">
+      <div class="castle-staff-drawer-head">
+        <h2>THE CASTLE HOUSEHOLD</h2>
+        <button id="close-castle-staff-btn" class="chamber-card-close" type="button" aria-label="Close household registry">×</button>
+      </div>
+      <div id="castle-staff-list" class="castle-staff-list" aria-live="polite">
+        <p class="castle-staff-intro">Household staff are available after your Signet is bound.</p>
+      </div>
+    </aside>
     <div id="castle-hover-tip" hidden></div>
     <div id="castle-interaction-prompt" hidden aria-live="polite"><span class="interaction-key">E</span><span id="castle-interaction-label">INTERACT</span></div>
 
@@ -102,6 +113,7 @@
   <script type="module" src="/JS/castle-hud.js"></script>
   <script src="/JS/castle-announcements.js"></script>
   <script type="module" src="/JS/castle-3d.js"></script>
+  <script type="module" src="/JS/castle-staff.js"></script>
   <script src="/JS/pwa.js"></script>
 </body>
 </html>
