@@ -1,0 +1,552 @@
+-- Netherworld Castle completion migration
+-- Reviewed against the live schema on 2026-12-19.
+-- Run manually after taking a database backup. This script preserves legacy
+-- records; it retires their active gameplay paths instead of deleting them.
+-- The Emperor is NOT assigned by this migration. Founder binding requires the
+-- exact Signet and the separate NETHER_EMPEROR_BOOTSTRAP_KEY server secret.
+
+begin;
+set local lock_timeout = '5s';
+set local statement_timeout = '90s';
+
+-- ---------------------------------------------------------------------------
+-- 1. Identity and sovereign invariants
+-- ---------------------------------------------------------------------------
+
+do $$
+begin
+  if exists (
+    select 1
+    from public.members
+    group by lower(trim(signet))
+    having count(*) > 1
+  ) then
+    raise exception 'Cannot add case-insensitive Signet uniqueness: duplicate normalized Signets exist. Resolve duplicates first.';
+  end if;
+end
+$$;
+
+create unique index if not exists members_signet_case_insensitive_uidx
+  on public.members (lower(trim(signet)));
+
+create unique index if not exists member_world_profiles_single_emperor_uidx
+  on public.member_world_profiles (rank)
+  where rank = 'Emperor';
+
+create or replace function public.enforce_canonical_sovereign_config()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $$
+declare
+  v_signet text;
+  v_status text;
+  v_banned boolean;
+  v_rank text;
+begin
+  if tg_op = 'UPDATE'
+     and old.sovereign_member_id is not null
+     and new.sovereign_member_id is distinct from old.sovereign_member_id then
+    raise exception 'The configured Emperor is immutable; sovereign authority cannot be transferred.';
+  end if;
+
+  if new.sovereign_member_id is null then
+    return new;
+  end if;
+
+  select m.signet, m.status, m.is_banned, p.rank
+    into v_signet, v_status, v_banned, v_rank
+  from public.members m
+  join public.member_world_profiles p on p.member_id = m.id
+  where m.id = new.sovereign_member_id;
+
+  if not found then
+    raise exception 'The sovereign must be an existing member with a castle profile.';
+  end if;
+
+  if v_signet <> 'NETHERWORLD DOMAIN EMPEROR' then
+    raise exception 'Only the exact Signet NETHERWORLD DOMAIN EMPEROR may be configured as sovereign.';
+  end if;
+  if v_status <> 'active' or v_banned then
+    raise exception 'The sovereign Signet must belong to an active, non-banned member.';
+  end if;
+  if v_rank <> 'Emperor' then
+    raise exception 'The configured sovereign must hold the Emperor rank.';
+  end if;
+
+  return new;
+end
+$$;
+
+drop trigger if exists castle_validate_sovereign_config on public.castle_authority_config;
+create trigger castle_validate_sovereign_config
+before insert or update of sovereign_member_id
+on public.castle_authority_config
+for each row execute function public.enforce_canonical_sovereign_config();
+
+create or replace function public.protect_canonical_emperor_signet()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $$
+begin
+  if exists (
+    select 1 from public.castle_authority_config c
+    where c.id = 1 and c.sovereign_member_id = old.id
+  ) then
+    if new.signet <> 'NETHERWORLD DOMAIN EMPEROR' then
+      raise exception 'The Emperor Signet is immutable.';
+    end if;
+    if new.status <> 'active' or new.is_banned then
+      raise exception 'The active Emperor cannot be deactivated or banned.';
+    end if;
+  end if;
+  return new;
+end
+$$;
+
+drop trigger if exists protect_canonical_emperor_signet_trigger on public.members;
+create trigger protect_canonical_emperor_signet_trigger
+before update of signet, status, is_banned
+on public.members
+for each row execute function public.protect_canonical_emperor_signet();
+
+-- These bootstrap RPCs are service-role-only. The application additionally
+-- requires the one-time server-side bootstrap key before calling the RPC.
+revoke all on function public.castle_bind_sovereign(uuid, text) from public, anon, authenticated;
+revoke all on function public.castle_bootstrap_sovereign(uuid, text) from public, anon, authenticated;
+grant execute on function public.castle_bind_sovereign(uuid, text) to service_role;
+grant execute on function public.castle_bootstrap_sovereign(uuid, text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 2. Personal Chamber of Souls: one private basement chamber per member
+-- ---------------------------------------------------------------------------
+
+create or replace function public.ensure_member_personal_chamber()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $$
+declare
+  v_profile public.member_world_profiles;
+  v_theme text;
+  v_name text;
+begin
+  select * into v_profile
+  from public.member_world_profiles
+  where member_id = new.id;
+
+  if not found then
+    return new;
+  end if;
+
+  v_theme := case v_profile.rank
+    when 'Emperor' then 'imperial'
+    when 'King' then 'royal'
+    when 'Duke' then 'duke'
+    when 'Marquis' then 'marquis'
+    when 'Count' then 'count'
+    when 'Viscount' then 'viscount'
+    when 'Baron' then 'baron'
+    else 'common'
+  end;
+
+  v_name := case
+    when nullif(trim(v_profile.chamber), '') is null
+      or v_profile.chamber = 'Unchosen Chamber'
+    then coalesce(nullif(trim(new.display_name), ''), 'Member') || '''s Chamber'
+    else v_profile.chamber
+  end;
+
+  insert into public.castle_chambers (
+    owner_id, chamber_key, display_name, floor_number, theme_tier,
+    visibility_state, rank_requirement, access_policy, invitation_policy, status
+  ) values (
+    new.id, 'member:' || new.id::text, v_name, 0, v_theme,
+    'DISCOVERABLE_LOCKED', null, 'OWNER_AND_INVITED', 'OWNER', 'active'
+  )
+  on conflict (chamber_key) do nothing;
+
+  return new;
+end
+$$;
+
+drop trigger if exists members_create_personal_castle_chamber on public.members;
+create trigger members_create_personal_castle_chamber
+after insert on public.members
+for each row execute function public.ensure_member_personal_chamber();
+
+insert into public.castle_chambers (
+  owner_id, chamber_key, display_name, floor_number, theme_tier,
+  visibility_state, rank_requirement, access_policy, invitation_policy, status
+)
+select
+  m.id,
+  'member:' || m.id::text,
+  case
+    when nullif(trim(p.chamber), '') is null or p.chamber = 'Unchosen Chamber'
+      then coalesce(nullif(trim(m.display_name), ''), 'Member') || '''s Chamber'
+    else p.chamber
+  end,
+  0,
+  case p.rank
+    when 'Emperor' then 'imperial'
+    when 'King' then 'royal'
+    when 'Duke' then 'duke'
+    when 'Marquis' then 'marquis'
+    when 'Count' then 'count'
+    when 'Viscount' then 'viscount'
+    when 'Baron' then 'baron'
+    else 'common'
+  end,
+  'DISCOVERABLE_LOCKED', null, 'OWNER_AND_INVITED', 'OWNER', 'active'
+from public.members m
+join public.member_world_profiles p on p.member_id = m.id
+where m.status = 'active' and not m.is_banned
+on conflict (chamber_key) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 3. Rank capacities and floor circulation
+-- ---------------------------------------------------------------------------
+
+insert into public.castle_rank_capacity (rank_code, title_gender, capacity, enabled)
+values
+  ('Commoner','male',null,true),
+  ('Baron','male',5000,true),
+  ('Viscount','male',2500,true),
+  ('Count','male',1000,true),
+  ('Marquis','male',500,true),
+  ('Duke','male',250,true),
+  ('King','male',100,true),
+  ('Emperor','male',1,true)
+on conflict (rank_code, title_gender) do update
+set capacity = excluded.capacity, enabled = excluded.enabled, updated_at = now();
+
+-- Female and neutral capacity rows remain independently configurable. Missing
+-- rows are added with sensible initial defaults without overwriting any values
+-- already configured by the Emperor.
+insert into public.castle_rank_capacity (rank_code, title_gender, capacity, enabled)
+values
+  ('Commoner','female',null,true), ('Baron','female',5000,true),
+  ('Viscount','female',2500,true), ('Count','female',1000,true),
+  ('Marquis','female',500,true), ('Duke','female',250,true),
+  ('King','female',100,true), ('Emperor','female',1,true),
+  ('Commoner','neutral',null,true), ('Baron','neutral',5000,true),
+  ('Viscount','neutral',2500,true), ('Count','neutral',1000,true),
+  ('Marquis','neutral',500,true), ('Duke','neutral',250,true),
+  ('King','neutral',100,true), ('Emperor','neutral',0,false)
+on conflict (rank_code, title_gender) do nothing;
+
+insert into public.castle_titles
+  (title_code, rank_code, title_gender, display_title, enabled)
+values
+  ('emperor','Emperor','male','Emperor',true),
+  ('empress','Emperor','female','Empress',true),
+  ('king','King','male','King',true),
+  ('queen','King','female','Queen',true),
+  ('duke','Duke','male','Duke',true),
+  ('duchess','Duke','female','Duchess',true),
+  ('marquis','Marquis','male','Marquis',true),
+  ('marchioness','Marquis','female','Marchioness',true),
+  ('count','Count','male','Count',true),
+  ('countess','Count','female','Countess',true),
+  ('viscount','Viscount','male','Viscount',true),
+  ('viscountess','Viscount','female','Viscountess',true),
+  ('baron','Baron','male','Baron',true),
+  ('baroness','Baron','female','Baroness',true),
+  ('commoner','Commoner','neutral','Commoner',true)
+on conflict (title_code) do nothing;
+
+-- The Gallery Wing is available to signed-in members; upper noble chambers
+-- remain protected by their own chamber/rank policies. The Third Floor is
+-- restricted by the explicit chamber.imperial permission, never generic admin.
+update public.castle_access_points
+set access_policy = 'SIGNET',
+    required_rank = 'Commoner',
+    required_permission = null,
+    security_level = 'NORMAL',
+    updated_at = now()
+where access_key in ('f1-f2-grand-stair','f2-f1-grand-stair');
+
+update public.castle_access_points
+set access_policy = 'PERMISSION',
+    required_rank = null,
+    required_permission = 'chamber.imperial',
+    security_level = 'IMPERIAL',
+    updated_at = now()
+where access_key in ('f1-f3-staff-service-stair','f3-f1-staff-service-stair');
+
+update public.castle_access_points
+set access_policy = 'PERMISSION',
+    required_rank = null,
+    required_permission = 'chamber.imperial',
+    security_level = 'IMPERIAL',
+    updated_at = now()
+where access_key in ('f2-f3-imperial-threshold','f3-f2-imperial-threshold');
+
+-- ---------------------------------------------------------------------------
+-- 4. Access-aware staff directions and natural role-based dialogue
+-- ---------------------------------------------------------------------------
+
+create or replace function public.castle_can_route_to_access_point(
+  p_member_id uuid,
+  p_access_key text
+)
+returns boolean
+language plpgsql
+stable
+security invoker
+set search_path = pg_catalog, public
+as $$
+declare
+  v_point public.castle_access_points;
+  v_profile public.member_world_profiles;
+  v_allowed boolean := false;
+  v_chamber public.castle_chambers;
+begin
+  if p_member_id is null or nullif(trim(coalesce(p_access_key,'')), '') is null then
+    return false;
+  end if;
+
+  select * into v_point
+  from public.castle_access_points
+  where access_key = trim(p_access_key) and active = true;
+
+  if not found then return false; end if;
+  if not exists (
+    select 1 from public.members
+    where id = p_member_id and status = 'active' and not is_banned
+  ) then return false; end if;
+  if public.castle_is_sovereign(p_member_id) then return true; end if;
+
+  select * into v_profile
+  from public.member_world_profiles
+  where member_id = p_member_id;
+
+  if not found then return false; end if;
+
+  case v_point.access_policy
+    when 'OPEN' then v_allowed := true;
+    when 'SIGNET' then v_allowed := (not v_point.signet_required or p_member_id is not null);
+    when 'RANK' then
+      v_allowed := v_point.required_rank is not null
+        and public.castle_rank_level(v_profile.rank) >= public.castle_rank_level(v_point.required_rank);
+    when 'PERMISSION' then
+      v_allowed := v_point.required_permission is not null
+        and public.castle_has_permission(p_member_id, v_point.required_permission);
+    when 'OWNER' then
+      if v_point.chamber_key like 'member:%' then
+        v_allowed := v_point.chamber_key = 'member:' || p_member_id::text;
+      else
+        select * into v_chamber from public.castle_chambers
+        where chamber_key = v_point.chamber_key and status = 'active';
+        v_allowed := found and v_chamber.owner_id = p_member_id;
+      end if;
+    when 'OWNER_OR_INVITED' then
+      select * into v_chamber from public.castle_chambers
+      where chamber_key = v_point.chamber_key and status = 'active';
+      v_allowed := found and public.castle_can_access_chamber(p_member_id, v_chamber.id);
+    when 'SOVEREIGN' then v_allowed := public.castle_is_sovereign(p_member_id);
+    when 'STAFF' then v_allowed := public.castle_has_permission(p_member_id, 'ADMIN_CHAMBERS');
+    else v_allowed := false;
+  end case;
+
+  if v_allowed and v_point.required_rank is not null then
+    v_allowed := public.castle_rank_level(v_profile.rank) >= public.castle_rank_level(v_point.required_rank);
+  end if;
+  if v_allowed and v_point.required_permission is not null then
+    v_allowed := public.castle_has_permission(p_member_id, v_point.required_permission);
+  end if;
+
+  return coalesce(v_allowed,false);
+end
+$$;
+
+create or replace function public.resolve_castle_staff_interaction(
+  p_member_id uuid,
+  p_location text,
+  p_npc_id uuid,
+  p_interaction text
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $$
+declare
+  v_npc public.world_npcs;
+  v_profile public.member_world_profiles;
+  v_role text;
+  v_destination text;
+  v_directions text;
+  v_access_key text;
+  v_message text;
+  v_address text;
+begin
+  if p_member_id is null or p_npc_id is null then
+    raise exception 'A valid member and staff member are required';
+  end if;
+
+  if p_location not in (
+    'castle_gate','grand_hall','oracle_walkway','envoy_walkway',
+    'community_hall','gallery_wing','chamber_of_souls','imperial_sanctum'
+  ) then
+    raise exception 'Invalid castle location';
+  end if;
+
+  if p_interaction not in ('talk','help','navigate') then
+    raise exception 'Only conversation, assistance, and castle directions are available';
+  end if;
+
+  if not exists (
+    select 1 from public.members
+    where id = p_member_id and status = 'active' and is_banned = false
+  ) then
+    raise exception 'Member not active';
+  end if;
+
+  select * into v_profile
+  from public.member_world_profiles
+  where member_id = p_member_id;
+  if not found then raise exception 'Member profile not found'; end if;
+
+  select * into v_npc
+  from public.world_npcs
+  where id = p_npc_id and location = p_location and active = true
+  for update;
+  if not found then raise exception 'Castle staff member not found'; end if;
+
+  if not coalesce(p_interaction = any(v_npc.available_actions), false) then
+    raise exception 'This staff member does not provide that service';
+  end if;
+  if v_npc.rank_requirement is not null
+     and public.castle_rank_level(v_profile.rank) < public.castle_rank_level(v_npc.rank_requirement) then
+    raise exception 'This staff member serves a restricted chamber';
+  end if;
+  if v_npc.required_permission is not null
+     and not public.castle_has_permission(p_member_id, v_npc.required_permission) then
+    raise exception 'Permission required';
+  end if;
+
+  v_role := coalesce(v_npc.metadata->>'role', v_npc.staff_role, 'castle_staff');
+  v_destination := nullif(v_npc.metadata->>'destination', '');
+  v_directions := nullif(v_npc.metadata->>'directions', '');
+  v_access_key := nullif(v_npc.metadata->>'destination_access_key', '');
+
+  v_address := case
+    when v_profile.rank = 'Emperor' then 'Your Imperial Majesty'
+    when v_profile.title in ('Queen','King') then 'Your Majesty'
+    when v_profile.title in ('Duchess','Duke') then 'Your Grace'
+    when v_profile.title in ('Marchioness','Marquis') then 'Your Lordship'
+    when v_profile.title in ('Countess','Viscountess','Baroness') then 'My Lady'
+    when v_profile.title in ('Count','Viscount','Baron') then 'My Lord'
+    else 'honoured guest'
+  end;
+
+  if p_interaction = 'talk' then
+    v_message := case
+      when v_role in ('senior_chambermaid','imperial_attendant')
+        then v_npc.name || ' inclines their head. "Good day, ' || v_address || '. The household is ready to assist."'
+      when v_role in ('gate_guard')
+        then v_npc.name || ' gives a measured nod. "The gate is secure, ' || v_address || '. How may I help?"'
+      when v_role in ('gallery_attendant','archive_attendant')
+        then v_npc.name || ' gestures toward the archive wing. "Welcome, ' || v_address || '. The collections are in order."'
+      else v_npc.name || ' offers a courteous greeting to ' || v_address || '.'
+    end;
+  elsif p_interaction = 'help' then
+    v_message := case v_role
+      when 'senior_chambermaid' then 'I can assist with guest chambers, household arrangements and chamber service.'
+      when 'castle_guide' then 'I can explain the castle floors, public halls and the corridors your Signet is permitted to enter.'
+      when 'gate_guard' then 'I can assist with the entrance, the Grand Hall threshold and safe passage through public approaches.'
+      when 'gallery_attendant' then 'I can help you find any of the ten Gallery Wing corridors, including the Hall of Fame.'
+      when 'archive_attendant' then 'I can locate an archive corridor, explain its collection or guide you through the Hall of Fame.'
+      when 'imperial_attendant' then 'I can assist within the Imperial Sanctum. Entry remains governed by the sovereign seal.'
+      else 'I can explain the facilities and arrange assistance appropriate to my household duties.'
+    end;
+  else
+    if v_access_key is not null and not public.castle_can_route_to_access_point(p_member_id, v_access_key) then
+      v_destination := null;
+      v_directions := null;
+      v_message := 'That passage is restricted by the castle access rules. I can instead direct you to the Grand Guest Hall or another public corridor.';
+    elsif v_destination is null or v_directions is null then
+      v_message := 'I can orient you within the castle, but no further route is recorded for this destination.';
+    else
+      v_message := 'Certainly, ' || v_address || '. ' || v_directions;
+    end if;
+  end if;
+
+  insert into public.world_interactions(member_id,npc_id,location,interaction,outcome)
+  values (
+    p_member_id,p_npc_id,p_location,p_interaction,
+    jsonb_build_object(
+      'message',v_message,'role',v_role,'destination',v_destination,
+      'visitorRank',v_profile.rank,'visitorTitle',v_profile.title
+    )
+  );
+
+  return jsonb_build_object(
+    'message',v_message,'npcName',v_npc.name,'role',v_role,
+    'location',p_location,'destination',v_destination,'directions',v_directions,
+    'visitorRank',v_profile.rank,'visitorTitle',v_profile.title
+  );
+end
+$$;
+
+revoke all on function public.castle_can_route_to_access_point(uuid,text) from public, anon, authenticated;
+grant execute on function public.castle_can_route_to_access_point(uuid,text) to service_role;
+revoke all on function public.resolve_castle_staff_interaction(uuid,text,uuid,text) from public, anon, authenticated;
+grant execute on function public.resolve_castle_staff_interaction(uuid,text,uuid,text) to service_role;
+
+update public.world_npcs
+set metadata = metadata || jsonb_build_object('destination_access_key','f1-f2-grand-stair'),
+    updated_at = now()
+where staff_role = 'gallery_attendant';
+
+update public.world_npcs
+set metadata = metadata || jsonb_build_object('destination_access_key','f2-f3-imperial-threshold'),
+    updated_at = now()
+where staff_role = 'imperial_attendant';
+
+-- Retire duplicate household entries without deleting their historical rows.
+with ranked_staff as (
+  select id,
+         row_number() over (
+           partition by location, coalesce(staff_role, metadata->>'role'), name
+           order by created_at asc, id asc
+         ) as duplicate_number
+  from public.world_npcs
+  where active = true
+)
+update public.world_npcs n
+set active = false, updated_at = now()
+from ranked_staff r
+where r.id = n.id and r.duplicate_number > 1;
+
+-- ---------------------------------------------------------------------------
+-- 5. Retire RPG economies and reward pools without deleting history
+-- ---------------------------------------------------------------------------
+
+update public.world_trade_catalog
+set active = false, updated_at = now()
+where active = true;
+
+update public.gallery_reward_pool
+set active = false
+where active = true;
+
+do $$
+begin
+  if to_regclass('public.world_quests') is not null then
+    execute 'update public.world_quests set active = false where active = true';
+  end if;
+end
+$$;
+
+-- The old Soul Tribute balances, inventories, quests, and reward records are
+-- intentionally retained as historical data. The retired /api/world handler
+-- rejects new gameplay actions, and no data is deleted by this migration.
+
+commit;
