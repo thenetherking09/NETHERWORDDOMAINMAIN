@@ -28,13 +28,21 @@ export default async function handler(req, res) {
         "world_npcs?select=id,location,name,description,faction,personality,available_actions,rank_requirement,required_permission,metadata&active=eq.true&order=location.asc,name.asc"
       );
       const rank = getRankIndex(identity.rank);
+      const seenStaff = new Set();
       const npcs = (result.data || []).filter(npc => {
         if (!LOCATIONS.has(npc.location)) return false;
         if (npc.rank_requirement && rank < getRankIndex(npc.rank_requirement)) return false;
         if (npc.required_permission && !identity.permissions.includes(npc.required_permission)) return false;
+        const role = String(npc.metadata?.role || npc.name || "castle_staff");
+        const key = [npc.location, role, npc.name].join(":").toLowerCase();
+        if (seenStaff.has(key)) return false;
+        seenStaff.add(key);
         return true;
       }).map(npc => ({
         ...npc,
+        metadata:Object.fromEntries(
+          Object.entries(npc.metadata || {}).filter(([key]) => !["legacy_name","permission"].includes(key))
+        ),
         available_actions: (Array.isArray(npc.available_actions) ? npc.available_actions : ["talk"])
           .filter(action => ACTIONS.has(action))
       }));
