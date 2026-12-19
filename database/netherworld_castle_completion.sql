@@ -186,12 +186,12 @@ begin
 
   v_theme := case v_profile.rank
     when 'Emperor' then 'imperial'
-    when 'King' then 'royal'
-    when 'Duke' then 'duke'
-    when 'Marquis' then 'marquis'
-    when 'Count' then 'count'
-    when 'Viscount' then 'viscount'
-    when 'Baron' then 'baron'
+    when p_rank = 'King' then 'royal'
+    when p_rank = 'Duke' then 'duke'
+    when p_rank = 'Marquis' then 'marquis'
+    when p_rank = 'Count' then 'count'
+    when p_rank = 'Viscount' then 'viscount'
+    when p_rank = 'Baron' then 'baron'
     else 'common'
   end;
 
