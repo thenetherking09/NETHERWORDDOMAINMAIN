@@ -36,6 +36,8 @@ document.addEventListener("DOMContentLoaded", () => {
   oracleVoiceButton.setAttribute("aria-label", "Read the latest Oracle response aloud");
   const voiceHost = document.querySelector("#top-nav .top-actions");
   (voiceHost || document.getElementById("oracle-stage") || document.body).appendChild(oracleVoiceButton);
+  oracleVoiceButton.disabled = true;
+  oracleVoiceButton.textContent = "VOICE CHECKING…";
 
   oracleVoiceButton.addEventListener("click", () => {
     if (!("speechSynthesis" in window)) {
