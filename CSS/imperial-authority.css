@@ -19,3 +19,19 @@
   color: #c9b88f;
   font-size: .8rem;
 }
+
+
+.imperial-challenge-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(193, 163, 112, .2);
+}
+.imperial-challenge-row p { margin: 0; color: #ded0b2; }
+.imperial-challenge-row small { color: #9f927e; }
+@media (max-width: 680px) {
+  .imperial-challenge-row { grid-template-columns: 1fr 1fr; }
+  .imperial-challenge-row p, .imperial-challenge-row small { grid-column: 1 / -1; }
+}
