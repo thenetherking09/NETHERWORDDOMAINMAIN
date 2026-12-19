@@ -52,6 +52,7 @@ test("imperial broadcasts publish to the in-castle decree archive", async () => 
   assert.ok(broadcast.includes('supabaseRequest("world_broadcast_events"'));
   assert.ok(broadcast.includes('event_key: "imperial_decree"'));
   assert.ok(broadcast.includes('location: "grand_hall"'));
+  assert.ok(broadcast.indexOf('supabaseRequest("world_broadcast_events"') < broadcast.indexOf("https://api.telegram.org"));
   assert.ok(leaderboard.includes("event_key=eq.imperial_decree"));
 });
 
