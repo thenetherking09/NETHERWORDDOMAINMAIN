@@ -425,6 +425,51 @@ class InteractiveCastleWorld {
     });
     hall.add(registry);
 
+    // Castle residents are household staff and guides, never quest givers.
+    const createResident = (name, role, position, accent, dialogue, destination) => {
+      const resident = new THREE.Group();
+      resident.position.set(position[0], position[1], position[2]);
+      const robeMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.88, metalness: 0.08 });
+      const faceMat = new THREE.MeshStandardMaterial({ color: "#b99a82", roughness: 0.95 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.43, 1.35, 10), robeMat);
+      body.position.y = 0.92;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), faceMat);
+      head.position.y = 1.78;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), darkWood);
+      hood.position.y = 1.84;
+      const insignia = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), gold);
+      insignia.position.set(0, 1.05, 0.39);
+      resident.add(body, head, hood, insignia);
+      const meta = {
+        id: `resident-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+        action: "resident",
+        floor: "CASTLE HOUSEHOLD",
+        title: name,
+        description: dialogue,
+        meta: role + (destination ? " · " + destination : ""),
+        accent
+      };
+      resident.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.userData.interactionMeta = meta;
+          this.interactiveTargets.push(obj);
+        }
+      });
+      return resident;
+    };
+
+    hall.add(
+      createResident("Captain Rowan", "Gate Guard", [-2.8, 0.18, 3.1], "#332b37",
+        "“Welcome beneath the Netherworld banners. I keep the inner threshold and direct arrivals to the Grand Hall. Restricted doors remain sealed unless the proper authority has granted passage.”",
+        "Castle Gate"),
+      createResident("Mara", "Senior Chambermaid", [2.8, 0.18, -1.6], "#5b2632",
+        "“Good day. I oversee the guest chambers and household order. If you need your chamber prepared or wish to understand the guest wing, I can show you the proper corridor.”",
+        "First Floor Guest Chambers"),
+      createResident("The Ashen Guide", "Castle Guide", [-2.6, 0.18, -1.8], "#3b3445",
+        "“The castle is arranged by floor. The Chamber of Souls lies below; the Gallery Wing is above the Guest Hall; the Imperial Sanctum stands at the highest level, beyond its own permissions.”",
+        "Grand Hall Orientation")
+    );
+
     this.scene.add(hall);
     this.grandHallInterior = hall;
   }
@@ -764,6 +809,14 @@ class InteractiveCastleWorld {
       f2Group.add(arch);
     });
 
+    f2Group.add(
+      createResident("The Stag-Keeper", "Gallery Attendant", -11.8, 3.98, 0.0, "#283b37",
+        "“Welcome to the Gallery Wing. The ten archive corridors are arranged along this floor. The Hall of Fame is the gold-trimmed final collection; I can help you find a corridor or understand its collection rules.”",
+        "Gallery Wing"),
+      createResident("Keeper of Ashes", "Archive Attendant", 11.8, 3.98, 0.0, "#40352a",
+        "“I maintain the archive records and collection order. The Hall of Fame preserves distinguished works and their records. Please ask if you need help locating an archive.”",
+        "Hall of Fame")
+    );
     this.scene.add(f2Group);
     this.floorGroups.f2 = f2Group;
 
@@ -809,6 +862,11 @@ class InteractiveCastleWorld {
       href: "/admin/admin.html",
       accent: "#f5d061"
     });
+    f3Group.add(
+      createResident("The Veiled Imperial Attendant", "Imperial Attendant", 0, 7.78, 1.5, "#33263d",
+        "“You stand before the Imperial Sanctum. This floor is reserved for the Emperor and those explicitly authorized to enter. I cannot grant access; only the castle’s sovereign authority may do so.”",
+        "Imperial Sanctum · Restricted")
+    );
     this.scene.add(f3Group);
     this.floorGroups.f3 = f3Group;
 
@@ -875,9 +933,21 @@ class InteractiveCastleWorld {
     if (meta.action === "scroll") {
       enterBtn.textContent = "UNROLL ROYAL SCROLL";
       enterBtn.href = "#royal-scroll-drawer";
+      enterBtn.hidden = false;
+    } else if (meta.action === "resident") {
+      enterBtn.textContent = "CLOSE CONVERSATION";
+      enterBtn.href = "#";
+      enterBtn.hidden = false;
+      enterBtn.onclick = (event) => {
+        event.preventDefault();
+        card.hidden = true;
+        this.firstPerson?.closeInteraction();
+      };
     } else {
       enterBtn.textContent = "ENTER CHAMBER";
-      enterBtn.href = meta.href;
+      enterBtn.href = meta.href || "#";
+      enterBtn.hidden = false;
+      enterBtn.onclick = null;
     }
     card.style.borderColor = meta.accent || "#d4af37";
     card.hidden = false;
