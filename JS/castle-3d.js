@@ -660,20 +660,20 @@ class InteractiveCastleWorld {
     const b1Rim = makeBox(14.6, 0.14, 11.6, goldMat);
     b1Rim.position.set(0, -3.86, 0);
 
-    // Composite Soul Altar (stepped plinth + basin + glowing crystal + radial shadow)
-    const altarPlinth = makeBox(2.8, 0.36, 2.8, stoneTrim);
-    altarPlinth.position.set(0, -3.42, 0);
-    const altarPedestal = makeBox(1.8, 0.52, 1.8, stoneMat);
-    altarPedestal.position.set(0, -2.98, 0);
-    const soulShadow = createContactShadow(1.6, 0.45);
-    soulShadow.position.set(0, -3.58, 0);
+    // Personal Signet Heartstone (identity focus, not a reward or tribute altar)
+    const signetPlinth = makeBox(2.8, 0.36, 2.8, stoneTrim);
+    signetPlinth.position.set(0, -3.42, 0);
+    const signetPedestal = makeBox(1.8, 0.52, 1.8, stoneMat);
+    signetPedestal.position.set(0, -2.98, 0);
+    const signetShadow = createContactShadow(1.6, 0.45);
+    signetShadow.position.set(0, -3.58, 0);
 
-    const soulPrism = new THREE.Mesh(
+    const signetHeartstone = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.92, 0),
-      new THREE.MeshStandardMaterial({ color: "#c084fc", emissive: "#7c3aed", emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.65 })
+      new THREE.MeshStandardMaterial({ color: "#b99a67", emissive: "#6e542b", emissiveIntensity: 0.28, roughness: 0.34, metalness: 0.52 })
     );
-    soulPrism.position.set(0, -1.95, 0);
-    this.animatedProps.push({ mesh: soulPrism, speed: 0.9, baseY: -1.95 });
+    signetHeartstone.position.set(0, -1.95, 0);
+    this.animatedProps.push({ mesh: signetHeartstone, speed: 0.9, baseY: -1.95 });
 
     [[-4.4, -3.0], [4.4, -3.0], [-4.4, 3.0], [4.4, 3.0]].forEach(([x, z]) => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.6, 8), stoneTrim);
@@ -688,7 +688,7 @@ class InteractiveCastleWorld {
       new THREE.MeshBasicMaterial({ map: makePlacardTexture("B1 · CHAMBER OF SOULS", "IDENTITY · TITLE · PERSONAL CHAMBER", "#c084fc") })
     );
     b1Banner.position.set(0, -2.15, 5.25);
-    b1Group.add(b1Slab, b1Rim, altarPlinth, altarPedestal, soulShadow, soulPrism, b1Banner);
+    b1Group.add(b1Slab, b1Rim, signetPlinth, signetPedestal, signetShadow, signetHeartstone, b1Banner);
     this.registerChamber(b1Group, {
       id: "chamber-of-souls",
       floor: "BASEMENT · B1",
