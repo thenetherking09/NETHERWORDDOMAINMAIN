@@ -166,6 +166,13 @@ class Gallery3DStage {
     this.renderer = renderer;
     this.isSoftware = isSoftwareGl;
 
+    this.lanternEnabled = false;
+    this.galleryLantern = new THREE.SpotLight("#ffd99a", 2.0, 17, Math.PI * 0.19, 0.62, 1.2);
+    this.galleryLantern.position.set(0, -0.12, 0.16);
+    this.galleryLantern.target.position.set(0, -0.22, -1);
+    this.galleryLantern.visible = false;
+    this.galleryLantern.target.visible = false;
+    this.camera.add(this.galleryLantern, this.galleryLantern.target);
     this.firstPerson = new FirstPersonCastleController({
       camera: this.camera,
       canvas: this.canvas,
@@ -176,6 +183,12 @@ class Gallery3DStage {
         if (card) card.hidden = true;
       },
       onPause: paused => { this.stageEl.dataset.paused = String(paused); },
+      onToggleLantern: () => {
+        this.lanternEnabled = !this.lanternEnabled;
+        this.galleryLantern.visible = this.lanternEnabled;
+        this.galleryLantern.target.visible = this.lanternEnabled;
+        this.stageEl.dataset.lantern = String(this.lanternEnabled);
+      },
       onTargetChange: target => {
         const tip = document.getElementById("g3d-hover-tip");
         if (!tip) return;
