@@ -1,15 +1,15 @@
-import { requireAdmin } from "../../_lib/admin-auth.js";
+import { requireCastlePermission } from "../../_lib/castle-auth.js";
 import { supabaseRequest, json, methodNotAllowed, cleanString } from "../../_lib/supabase.js";
 
 const ACTIONS = new Set(["flag", "unflag", "ban", "unban", "activate", "deactivate", "effect", "note"]);
 
 export default async function handler(req, res) {
-    const admin = await requireAdmin(req, res);
+    const admin = await requireCastlePermission(req, res, "ADMIN_MODERATION");
     if (!admin) return;
 
     try {
         if (req.method === "GET") {
-            const { data } = await supabaseRequest("members?select=id,display_name,signet,status,joined_at,last_seen_at,effects,is_flagged,is_banned,notes&order=last_seen_at.desc.nullslast,joined_at.desc", { method: "GET" });
+            const { data } = await supabaseRequest("members?select=id,display_name,status,joined_at,last_seen_at,effects,is_flagged,is_banned,notes&order=last_seen_at.desc.nullslast,joined_at.desc", { method: "GET" });
             return json(res, 200, { success: true, members: data || [] });
         }
 
