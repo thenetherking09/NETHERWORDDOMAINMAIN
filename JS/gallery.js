@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!validSelections.length) {
       const empty = document.createElement("p");
       empty.className = "gallery-fame-empty";
-      empty.textContent = "NO RELICS HAVE BEEN ENSHRINED YET. THE EMPEROR'S SELECTIONS WILL APPEAR HERE.";
+      empty.textContent = "NO WORKS HAVE BEEN ENSHRINED YET. THE EMPEROR'S SELECTIONS WILL APPEAR HERE.";
       grid.appendChild(empty);
       return;
     }
@@ -214,7 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!grid.children.length) card.classList.add("is-featured");
       card.dataset.rank = String(grid.children.length + 1);
       card.href = `/HTML/gallery.html?vault=${encodeURIComponent(vault)}&image=${imageNumber}`;
-      card.setAttribute("aria-label", `Open Hall of Fame relic: ${vault} plate ${imageNumber}`);
+      card.setAttribute("aria-label", `Open Hall of Fame work: ${vault} plate ${imageNumber}`);
 
       const image = document.createElement("img");
       image.src = `/gallery/${encodeURIComponent(vault)}/${imageNumber}.jpg`;
