@@ -43,6 +43,12 @@ test("legacy shared-secret admin login is not routed or used by Realm Control", 
   assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
 });
 
+test("the authority member directory does not disclose other members' Signets", async () => {
+  const source = await read("../api/_handlers/castle-authority.js");
+  assert.match(source, /members\?select=id,display_name,status,is_banned,joined_at/);
+  assert.doesNotMatch(source, /members\?select=[^"]*signet/);
+});
+
 test("moderation and statistics responses avoid exposing Signets and visitor keys", async () => {
   const [moderation, metrics, oracle] = await Promise.all([
     read("../api/_handlers/admin/moderation.js"),
