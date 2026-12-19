@@ -32,7 +32,8 @@ function readAudioSettings() {
     if (saved && typeof saved === "object") audioSettings = { ...audioSettings, ...saved };
   } catch {}
   audioSettings.volume = Math.min(1, Math.max(0, Number(audioSettings.volume) || 0.32));
-  audioSettings.playing = audioSettings.playing === true;
+  // Ambient sound never resumes automatically after a page reload.
+  audioSettings.playing = false;
   audioSettings.source = audioSettings.source === "user" ? "user" : "default";
 }
 
@@ -67,7 +68,7 @@ function startSynthesizedDrone() {
   if (!Ctx) return false;
   droneCtx = new Ctx();
   droneGain = droneCtx.createGain();
-  droneGain.gain.value = Math.max(0.01, audioSettings.volume * 0.24);
+  droneGain.gain.value = audioSettings.volume * 0.24;
   const filter = droneCtx.createBiquadFilter();
   filter.type = "lowpass";
   filter.frequency.value = 210;
@@ -99,65 +100,98 @@ function stopSynthesizedDrone() {
 }
 
 function playArchiveFx(type) {
+  if (audioSettings.volume <= 0) return;
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();
     const master = ctx.createGain();
-    master.gain.value = Math.min(0.45, Math.max(0.15, audioSettings.volume));
+    master.gain.value = Math.min(0.38, Math.max(0, audioSettings.volume * 0.38));
     master.connect(ctx.destination);
     const now = ctx.currentTime;
+    let closeAfter = 2.8;
+
+    const noise = (duration, filterType, frequency, peak, attack = 0.12, release = duration) => {
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+      const channel = buffer.getChannelData(0);
+      for (let i = 0; i < channel.length; i += 1) {
+        const t = i / channel.length;
+        const envelope = Math.sin(Math.PI * t) * (0.65 + Math.random() * 0.35);
+        channel[i] = (Math.random() * 2 - 1) * envelope;
+      }
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      filter.type = filterType;
+      filter.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.002, peak), now + attack);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + release);
+      source.connect(filter).connect(gain).connect(master);
+      source.start(now);
+      source.stop(now + duration);
+    };
+
+    const tone = (frequency, duration, peak, wave = "sine", offset = 0, endFrequency = null) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = wave;
+      oscillator.frequency.setValueAtTime(frequency, now + offset);
+      if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + offset + duration);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.002, peak), now + offset + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + duration);
+      oscillator.connect(gain).connect(master);
+      oscillator.start(now + offset);
+      oscillator.stop(now + offset + duration + 0.03);
+    };
 
     if (type === "bell") {
-      [146.83, 293.66, 440, 587.33].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.32 / (idx + 1), now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 2.4 - idx * 0.25);
-        osc.connect(gain).connect(master);
-        osc.start(now);
-        osc.stop(now + 2.5);
+      closeAfter = 2.7;
+      [146.83, 293.66, 440, 587.33].forEach((frequency, index) => {
+        tone(frequency, 2.35 - index * 0.18, 0.25 / (index + 1), "sine");
       });
-    } else if (type === "thunder") {
-      const dur = 2.4;
-      const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
-      const ch = buf.getChannelData(0);
-      for (let i = 0; i < ch.length; i += 1) {
-        const t = i / ch.length;
-        ch[i] = (Math.random() * 2 - 1) * (0.7 * (1 - t) * (1 - t) + 0.1);
-      }
-      const src = ctx.createBufferSource();
-      const flt = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      src.buffer = buf;
-      flt.type = "lowpass";
-      flt.frequency.value = 175;
-      gain.gain.setValueAtTime(0.01, now);
-      gain.gain.exponentialRampToValueAtTime(0.7, now + 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(flt).connect(gain).connect(master);
-      src.start(now);
-      src.stop(now + dur);
+    } else if (type === "royal") {
+      closeAfter = 3.5;
+      [110, 164.81, 220, 329.63, 440, 659.25].forEach((frequency, index) => {
+        tone(frequency, 3.0 - index * 0.12, 0.2 / (index + 1), "sine");
+      });
+    } else if (type === "wind") {
+      closeAfter = 3.8;
+      noise(3.5, "lowpass", 360, 0.2, 0.55, 3.45);
+    } else if (type === "footsteps") {
+      closeAfter = 1.6;
+      [0, 0.42, 0.84].forEach((offset, index) => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.value = 66 - index * 4;
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
+        oscillator.connect(gain).connect(master);
+        oscillator.start(now + offset);
+        oscillator.stop(now + offset + 0.22);
+      });
+    } else if (type === "door") {
+      closeAfter = 2.8;
+      noise(2.45, "lowpass", 230, 0.34, 0.18, 2.4);
+      tone(92, 2.2, 0.11, "sawtooth", 0.05, 46);
+    } else if (type === "torches") {
+      closeAfter = 2.1;
+      noise(1.85, "highpass", 1150, 0.11, 0.08, 1.8);
     } else if (type === "whisper") {
-      const dur = 1.8;
-      const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
-      const ch = buf.getChannelData(0);
-      for (let i = 0; i < ch.length; i += 1) {
-        const t = i / ch.length;
-        ch[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * 0.35;
-      }
-      const src = ctx.createBufferSource();
-      const flt = ctx.createBiquadFilter();
-      flt.type = "bandpass";
-      flt.frequency.value = 620;
-      src.buffer = buf;
-      src.connect(flt).connect(master);
-      src.start(now);
-      src.stop(now + dur);
+      closeAfter = 2.1;
+      noise(1.9, "bandpass", 620, 0.12, 0.28, 1.85);
+    } else if (type === "chamber") {
+      closeAfter = 3.4;
+      [55, 82.41, 110, 164.81].forEach((frequency, index) => {
+        tone(frequency, 3.0, 0.08 / (index + 1), index === 1 ? "triangle" : "sine");
+      });
     }
-    window.setTimeout(() => ctx.close().catch(() => {}), 2800);
+
+    window.setTimeout(() => ctx.close().catch(() => {}), (closeAfter + 0.25) * 1000);
   } catch {}
 }
 
@@ -375,9 +409,14 @@ function buildHud() {
             <button id="nether-audio-default" class="hud-btn" type="button">DEFAULT DRONE</button>
           </div>
           <div class="realm-audio-fx">
-            <button class="hud-btn fx-trigger" data-sound="bell" type="button">🔔 BELL</button>
-            <button class="hud-btn fx-trigger" data-sound="thunder" type="button">⚡ STORM</button>
-            <button class="hud-btn fx-trigger" data-sound="whisper" type="button">👻 GHOST</button>
+            <button class="hud-btn fx-trigger" data-sound="wind" type="button">WIND</button>
+            <button class="hud-btn fx-trigger" data-sound="footsteps" type="button">FOOTSTEPS</button>
+            <button class="hud-btn fx-trigger" data-sound="door" type="button">HEAVY DOOR</button>
+            <button class="hud-btn fx-trigger" data-sound="torches" type="button">TORCHES</button>
+            <button class="hud-btn fx-trigger" data-sound="bell" type="button">DISTANT BELL</button>
+            <button class="hud-btn fx-trigger" data-sound="royal" type="button">ROYAL BELL</button>
+            <button class="hud-btn fx-trigger" data-sound="whisper" type="button">WHISPER</button>
+            <button class="hud-btn fx-trigger" data-sound="chamber" type="button">CHAMBER AMBIENCE</button>
           </div>
           <p id="nether-audio-status" class="realm-audio-status"></p>
         </div>
