@@ -69,6 +69,7 @@
     <button data-panel="relics" type="button" role="tab">SAVED RELICS</button>
     <button data-panel="collections" type="button" role="tab">COLLECTIONS</button>
     <button data-panel="family" type="button" role="tab">FAMILY &amp; PARTNER LINKS</button>
+    <button data-panel="messages" type="button" role="tab">PRIVATE CORRESPONDENCE</button>
     <button data-panel="history" type="button" role="tab">MEMBERSHIP</button>
   </nav>
 
@@ -153,6 +154,41 @@
     <div id="castle-family-links" class="collections-list" aria-live="polite"><p>Loading family registry…</p></div>
   </section>
 
+  <section class="profile-panel" id="panel-messages" hidden>
+    <div class="panel-heading">
+      <span class="eyebrow">SEALED PRIVATE CHANNEL</span>
+      <h2>PRIVATE CORRESPONDENCE</h2>
+      <p>Messages are encrypted in this browser before they leave your device. The castle server stores ciphertext, not readable message text.</p>
+    </div>
+    <div class="private-key-setup">
+      <label for="private-key-passphrase">Private key passphrase</label>
+      <input id="private-key-passphrase" type="password" autocomplete="current-password" minlength="12" placeholder="Use a strong passphrase (12+ characters)">
+      <div class="private-key-actions">
+        <button id="private-key-unlock" type="button">UNLOCK / SET UP ENCRYPTION</button>
+        <button id="private-key-export" type="button" disabled>EXPORT ENCRYPTED KEY BACKUP</button>
+        <label class="private-key-import-label" for="private-key-import">IMPORT KEY BACKUP</label>
+        <input id="private-key-import" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="private-key-warning">Keep the encrypted backup and passphrase safe. If you lose both this device's local key and its backup, old messages cannot be recovered. The server cannot reset or read your private key.</p>
+    </div>
+    <div id="private-message-status" class="private-message-status" role="status" aria-live="polite">Unlock your private key to begin.</div>
+    <div class="private-message-controls">
+      <label for="private-message-recipient">Correspond with</label>
+      <select id="private-message-recipient">
+        <option value="">Choose a castle member…</option>
+      </select>
+      <button id="private-message-open" type="button" disabled>OPEN CORRESPONDENCE</button>
+    </div>
+    <div id="private-message-thread" class="private-message-thread" aria-live="polite">
+      <p class="empty-state">Choose a member to open a private channel.</p>
+    </div>
+    <form id="private-message-form" class="private-message-form">
+      <label for="private-message-compose">Your message</label>
+      <textarea id="private-message-compose" rows="4" maxlength="4000" placeholder="Write a private message…" disabled></textarea>
+      <button id="private-message-send" type="submit" disabled>ENCRYPT &amp; SEND</button>
+    </form>
+  </section>
+
   <section class="profile-panel" id="panel-history" hidden>
     <div class="panel-heading"><span class="eyebrow">YOUR BINDING RECORD</span><h2>MEMBERSHIP HISTORY</h2></div>
     <div id="activity-list" class="activity-list"></div>
@@ -175,6 +211,7 @@
 <script src="/JS/netherworld-state.js"></script>
 <script type="module" src="/JS/castle-hud.js"></script>
 <script type="module" src="/JS/profile.js"></script>
+<script type="module" src="/JS/private-messages.js"></script>
 <script type="module" src="/JS/castle-notifications.js"></script>
 <script type="module" src="/JS/castle-family.js"></script>
 <script type="module" src="/JS/castle-chambers.js"></script>
