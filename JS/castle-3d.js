@@ -119,6 +119,17 @@ class InteractiveCastleWorld {
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
     this.camera.position.set(0, 1.7, 3.6);
     this.camera.lookAt(0, 1.7, 5.4);
+    this.lanternEnabled = false;
+    this.carriedLantern = new THREE.SpotLight("#ffd99a", 2.2, 18, Math.PI * 0.19, 0.62, 1.2);
+    this.carriedLantern.position.set(0, -0.12, 0.16);
+    this.carriedLantern.target.position.set(0, -0.22, -1);
+    this.carriedLantern.visible = false;
+    this.carriedLantern.target.visible = false;
+    this.carriedLantern.castShadow = false;
+    this.carriedLanternGlow = new THREE.PointLight("#ffbf70", 0.55, 4.5, 1.8);
+    this.carriedLanternGlow.position.set(0, -0.1, -0.12);
+    this.carriedLanternGlow.visible = false;
+    this.camera.add(this.carriedLantern, this.carriedLantern.target, this.carriedLanternGlow);
     this.firstPerson = new FirstPersonCastleController({
       camera: this.camera,
       canvas: this.canvas,
@@ -133,6 +144,13 @@ class InteractiveCastleWorld {
       onCloseInteraction: () => {
         const card = document.getElementById("chamber-preview-card");
         if (card) card.hidden = true;
+      },
+      onToggleLantern: () => {
+        this.lanternEnabled = !this.lanternEnabled;
+        this.carriedLantern.visible = this.lanternEnabled;
+        this.carriedLantern.target.visible = this.lanternEnabled;
+        this.carriedLanternGlow.visible = this.lanternEnabled;
+        this.viewport.dataset.lantern = String(this.lanternEnabled);
       },
       onTargetChange: (target) => {
         const prompt = document.getElementById("castle-interaction-prompt");
