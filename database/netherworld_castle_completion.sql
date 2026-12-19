@@ -721,7 +721,7 @@ begin
     allowed := false;
   end if;
   return allowed;
-end
+end;
 $function$;
 
 revoke all on function public.castle_can_route_to_access_point(uuid, text) from public, anon, authenticated;
