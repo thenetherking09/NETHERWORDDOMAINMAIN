@@ -173,8 +173,8 @@ class InteractiveCastleWorld {
     this.isSoftware = isSoftwareGl;
 
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
-    this.camera.position.set(0, 1.7, 3.5);
-    this.camera.lookAt(0, 1.7, 0);
+    this.camera.position.set(0, 1.7, 3.6);
+    this.camera.lookAt(0, 1.7, 5.4);
     this.firstPerson = new FirstPersonCastleController({
       camera: this.camera,
       canvas: this.canvas,
@@ -446,61 +446,36 @@ class InteractiveCastleWorld {
       roughness: 0.15
     });
 
-    // Extended outdoor rolling perimeter terrain (no boxed void edges)
-    const ground = new THREE.Mesh(
-      new THREE.CylinderGeometry(52, 56, 0.6, 48),
-      new THREE.MeshStandardMaterial({
-        color: "#ffffff",
-        map: groundMaps.map,
-        bumpMap: groundMaps.bumpMap,
-        bumpScale: 0.05,
-        roughness: 0.92,
-        metalness: 0.06
-      })
-    );
-    ground.position.set(0, -0.5, 4);
-    this.scene.add(ground);
-
-    // Instanced natural perimeter rock/tree ring enclosing the outer grounds seamlessly
-    const pineCrownGeo = new THREE.ConeGeometry(1.1, 3.6, 7);
-    const pineInstMat = new THREE.MeshStandardMaterial({
-      color: "#ffffff",
-      roughness: 0.96,
-      metalness: 0.0,
-      envMapIntensity: 0.16
-    });
-    const ringCount = 44;
-    const perimeterPines = new THREE.InstancedMesh(pineCrownGeo, pineInstMat, ringCount);
-    for (let i = 0; i < ringCount; i += 1) {
-      const angle = (i / ringCount) * Math.PI * 2;
-      // Leave clear sightline at the front camera entrance corridor
-      const radius = (angle > 1.15 && angle < 2.0) ? 42 : 29 + (i % 5) * 2.4;
-      const px = Math.cos(angle) * radius;
-      const pz = Math.sin(angle) * radius + 4;
-      const sc = 0.85 + ((i * 7) % 30) / 100; // ±15% scale variance
-      _scratchObj.position.set(px, 1.55 * sc - 0.2, pz);
-      _scratchObj.rotation.set(0, i * 0.7, 0);
-      _scratchObj.scale.set(sc, sc, sc);
-      _scratchObj.updateMatrix();
-      perimeterPines.setMatrixAt(i, _scratchObj.matrix);
-      _scratchColor.setHSL(0.42 + (i % 4) * 0.015, 0.34, 0.11 + (i % 3) * 0.025);
-      perimeterPines.setColorAt(i, _scratchColor);
+    // The castle is the complete world. No village, forest, shrine or outdoor
+    // mission terrain is built here; the entrance forecourt is authored as part
+    // of the castle gate architecture and will connect to the Grand Hall.
+    const entranceStone = new THREE.MeshStandardMaterial({ color: "#26212b", roughness: 0.9, metalness: 0.1 });
+    const entranceTrim = new THREE.MeshStandardMaterial({ color: "#55434a", roughness: 0.55, metalness: 0.35 });
+    const entranceForecourt = new THREE.Group();
+    const thresholdWalk = makeBox(5.8, 0.22, 4.2, entranceStone);
+    thresholdWalk.position.set(0, -0.08, 7.65);
+    const thresholdRim = makeBox(6.1, 0.12, 4.5, entranceTrim);
+    thresholdRim.position.set(0, -0.2, 7.65);
+    entranceForecourt.add(thresholdWalk, thresholdRim);
+    for (const x of [-3.15, 3.15]) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.62, 5.4, 8), entranceStone);
+      pier.position.set(x, 2.55, 9.35);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.6, 8), crimsonMat);
+      crown.position.set(x, 6.0, 9.35);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), lanternMat);
+      lantern.position.set(x, 3.7, 8.95);
+      const glow = new THREE.PointLight("#ffad62", 1.1, 6, 2);
+      glow.position.copy(lantern.position);
+      entranceForecourt.add(pier, crown, lantern, glow);
     }
-    perimeterPines.instanceMatrix.needsUpdate = true;
-    if (perimeterPines.instanceColor) perimeterPines.instanceColor.needsUpdate = true;
-    this.scene.add(perimeterPines);
-
-    // Offset stone walkways on ground (Y >= -0.20, clear of ground top at -0.20)
-    const pathMat = new THREE.MeshStandardMaterial({ color: "#5f4b2a", roughness: 0.78, metalness: 0.14 });
-    const pathToVillage = makeBox(12.5, 0.06, 1.2, pathMat);
-    pathToVillage.position.set(-7.5, -0.17, 6);
-    pathToVillage.rotation.y = -0.52;
-    const pathToForest = makeBox(12.5, 0.06, 1.2, pathMat);
-    pathToForest.position.set(7.5, -0.17, 6);
-    pathToForest.rotation.y = 0.52;
-    const pathToShrine = makeBox(1.3, 0.06, 13.5, pathMat);
-    pathToShrine.position.set(0, -0.17, 9.5);
-    this.scene.add(pathToVillage, pathToForest, pathToShrine);
+    const gateHeader = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.4, 1.0),
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("NETHERWORLD CASTLE", "THE IMPERIAL GOTHIC DOMAIN", "#d8bd83"), side: THREE.DoubleSide })
+    );
+    gateHeader.position.set(0, 4.5, 9.08);
+    entranceForecourt.add(gateHeader);
+    this.scene.add(entranceForecourt);
+    this.floorGroups.entrance = entranceForecourt;
 
     // ======================================================================
     // BASEMENT (Y = -3.8): CHAMBER OF SOULS (/HTML/profile.html)
@@ -757,107 +732,13 @@ class InteractiveCastleWorld {
     this.scene.add(f3Group);
     this.floorGroups.f3 = f3Group;
 
-    // ======================================================================
-    // OUTER REALM GROUNDS: COMPOSITE VILLAGE, WAILING FOREST, SHRINE
-    // ======================================================================
-    const outerGroup = new THREE.Group();
-
-    // 1. Village of the Damned (-14, 0, 10)
-    const villageGroup = new THREE.Group();
-    villageGroup.position.set(-14, -0.18, 10);
-    [[-1.8, 0, 0], [1.9, 1.2, 0.4], [0.1, -2.1, -0.3]].forEach(([hx, hz, rot]) => {
-      const cottage = createVillageCottage(stoneTrim, stoneMat, woodMat, crimsonMat, lanternMat);
-      cottage.position.set(hx, 0, hz);
-      cottage.rotation.y = rot;
-      villageGroup.add(cottage);
-    });
-    const villageSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("VILLAGE OF DAMNED", "TRADE · QUESTS · LOOT", "#fbbf24") })
-    );
-    villageSign.position.set(0, 3.85, 0.8);
-    villageGroup.add(villageSign);
-    this.registerChamber(villageGroup, {
-      id: "village",
-      floor: "OUTER REALM · WEST",
-      title: "Village of the Damned",
-      description: "Speak with Mara the Bone-Merchant and The Ashen Beggar. Trade with rank discounts and earn Soul Tribute.",
-      meta: "NPCs · Trading · Quests",
-      href: "/HTML/village.html",
-      accent: "#fbbf24"
-    });
-
-    // 2. Forest of Wailing Souls (+14, 0, 10)
-    const forestGroup = new THREE.Group();
-    forestGroup.position.set(14, -0.18, 10);
-    const leafMat = new THREE.MeshStandardMaterial({ color: "#123b2c", roughness: 0.86, metalness: 0.04 });
-    [[-1.9, -0.9, 0.95], [1.8, 0.7, 1.18], [0.2, -2.1, 0.88], [-0.4, 1.9, 1.08]].forEach(([tx, tz, sc]) => {
-      const pine = createWailingPine(sc, woodMat, leafMat);
-      pine.position.set(tx, 0, tz);
-      forestGroup.add(pine);
-    });
-    const forestSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("WAILING FOREST", "HUNT · INVESTIGATE · LOOT", "#34d399") })
-    );
-    forestSign.position.set(0, 4.4, 0.8);
-    forestGroup.add(forestSign);
-    this.registerChamber(forestGroup, {
-      id: "forest",
-      floor: "OUTER REALM · EAST",
-      title: "Forest of Wailing Souls",
-      description: "Cross paths with The Wailing Huntsman and Hollow Stag-Keeper. Hunt trophies and unlock hidden paths.",
-      meta: "Combat · Investigation · Tribute",
-      href: "/HTML/blackthorn-forest.html",
-      accent: "#34d399"
-    });
-
-    // 3. Shrine of the Nether Emperor (0, 0, 16)
-    const shrineGroup = new THREE.Group();
-    shrineGroup.position.set(0, -0.18, 16);
-    const shrineDais1 = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.1, 0.42, 8), stoneTrim);
-    shrineDais1.position.y = 0.21;
-    const shrineDais2 = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 0.36, 8), goldMat);
-    shrineDais2.position.y = 0.6;
-    [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([ox, oz]) => {
-      const obelisk = makeBox(0.38, 1.85, 0.38, stoneMat);
-      obelisk.position.set(ox, 1.25, oz);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.52, 4), goldMat);
-      tip.position.set(ox, 2.43, oz);
-      tip.rotation.y = Math.PI / 4;
-      shrineGroup.add(obelisk, tip);
-    });
-    const shrineShadow = createContactShadow(2.2, 0.42);
-    shrineShadow.position.y = 0.79;
-    const rubyCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.95, 0),
-      new THREE.MeshStandardMaterial({ color: "#fb7185", emissive: "#be123c", emissiveIntensity: 1.05, roughness: 0.12, metalness: 0.55 })
-    );
-    rubyCrystal.position.set(0, 2.1, 0);
-    this.animatedProps.push({ mesh: rubyCrystal, speed: 1.1, baseY: 2.1 });
-    const shrineSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("EMPEROR'S SHRINE", "SACRIFICE FOR <30S CARDS", "#fb7185") })
-    );
-    shrineSign.position.set(0, 3.9, 0.8);
-    shrineGroup.add(shrineDais1, shrineDais2, shrineShadow, rubyCrystal, shrineSign);
-    this.registerChamber(shrineGroup, {
-      id: "shrine",
-      floor: "OUTER REALM · SOUTH",
-      title: "Shrine of the Nether Emperor",
-      description: "Sacrifice earned Soul Tribute at the altar to claim rare Shrine Gallery Cards for <30s video downloads.",
-      meta: "Sacrifice · Under-30s Video Cards",
-      href: "/HTML/sealed-shrine.html",
-      accent: "#fb7185"
-    });
-
-    outerGroup.add(villageGroup, forestGroup, shrineGroup);
-    this.scene.add(outerGroup);
-    this.floorGroups.outer = outerGroup;
+    // The castle's exterior is limited to the gate threshold and forecourt.
+    // All former village / forest / shrine gameplay structures are retired.
+    this.floorGroups.entrance = entranceForecourt;
   }
 
   focusFloor(floorKey) {
-    const key = FLOOR_PRESETS[floorKey] ? floorKey : "all";
+    const key = FLOOR_PRESETS[floorKey] ? floorKey : "f1";
     this.activeFloor = key;
     this.viewport.dataset.floor = key;
 
@@ -867,7 +748,7 @@ class InteractiveCastleWorld {
 
     Object.entries(this.floorGroups).forEach(([gKey, group]) => {
       let show = true;
-      if (key === "b1" && (gKey === "f1" || gKey === "f2" || gKey === "f3")) show = false;
+      if (key === "b1" && (gKey === "f1" || gKey === "f2" || gKey === "f3" || gKey === "entrance")) show = false;
       if (key === "f1" && (gKey === "f2" || gKey === "f3")) show = false;
       if (key === "f2" && gKey === "f3") show = false;
       group.visible = show;
