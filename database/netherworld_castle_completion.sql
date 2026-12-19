@@ -33,6 +33,41 @@ create unique index if not exists member_world_profiles_single_emperor_uidx
   on public.member_world_profiles (rank)
   where rank = 'Emperor';
 
+create or replace function public.enforce_configured_emperor_profile()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public
+as $
+begin
+  if new.rank = 'Emperor'
+     and not exists (
+       select 1 from public.castle_authority_config c
+       where c.id = 1 and c.sovereign_member_id = new.member_id
+     ) then
+    raise exception 'Only the configured sovereign member may hold Emperor rank.';
+  end if;
+
+  if tg_op = 'UPDATE'
+     and old.rank = 'Emperor'
+     and new.rank <> 'Emperor'
+     and exists (
+       select 1 from public.castle_authority_config c
+       where c.id = 1 and c.sovereign_member_id = old.member_id
+     ) then
+    raise exception 'The configured Emperor rank is immutable.';
+  end if;
+
+  return new;
+end
+$;
+
+drop trigger if exists castle_enforce_configured_emperor_profile on public.member_world_profiles;
+create constraint trigger castle_enforce_configured_emperor_profile
+after insert or update on public.member_world_profiles
+deferrable initially deferred
+for each row execute function public.enforce_configured_emperor_profile();
+
 create or replace function public.enforce_canonical_sovereign_config()
 returns trigger
 language plpgsql
