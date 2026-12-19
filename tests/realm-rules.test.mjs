@@ -26,23 +26,25 @@ test("rank order is canonical and backward compatible", () => {
   assert.equal(hasMinimumRank("Commoner", "Baron"), false);
 });
 
-test("Empress is offered as a distinct King-rank appointment", () => {
+test("Empress is an Emperor-tier title without sovereign authority", () => {
   const titles = [
+    { title_code:"emperor", rank_code:"Emperor", display_title:"Emperor" },
+    { title_code:"empress", rank_code:"Emperor", display_title:"Empress" },
     { title_code:"king", rank_code:"King", display_title:"King" },
     { title_code:"queen", rank_code:"King", display_title:"Queen" },
-    { title_code:"empress", rank_code:"Emperor", display_title:"Empress" },
     { title_code:"duke", rank_code:"Duke", display_title:"Duke" }
   ];
-  assert.deepEqual(getAssignableTitles(titles, "King").map(item => item.title_code), ["king", "queen", "empress"]);
+  assert.deepEqual(getAssignableTitles(titles, "Emperor").map(item => item.title_code), ["emperor", "empress"]);
+  assert.deepEqual(getAssignableTitles(titles, "King").map(item => item.title_code), ["king", "queen"]);
   assert.deepEqual(getAssignableTitles(titles, "Commoner"), []);
   assert.deepEqual(getAssignableTitles(titles, "Duke").map(item => item.title_code), ["duke"]);
 });
 
 test("Imperial Sanctum access recognizes Emperor and explicit Empress permission", () => {
   assert.equal(hasRequiredAccessPermission({ rank:"Emperor", permissions:[] }, "chamber.imperial"), true);
-  assert.equal(hasRequiredAccessPermission({ rank:"King", permissions:["chamber.imperial"] }, "chamber.imperial"), true);
+  assert.equal(hasRequiredAccessPermission({ rank:"Emperor", title:"Empress", permissions:[] }, "chamber.imperial"), true);
   assert.equal(hasRequiredAccessPermission({ rank:"King", permissions:[] }, "chamber.imperial"), false);
-  assert.equal(hasRequiredAccessPermission({ rank:"Emperor", permissions:[] }, "ADMIN_SYSTEM"), false);
+  assert.equal(hasRequiredAccessPermission({ rank:"Emperor", title:"Empress", permissions:[] }, "ADMIN_SYSTEM"), false);
 });
 
 test("Gallery Wing contains exactly the ten approved corridors", () => {
