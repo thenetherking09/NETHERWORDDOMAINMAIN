@@ -733,35 +733,38 @@ class InteractiveCastleWorld {
       f1Group.add(turret);
     });
 
-    // Composite Royal Scroll Pedestal
-    const scrollPedestal = new THREE.Group();
-    scrollPedestal.position.set(0, 0.1, 1.2);
-    const pedStep = makeBox(2.5, 0.24, 2.5, stoneTrim);
-    pedStep.position.y = 0.12;
-    const pedColumn = makeBox(1.4, 0.9, 1.4, stoneMat);
-    pedColumn.position.y = 0.69;
-    const scrollTube = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.55, 16), goldMat);
-    scrollTube.rotation.z = Math.PI / 2;
-    scrollTube.position.y = 1.48;
-    const scrollPlaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.4, 0.85),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("CASTLE LEDGER", "MEMBERS · ANNOUNCEMENTS · RECORDS", "#f5d061") })
+    // A physical orientation board replaces the former duplicate ledger.
+    // The only two record displays in the Grand Hall are the Members' Registry
+    // and the Emperor's Decree inside the hall itself.
+    const floorDirectory = new THREE.Group();
+    floorDirectory.position.set(0, 0.1, 1.2);
+    const directoryStep = makeBox(2.5, 0.24, 2.5, stoneTrim);
+    directoryStep.position.y = 0.12;
+    const directoryColumn = makeBox(1.4, 0.9, 1.4, stoneMat);
+    directoryColumn.position.y = 0.69;
+    const directoryBoard = makeBox(3.5, 1.2, 0.16, darkWood);
+    directoryBoard.position.y = 1.78;
+    const directoryPlaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 0.92),
+      new THREE.MeshBasicMaterial({
+        map: makePlacardTexture("CASTLE DIRECTORY", "B1 · SOULS  |  F1 · GRAND HALL  |  F2 · GALLERY  |  F3 · SANCTUM", "#d8bd83", "#21150e"),
+        side: THREE.DoubleSide
+      })
     );
-    scrollPlaque.position.set(0, 2.25, 0);
-    const scrollShadow = createContactShadow(1.65, 0.42);
-    scrollShadow.position.y = 0.02;
-    scrollPedestal.add(pedStep, pedColumn, scrollTube, scrollPlaque, scrollShadow);
-    this.animatedProps.push({ mesh: scrollTube, speed: 0.45, baseY: 1.48 });
-    this.registerChamber(scrollPedestal, {
-      id: "royal-scroll",
+    directoryPlaque.position.set(0, 1.78, 0.09);
+    const directoryShadow = createContactShadow(1.65, 0.42);
+    directoryShadow.position.y = 0.02;
+    floorDirectory.add(directoryStep, directoryColumn, directoryBoard, directoryPlaque, directoryShadow);
+    this.registerChamber(floorDirectory, {
+      id: "grand-hall-floor-directory",
       floor: "FLOOR 1 · GUEST HALL",
-      title: "Royal Registry & Castle Ledger",
-      description: "The public registry records castle membership, noble titles, official announcements and public realm statistics.",
-      meta: "Click to unroll the Scroll Ledger",
-      action: "scroll",
-      accent: "#f5d061"
+      title: "Castle Floor Directory",
+      description: "A carved orientation board showing the four connected levels of the castle. Reach each level by its physical staircase; private chambers remain governed by Signet permissions.",
+      meta: "Basement · First Floor · Second Floor · Third Floor",
+      action: "info",
+      accent: "#d8bd83"
     });
-    f1Group.add(f1Floor, f1Border, scrollPedestal);
+    f1Group.add(f1Floor, f1Border, floorDirectory);
 
     const lowerChamberDoors = [
       { title: "Commoner Chambers", rank: "Commoner", x: -4.7, z: -4.15, color: "#77716b" },
@@ -1174,6 +1177,15 @@ class InteractiveCastleWorld {
       enterBtn.textContent = "UNROLL ROYAL SCROLL";
       enterBtn.href = "#royal-scroll-drawer";
       enterBtn.hidden = false;
+    } else if (meta.action === "info") {
+      enterBtn.textContent = "CLOSE DIRECTORY";
+      enterBtn.href = "#";
+      enterBtn.hidden = false;
+      enterBtn.onclick = (event) => {
+        event.preventDefault();
+        card.hidden = true;
+        this.firstPerson?.closeInteraction();
+      };
     } else if (meta.action === "resident") {
       enterBtn.textContent = "CLOSE CONVERSATION";
       enterBtn.href = "#";
