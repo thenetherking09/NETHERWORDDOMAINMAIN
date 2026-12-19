@@ -112,7 +112,11 @@ export default async function handler(req, res) {
         let sovereignBound = false;
         let bootstrapWarning = null;
         const canonicalEmperorSignet = "NETHERWORLD DOMAIN EMPEROR";
-        const isEmperorSignet = signet === canonicalEmperorSignet;
+        const isCanonicalSignetFamily = signet.toUpperCase() === canonicalEmperorSignet;
+        if (isCanonicalSignetFamily && signet !== canonicalEmperorSignet) {
+            return json(res, 403, { success:false, error:"The reserved Emperor Signet must use its exact canonical spelling." });
+        }
+        const isEmperorSignet = isCanonicalSignetFamily;
 
         if (mode === "register" && isEmperorSignet) {
             const expectedSecret = String(process.env.NETHER_EMPEROR_BOOTSTRAP_KEY || "");
