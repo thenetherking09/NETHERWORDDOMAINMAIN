@@ -185,6 +185,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }));
         body.append(capacityCard);
       }
+      if (isSovereign && (data.challenges || []).length) {
+        const challengeCard = el("section", undefined, "imperial-authority-card");
+        challengeCard.append(el("h3", "Rank challenge petitions"));
+        data.challenges.forEach(challenge => {
+          const row = el("div", undefined, "imperial-challenge-row");
+          row.append(el("p", challenge.target_rank + " · " + challenge.reason));
+          row.append(el("small", "Petition " + challenge.id + " · " + new Date(challenge.created_at).toLocaleString()));
+          const decide = async approve => {
+            try {
+              await request("POST", {action:"review_rank_challenge",challengeId:challenge.id,approve,reason:approve ? "Approved by the Emperor" : "Declined by the Emperor"});
+              setStatus(approve ? "RANK PETITION APPROVED." : "RANK PETITION DECLINED.");
+              await load();
+            } catch(error) { setStatus(error.message, true); }
+          };
+          row.append(actionButton("APPROVE", () => decide(true)), actionButton("DECLINE", () => decide(false)));
+          challengeCard.append(row);
+        });
+        body.append(challengeCard);
+      }
       if (canSystem && data.auditLogs?.length) {
         const audit = el("section", undefined, "imperial-authority-card");
         audit.append(el("h3", "Imperial audit ledger"));
