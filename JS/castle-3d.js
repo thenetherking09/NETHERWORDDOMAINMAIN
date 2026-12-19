@@ -201,17 +201,16 @@ class InteractiveCastleWorld {
         label.textContent = target.meta.action === "door" ? "OPEN / CLOSE DOORS" : (target.meta.title || "INTERACT").toUpperCase();
         prompt.hidden = false;
       },
-      getGroundHeight: (x, z) => {
-        // F1 -> F2 east stair, then F2 -> F3 imperial stair. Heights follow
-        // the walkable stepped runs so the player rises without a jump key.
-        if (x >= 5.0 && x <= 6.5 && z <= 3.8 && z >= -6.8) {
-          return Math.max(0, Math.min(3.8, (3.8 - z) / 10.6 * 3.8));
-        }
-        if (x >= 3.55 && x <= 4.95 && z <= 3.8 && z >= -5.5) {
+      getGroundHeight: (x, z, currentY = 1.7) => {
+        // Resolve stacked floor footprints using the player's current elevation.
+        if (currentY > 5.4 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2) return 7.6;
+        if (currentY > 3.0 && x >= 3.55 && x <= 4.95 && z <= 3.8 && z >= -5.5) {
           return 3.8 + Math.max(0, Math.min(3.8, (3.8 - z) / 9.3 * 3.8));
         }
-        if (x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8) return 3.8;
-        if (x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2) return 7.6;
+        if (currentY > 2.5 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8) return 3.8;
+        if (currentY <= 2.5 && x >= 5.0 && x <= 6.5 && z <= 3.8 && z >= -6.8) {
+          return Math.max(0, Math.min(3.8, (3.8 - z) / 10.6 * 3.8));
+        }
         return 0;
       },
       canMoveTo: (next) => {
