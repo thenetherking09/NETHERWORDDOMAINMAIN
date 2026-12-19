@@ -1345,3 +1345,21 @@ body.has-3d-gallery-open {
     font-size: 0.58rem;
   }
 }
+
+
+.g3d-first-person-guide {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 9px 13px;
+  border: 1px solid rgba(190, 157, 104, .35);
+  background: rgba(8, 7, 12, .82);
+  color: #d8c9a8;
+  text-align: center;
+  font: 10px/1.5 Georgia, serif;
+  letter-spacing: .08em;
+  pointer-events: none;
+}
