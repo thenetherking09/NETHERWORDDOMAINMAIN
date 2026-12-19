@@ -1,6 +1,7 @@
 export const config = { api: { bodyParser: { sizeLimit: "4mb" } } };
 
 import { consumeRateLimit, getClientIp } from "../_lib/supabase.js";
+import { requireCastlePermission } from "../_lib/castle-auth.js";
 
 const ALLOWED_TYPES = new Set(["identify_self","soul_bound","gallery_share","contact_form","oracle_submission","oracle_auto_submission","daily_stats"]);
 
@@ -218,6 +219,8 @@ export default async function handler(req, res) {
     const PERSONAL_CHAT_ID = process.env.TELEGRAM_PERSONAL_CHAT_ID;
 
     if (req.method === "GET") {
+        const admin = await requireCastlePermission(req, res, "ADMIN_SYSTEM");
+        if (!admin) return;
         if (!BOT_TOKEN) return res.status(200).json({ ok: true, configured: false, reason: "Telegram relay not configured (optional)." });
         try {
             const result = await healthCheck(BOT_TOKEN, GROUP_CHAT_ID);
