@@ -438,6 +438,8 @@ function createMockStore() {
             config.sovereign_member_id = member.id;
             config.canonical_signet = canonical;
             config.updated_at = now();
+            const personalChamber = tables.castle_chambers.find(item => item.owner_id === member.id);
+            if (personalChamber) personalChamber.theme_tier = "imperial";
             const permission = tables.member_permissions.find(item => item.member_id === member.id && item.permission === "chamber.imperial");
             if (permission) Object.assign(permission, { granted: true, revoked_at: null, updated_at: now() });
             else tables.member_permissions.push({
@@ -463,6 +465,13 @@ function createMockStore() {
             if (targetId === config.sovereign_member_id && (rank !== "Emperor" || titleCode !== "emperor")) throw makeMockError("The configured Emperor cannot be demoted or retitled.", 403);
             const title = tables.castle_titles.find(item => item.title_code === titleCode && item.rank_code === rank && item.enabled);
             if (!title) throw makeMockError("Title does not belong to the selected rank.", 400);
+            const capacity = tables.castle_rank_capacity.find(item => item.rank_code === rank && item.title_gender === title.title_gender && item.enabled);
+            if (capacity && capacity.capacity !== null) {
+                const occupied = tables.member_world_profiles.filter(item =>
+                    item.member_id !== targetId && item.rank === rank && item.title_gender === title.title_gender
+                ).length;
+                if (occupied >= capacity.capacity) throw makeMockError("The configured capacity for this title is full.", 409);
+            }
             profile.rank = rank;
             profile.title = title.display_title;
             profile.title_code = titleCode;
@@ -595,7 +604,7 @@ function createMockStore() {
                         continue;
                     }
                 }
-                if (!record.id && ["members", "member_sessions", "member_saved_items", "member_collections", "member_collection_items", "member_activity", "castle_chambers", "castle_private_messages", "castle_member_encryption_keys", "castle_audit_log", "rank_challenges", "broadcasts", "world_broadcast_events", "realm_messages", "visitor_metrics"].includes(cleanPath)) {
+                if (!record.id && ["members", "member_sessions", "member_saved_items", "member_collections", "member_collection_items", "member_activity", "castle_chambers", "castle_private_messages", "castle_member_encryption_keys", "castle_audit_log", "rank_challenges", "broadcasts", "visitor_metrics"].includes(cleanPath)) {
                     record.id = randomUUID();
                 } else if (!record.id && seq[cleanPath]) {
                     record.id = seq[cleanPath]++;
