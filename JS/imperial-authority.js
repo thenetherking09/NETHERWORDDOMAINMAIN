@@ -64,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
       body.append(signetLine);
       const memberOptions = (data.members || []).map(member => ({
         id: member.id,
+        signet: member.signet,
         label: (member.display_name || member.signet || member.id) + " · " + (member.status || "member")
       }));
       if (canUsers && memberOptions.length) {
