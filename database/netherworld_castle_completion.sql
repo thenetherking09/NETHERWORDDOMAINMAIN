@@ -387,8 +387,8 @@ begin
     raise exception 'Only the configured sovereign may hold the Emperor rank';
   end if;
   if p_title_code = 'empress'
-     and (public.castle_is_sovereign(p_target_id) or p_rank = 'Emperor') then
-    raise exception 'The Empress title cannot be assigned to the sovereign or used as the Emperor rank';
+     and (public.castle_is_sovereign(p_target_id) or p_rank <> 'King') then
+    raise exception 'The Empress title must be appointed on the King rank and cannot be assigned to the sovereign';
   end if;
 
   select * into profile
