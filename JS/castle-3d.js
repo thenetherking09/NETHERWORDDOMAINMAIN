@@ -580,6 +580,38 @@ class InteractiveCastleWorld {
       glow.position.copy(lantern.position);
       entranceForecourt.add(pier, crown, lantern, glow);
     }
+    // Monumental open iron gate: the two leaves are swung back against the
+    // gate piers so the visitor can physically walk through the threshold.
+    const gateIron = new THREE.MeshStandardMaterial({ color: "#17191c", roughness: 0.38, metalness: 0.88 });
+    const gateArch = makeBox(6.9, 0.42, 0.72, entranceTrim);
+    gateArch.position.set(0, 5.18, 9.35);
+    entranceForecourt.add(gateArch);
+    const gateLeaves = [
+      { hingeX: -2.72, panelX: 1.27, swing: -0.92 },
+      { hingeX: 2.72, panelX: -1.27, swing: 0.92 }
+    ];
+    gateLeaves.forEach(({ hingeX, panelX, swing }) => {
+      const leaf = new THREE.Group();
+      leaf.position.set(hingeX, 0.12, 9.35);
+      leaf.rotation.y = swing;
+      const panel = makeBox(2.5, 4.55, 0.18, gateIron);
+      panel.position.set(panelX, 2.28, 0);
+      leaf.add(panel);
+      for (let i = 0; i < 7; i += 1) {
+        const bar = makeBox(0.075, 4.25, 0.12, gateIron);
+        bar.position.set(panelX - 1.05 + i * 0.35, 2.28, -0.015);
+        leaf.add(bar);
+        const spear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.28, 5), gateIron);
+        spear.position.set(panelX - 1.05 + i * 0.35, 4.55, -0.015);
+        leaf.add(spear);
+      }
+      for (const y of [0.72, 2.25, 3.82]) {
+        const rail = makeBox(2.55, 0.12, 0.2, gateIron);
+        rail.position.set(panelX, y, 0);
+        leaf.add(rail);
+      }
+      entranceForecourt.add(leaf);
+    });
     const gateHeader = new THREE.Mesh(
       new THREE.PlaneGeometry(5.4, 1.0),
       new THREE.MeshBasicMaterial({ map: makePlacardTexture("NETHERWORLD CASTLE", "THE IMPERIAL GOTHIC DOMAIN", "#d8bd83"), side: THREE.DoubleSide })
