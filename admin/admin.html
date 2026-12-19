@@ -16,42 +16,38 @@
     <div class="admin-auth-gate" id="admin-auth-gate">
         <div class="admin-auth-card">
             <span class="auth-mark">♛</span>
-            <h2>FLOOR 3 · EMPEROR GATE</h2>
-            <p>Authenticate the Nether Emperor session before entering the Sovereign Control Room.</p>
-            <form id="admin-auth-form">
-                <input type="password" id="admin-auth-code" maxlength="200" autocomplete="current-password" placeholder="Secret Incantation" required>
-                <button class="interactive" id="admin-auth-submit" type="submit">ENTER CONTROL ROOM</button>
-            </form>
-            <button id="admin-preview-enter-btn" class="interactive admin-preview-btn" type="button" hidden style="margin-top:10px;width:100%;padding:10px 14px;background:rgba(229,195,102,0.14);border:1px solid rgba(229,195,102,0.45);color:#f3d280;font-family:'Cinzel',Georgia,serif;letter-spacing:1px;cursor:pointer;">ENTER PREVIEW SANCTUM (LOCAL MODE)</button>
-            <span class="admin-auth-status" id="admin-auth-status" role="status" aria-live="polite"></span>
+            <h2>FLOOR 3 · SIGNET AUTHORITY</h2>
+            <p>Realm Control is available only to the authenticated Emperor and members with explicitly delegated castle permissions.</p>
+            <a class="interactive" href="/HTML/index.html">RETURN TO THE SIGNET GATE</a>
+            <span class="admin-auth-status" id="admin-auth-status" role="status" aria-live="polite">VERIFYING YOUR SIGNET AUTHORITY…</span>
         </div>
     </div>
 
-    <div class="admin-wrapper" id="control-room">
+    <div class="admin-wrapper" id="control-room" hidden>
         <header class="admin-header">
             <div class="admin-header-actions">
                 <a href="/HTML/index.html" id="back-to-nexus">← RETURN TO 3D CASTLE</a>
-                <a href="/admin/authority.html">OPEN SIGNET AUTHORITY</a>
+                <a href="/admin/authority.html" data-admin-any-permission="ADMIN_USERS,ADMIN_CHAMBERS">OPEN SIGNET AUTHORITY</a>
                 <a href="/HTML/contact.html" id="admin-community-link">✉ ENVOY WALKWAY</a>
-                <button id="admin-logout-btn" class="admin-logout-btn interactive" type="button">LOG OUT</button>
+                <button id="admin-logout-btn" class="admin-logout-btn interactive" type="button">RETURN TO CASTLE</button>
             </div>
             <h1>FLOOR 3 · EMPEROR'S CONTROL</h1>
             <p>Govern the castle's member registry, imperial decrees, ten Gallery Wing corridors, chamber access, staff, community and realm systems.</p>
         </header>
 
-        <section class="admin-section" id="imperial-authority-panel">
+        <section class="admin-section" id="imperial-authority-panel" data-admin-any-permission="ADMIN_USERS,ADMIN_CHAMBERS">
             <h2>IMPERIAL SANCTUM · AUTHORITY REGISTRY</h2>
             <p class="config-help">Rank, title, chamber access and administrative permissions remain separate. Every privileged operation is validated by the server against the current Signet.</p>
             <span data-authority-status role="status" aria-live="polite">Awaiting authority registry…</span>
             <div id="imperial-authority-body" data-authority-body></div>
         </section>
 
-        <section class="admin-section" id="realm-analytics">
+        <section class="admin-section" id="realm-analytics" data-admin-permission="ADMIN_SYSTEM">
             <h2>TELEGRAM BOT HEALTH MONITOR</h2>
             <div id="bot-health-status" style="font-size:0.9rem; color:#aaa;">Diagnosing bot connection...</div>
         </section>
 
-        <section class="admin-section">
+        <section class="admin-section" id="broadcast-control" data-admin-permission="ADMIN_BROADCAST">
             <h2>REALM-WIDE ANNOUNCEMENT BROADCAST</h2>
             <div class="config-box">
                 <input type="text" id="broadcast-input" maxlength="4000" placeholder="Proclaim an announcement across the castle, voice-over, and Telegram...">
@@ -60,12 +56,12 @@
             </div>
         </section>
 
-        <section class="admin-section">
+        <section class="admin-section" id="statistics-control" data-admin-permission="ADMIN_STATISTICS">
             <h2>ALL 10 GALLERY CORRIDORS · VISITOR ENGAGEMENT</h2>
             <div id="metrics-container" class="metrics-grid"></div>
         </section>
 
-        <section class="admin-section" id="gallery-control">
+        <section class="admin-section" id="gallery-control" data-admin-permission="ADMIN_GALLERY">
             <h2>GALLERY WING · HALL OF FAME &amp; TEN CORRIDORS</h2>
             <p class="config-help">Choose images across all 10 vaults that appear in Hall of Fame (X) and clips used by the Gallery portal.</p>
 
@@ -87,7 +83,7 @@
             </div>
         </section>
 
-        <section class="admin-section">
+        <section class="admin-section" id="featured-collections-control" data-admin-permission="ADMIN_GALLERY">
             <h2>FEATURED GALLERY COLLECTIONS</h2>
             <p class="config-help">Create public collections from Gallery coordinates: [{"title":"Featured Relics","description":"Chosen relics","items":[{"type":"image","vault":"Otm","imageNumber":12}]}]</p>
             <div class="config-box">
@@ -97,7 +93,7 @@
             </div>
         </section>
 
-        <section class="admin-section" id="atmosphere">
+        <section class="admin-section" id="atmosphere" data-admin-permission="ADMIN_SYSTEM">
             <h2>CASTLE ATMOSPHERE &amp; ACCESSIBILITY</h2>
             <div id="effects-panel" class="config-box">
                 <label for="special-effect-select">Active Special Effect:</label>
@@ -109,10 +105,35 @@
                 </select>
                 <button id="apply-effect-btn" class="interactive" type="button">APPLY EFFECT</button>
                 <span id="effect-status"></span>
+                <label for="time-cycle-enabled"><input id="time-cycle-enabled" type="checkbox"> Enable castle time cycle</label>
+                <button id="save-time-cycle-btn" class="interactive" type="button">SAVE TIME CYCLE</button>
+                <span id="time-cycle-status"></span>
             </div>
         </section>
 
-        <section class="admin-section" id="community-control">
+        <section class="admin-section" id="oracle-control" data-admin-permission="ADMIN_ORACLE">
+            <h2>ORACLE WALKWAY · STEWARDSHIP</h2>
+            <div class="config-box">
+                <label for="oracle-enabled"><input id="oracle-enabled" type="checkbox"> Oracle available to members</label>
+                <label for="oracle-voice-enabled"><input id="oracle-voice-enabled" type="checkbox"> Enable Oracle voice responses</label>
+                <label for="oracle-max-history">Conversation history limit</label>
+                <input id="oracle-max-history" type="number" min="4" max="30" value="12">
+                <label for="oracle-memory-limit">Memory limit</label>
+                <input id="oracle-memory-limit" type="number" min="4" max="40" value="12">
+                <label for="oracle-maintenance-message">Maintenance notice</label>
+                <textarea id="oracle-maintenance-message" rows="3" maxlength="300"></textarea>
+                <button id="save-oracle-settings-btn" class="interactive" type="button">SAVE ORACLE SETTINGS</button>
+                <span id="oracle-admin-status" role="status" aria-live="polite"></span>
+                <span id="oracle-memory-summary"></span>
+            </div>
+        </section>
+
+        <section class="admin-section" id="moderation-control" data-admin-permission="ADMIN_MODERATION">
+            <h2>MEMBER SAFETY &amp; MODERATION</h2>
+            <div id="admin-ledger-list"></div>
+        </section>
+
+        <section class="admin-section" id="community-control" data-admin-permission="ADMIN_COMMUNITY">
             <h2>CONTACT &amp; COMMUNITY MODERATION</h2>
             <div id="community-ledger"></div>
         </section>
