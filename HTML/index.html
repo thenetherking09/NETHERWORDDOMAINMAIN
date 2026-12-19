@@ -20,7 +20,7 @@
 </head>
 <body class="nexus-body">
   <main id="castle-viewport" data-floor="all" data-initial-floor="all">
-    <canvas id="castle-3d-canvas" data-testid="castle-3d-canvas" aria-label="Interactive 3D Netherworld Castle and Outer Realm"></canvas>
+    <canvas id="castle-3d-canvas" data-testid="castle-3d-canvas" aria-label="First-person interactive Netherworld Castle"></canvas>
 
     <section id="castle-control-guide" aria-label="Castle movement controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> WALK</span>
@@ -46,7 +46,7 @@
       </div>
     </section>
 
-    <aside id="royal-scroll-drawer" hidden aria-label="Royal Scroll daily counts and leaderboard">
+    <aside id="royal-scroll-drawer" hidden aria-label="Royal Registry and castle ledger">
       <div class="scroll-drawer-header">
         <h2>📜 ROYAL SCROLL &amp; LEDGER</h2>
         <button type="button" id="close-royal-scroll-btn" class="chamber-card-close" aria-label="Close Royal Scroll">×</button>
@@ -58,7 +58,7 @@
             <strong id="scroll-daily-visitors" class="scroll-metric-val">0</strong>
           </div>
           <div class="scroll-metric-box">
-            <span class="scroll-metric-label">SOULS BOUND TODAY</span>
+            <span class="scroll-metric-label">MEMBERS REGISTERED TODAY</span>
             <strong id="scroll-daily-souls" class="scroll-metric-val">0</strong>
           </div>
           <div class="scroll-metric-box">
@@ -66,11 +66,11 @@
             <strong id="scroll-total-visitors" class="scroll-metric-val">0</strong>
           </div>
           <div class="scroll-metric-box">
-            <span class="scroll-metric-label">TOTAL BOUND SOULS</span>
+            <span class="scroll-metric-label">TOTAL REGISTERED MEMBERS</span>
             <strong id="scroll-total-souls" class="scroll-metric-val">0</strong>
           </div>
         </div>
-        <h3 class="scroll-section-title">RANK &amp; TRIBUTE LEADERBOARD</h3>
+        <h3 class="scroll-section-title">NOBLE RANK &amp; TITLE REGISTRY</h3>
         <div id="scroll-leaderboard-list">Loading Royal Scroll...</div>
         <h3 class="scroll-section-title">RECENT CASTLE DECREES</h3>
         <div id="scroll-decrees-list"></div>
@@ -81,10 +81,10 @@
       <div class="entrance-card">
         <div class="entrance-kicker">DARK CASTLE ENTRANCE · NETHERWORLD DOMAIN</div>
         <h1 id="account-modal-title">THE CASTLE GATE</h1>
-        <p id="account-modal-help">Bind your signet at the threshold to enter the Grand Guest Hall, claim a Soul Chamber, and earn your standing in the Royal Registry.</p>
+        <p id="account-modal-help">Bind your signet at the threshold to enter the Grand Guest Hall, enter your Chamber of Souls and view the Royal Registry.</p>
         <input type="text" id="name-input" class="entrance-input" placeholder="Enter your Signet..." autocomplete="off" maxlength="100">
         <input type="password" id="recovery-key-input" class="entrance-input" placeholder="NK- recovery key..." autocomplete="off" maxlength="120" hidden>
-        <button id="submit-name-btn" class="entrance-primary-btn" type="button">BIND SOUL &amp; ENTER CASTLE</button>
+        <button id="submit-name-btn" class="entrance-primary-btn" type="button">BIND SIGNET &amp; ENTER CASTLE</button>
         <button id="toggle-recovery-mode" class="entrance-secondary-btn" type="button">RESTORE AN EXISTING SIGNET</button>
         <div id="recovery-key-panel" hidden>
           <p class="recovery-warning">Save this private recovery key now. It is shown only once.</p>
