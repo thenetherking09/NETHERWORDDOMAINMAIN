@@ -20,6 +20,7 @@ export class FirstPersonCastleController {
     onInteract,
     onPause = () => {},
     onCloseInteraction = () => {},
+    onTargetChange = () => {},
     canMoveTo = () => true,
     eyeHeight = 1.7,
     walkSpeed = 3.1,
@@ -37,6 +38,8 @@ export class FirstPersonCastleController {
     this.onInteract = typeof onInteract === "function" ? onInteract : () => {};
     this.onPause = onPause;
     this.onCloseInteraction = onCloseInteraction;
+    this.onTargetChange = onTargetChange;
+    this.currentTarget = null;
     this.canMoveTo = canMoveTo;
     this.eyeHeight = eyeHeight;
     this.walkSpeed = walkSpeed;
@@ -151,7 +154,7 @@ export class FirstPersonCastleController {
     if (this.keys.has("d")) this.direction.add(this.right);
     if (this.keys.has("a")) this.direction.sub(this.right);
 
-    if (this.direction.lengthSq() === 0) return;
+    if (this.direction.lengthSq() === 0) { this.updateTarget(); return; }
     this.direction.normalize();
 
     const speed = this.keys.has("shift") ? this.runSpeed : this.walkSpeed;
@@ -161,6 +164,37 @@ export class FirstPersonCastleController {
     if (this.canMoveTo(this.nextPosition, this.camera.position)) {
       this.camera.position.copy(this.nextPosition);
     }
+    this.updateTarget();
+  }
+
+  updateTarget() {
+    if (!this.isLocked || this.isPaused) return this.setTarget(null);
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    const targets = (this.getTargets() || []).filter((target) => {
+      let current = target;
+      while (current) {
+        if (current.visible === false) return false;
+        current = current.parent;
+      }
+      return true;
+    });
+    const hit = this.raycaster.intersectObjects(targets, true)
+      .find((item) => item.distance <= this.interactionDistance);
+    let object = hit?.object || null;
+    let meta = null;
+    while (object && !meta) {
+      meta = object.userData?.interactionMeta || object.userData?.chamberMeta || null;
+      object = object.parent;
+    }
+    this.setTarget(meta ? { meta, distance: hit.distance } : null);
+  }
+
+  setTarget(target) {
+    const nextId = target?.meta?.id || null;
+    const currentId = this.currentTarget?.meta?.id || null;
+    if (nextId === currentId) return;
+    this.currentTarget = target;
+    this.onTargetChange(target);
   }
 
   interact() {
