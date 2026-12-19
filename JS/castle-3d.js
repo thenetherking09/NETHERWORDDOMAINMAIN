@@ -851,14 +851,14 @@ class InteractiveCastleWorld {
     });
     communityPortal.position.set(8.2, 0.13, 0);
     communityPortal.rotation.y = -Math.PI * 0.18;
-    rightCorridor.add(rightDeck, rightTrim, contactPortal, communityPortal);
+    rightCorridor.add(rightDeck, rightTrim, contactPortal);
     this.registerChamber(communityPortal, {
       id: "community-hall",
       floor: "FLOOR 1 · GRAND HALL WING",
       title: "Community Hall",
       description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
       meta: "Public Community Hall",
-      href: "/HTML/contact.html",
+      href: "/HTML/contact.html#community-hall",
       accent: "#c084fc"
     });
     this.registerChamber(rightCorridor, {
@@ -867,19 +867,10 @@ class InteractiveCastleWorld {
       title: "Envoy Walkway",
       description: "The castle’s diplomatic passage for community messages, correspondence, public announcements and authorized council access.",
       meta: "Community · Diplomacy · Royal Decrees",
-      href: "/HTML/contact.html",
+      href: "/HTML/contact.html#summoning-desk",
       accent: "#f87171"
     });
-    this.registerChamber(communityPortal, {
-      id: "community-hall",
-      floor: "FLOOR 1 · GRAND HALL WING",
-      title: "Community Hall",
-      description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
-      meta: "Public Community Hall",
-      href: "/HTML/contact.html",
-      accent: "#c084fc"
-    });
-    f1Group.add(rightCorridor);
+    f1Group.add(rightCorridor, communityPortal);
 
     this.scene.add(f1Group);
     this.floorGroups.f1 = f1Group;
