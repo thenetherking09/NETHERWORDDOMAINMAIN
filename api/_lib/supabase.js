@@ -506,7 +506,7 @@ function createMockStore() {
             }
             const disposition = computeNpcDisposition(npc, {
                 ...profile, displayName: member.display_name || "Castle Member"
-            }, 0);
+            });
             const dialogue = npc.metadata?.dialogue || {};
             const destination = npc.metadata?.destination || "";
             let message = dialogue[interaction] || disposition.greeting || npc.description;
