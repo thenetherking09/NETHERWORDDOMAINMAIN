@@ -121,8 +121,8 @@ class InteractiveCastleWorld {
     this.isSoftware = isSoftwareGl;
 
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
-    this.camera.position.set(0, 1.7, 3.6);
-    this.camera.lookAt(0, 1.7, 5.4);
+    this.camera.position.set(0, 1.7, -3.6);
+    this.camera.lookAt(0, 1.7, -2.6);
     this.lanternEnabled = false;
     this.carriedLantern = new THREE.SpotLight("#ffd99a", 2.2, 18, Math.PI * 0.19, 0.62, 1.2);
     this.carriedLantern.position.set(0, -0.12, 0.16);
@@ -1242,60 +1242,8 @@ class InteractiveCastleWorld {
       }
     });
 
-    const hoverTip = document.getElementById("castle-hover-tip");
-    let downPos = { x: 0, y: 0 };
-
-    const updateRay = (clientX, clientY) => {
-      const rect = this.canvas.getBoundingClientRect();
-      _scratchPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      _scratchPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      _scratchRaycaster.setFromCamera(_scratchPointer, this.camera);
-      const visibleTargets = this.interactiveTargets.filter((obj) => {
-        let cur = obj;
-        while (cur) {
-          if (cur.visible === false) return false;
-          cur = cur.parent;
-        }
-        return true;
-      });
-      return _scratchRaycaster.intersectObjects(visibleTargets, false);
-    };
-
-    this.canvas.addEventListener("pointerdown", (e) => {
-      downPos = { x: e.clientX, y: e.clientY };
-    });
-
-    this.canvas.addEventListener("pointermove", (e) => {
-      const hits = updateRay(e.clientX, e.clientY);
-      const hitMeta = hits[0]?.object?.userData?.chamberMeta;
-      if (hitMeta && hoverTip) {
-        hoverTip.textContent = `${hitMeta.floor} · ${hitMeta.title}`;
-        hoverTip.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 14)}px`;
-        hoverTip.style.top = `${Math.max(54, e.clientY - 34)}px`;
-        hoverTip.hidden = false;
-        this.canvas.style.cursor = "pointer";
-      } else if (hoverTip) {
-        hoverTip.hidden = true;
-        this.canvas.style.cursor = "grab";
-      }
-    });
-
-    this.canvas.addEventListener("pointerup", (e) => {
-      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-      if (dist > 6) return;
-      const hits = updateRay(e.clientX, e.clientY);
-      const hitMeta = hits[0]?.object?.userData?.chamberMeta;
-      if (hitMeta) this.openPreview(hitMeta);
-    });
-
     window.addEventListener("keydown", (e) => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-      if (e.key === "0") this.focusFloor("all");
-      if (e.key === "1") this.focusFloor("f1");
-      if (e.key === "2") this.focusFloor("f2");
-      if (e.key === "3") this.focusFloor("f3");
-      if (e.key === "b" || e.key === "B") this.focusFloor("b1");
-      if (e.key === "o" || e.key === "O") this.focusFloor("outer");
     });
 
     this.focusFloor("f1");
