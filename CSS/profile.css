@@ -327,3 +327,7 @@
   opacity: .5;
   cursor: wait;
 }
+
+.emperor-bootstrap-panel[hidden] {
+  display: none !important;
+}
