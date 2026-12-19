@@ -360,7 +360,7 @@ async function sendPrivateMessage(event) {
   } catch (error) {
     setStatus(error.message, true);
   } finally {
-    sendButton.disabled = false;
+    sendButton.disabled = !$("private-message-verified").checked || !conversation?.peerKey;
   }
 }
 
