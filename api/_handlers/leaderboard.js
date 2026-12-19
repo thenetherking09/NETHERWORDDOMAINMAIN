@@ -10,8 +10,8 @@ export default async function handler(req, res) {
     const dayIso = startOfDay.toISOString();
 
     const [membersRes, profilesRes, visitorsTotalRes, visitorsTodayRes, soulsTodayRes, decreesRes] = await Promise.all([
-      supabaseRequest("members?select=id,signet,display_name,status,is_banned,joined_at&limit=500"),
-      supabaseRequest("member_world_profiles?select=member_id,rank,chamber,title,floor_number&limit=500"),
+      supabaseRequest("members?select=id,display_name,status,is_banned&limit=500"),
+      supabaseRequest("member_world_profiles?select=member_id,rank,title&limit=500"),
       supabaseRequest("visitor_metrics?select=id&limit=1", { headers: { Prefer: "count=exact" } }),
       supabaseRequest(`visitor_metrics?select=id&last_seen=gte.${encodeURIComponent(dayIso)}&limit=1`, { headers: { Prefer: "count=exact" } }),
       supabaseRequest(`members?select=id&joined_at=gte.${encodeURIComponent(dayIso)}&limit=1`, { headers: { Prefer: "count=exact" } }),
@@ -28,13 +28,11 @@ export default async function handler(req, res) {
     const joined = (membersRes.data || []).map(m => {
       const p = profileMap.get(m.id) || {};
       return {
-        displayName: m.display_name || m.signet,
+        displayName: m.display_name || "Castle Member",
         rank: p.rank || "Commoner",
-        chamber: p.chamber || "Unchosen Chamber",
         title: p.title || "",
         status: m.status || "active",
-        isBanned: Boolean(m.is_banned),
-        joinedAt: m.joined_at
+        isBanned: Boolean(m.is_banned)
       };
     });
 

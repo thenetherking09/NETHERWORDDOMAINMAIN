@@ -1300,7 +1300,7 @@ class InteractiveCastleWorld {
             name.textContent = `#${idx + 1} ${entry.displayName}`;
             const sub = document.createElement("span");
             sub.className = "scroll-leader-sub";
-            sub.textContent = `${entry.rank}${entry.title ? " · " + entry.title : ""} · ${entry.chamber}`;
+            sub.textContent = `${entry.rank}${entry.title ? " · " + entry.title : ""}`;
             left.append(name, sub);
             row.append(left);
             listEl.appendChild(row);
@@ -1371,7 +1371,8 @@ class InteractiveCastleWorld {
     document.getElementById("chamber-card-enter")?.addEventListener("click", (e) => {
       if (this.selectedChamber?.action === "scroll") {
         e.preventDefault();
-        this.openRoyalScroll();
+        if (this.selectedChamber.scrollType === "decrees") this.openEmperorDecree();
+        else this.openRoyalScroll();
       }
     });
 
