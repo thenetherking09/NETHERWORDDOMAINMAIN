@@ -555,7 +555,7 @@ class Gallery3DStage {
     const sub = document.getElementById("g3d-inspect-sub");
     const thumb = document.getElementById("g3d-inspect-thumb");
     if (title) title.textContent = meta.title;
-    if (sub) sub.textContent = meta.clipUrl ? "Linked video clip active in corridor cinema monolith" : "Plate relic from this corridor";
+    if (sub) sub.textContent = meta.clipUrl ? "Linked video clip active in corridor cinema monolith" : "Archival plate from this corridor";
     if (thumb) {
       thumb.src = meta.imageUrl;
       thumb.alt = meta.title;
