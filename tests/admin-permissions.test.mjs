@@ -43,6 +43,15 @@ test("legacy shared-secret admin login is not routed or used by Realm Control", 
   assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
 });
 
+test("public Members Registry exposes only display name, rank and title", async () => {
+  const source = await read("../api/_handlers/leaderboard.js");
+  assert.ok(source.includes("const publicRegistry = activeMembers.slice(0, 15).map(({ displayName, rank, title }) => ({"));
+  assert.ok(source.includes("leaderboard: publicRegistry"));
+  assert.ok(!source.includes("signet"));
+  assert.ok(!source.includes("chamber"));
+  assert.ok(!source.includes("floor_number"));
+});
+
 test("the authority member directory does not disclose other members' Signets", async () => {
   const source = await read("../api/_handlers/castle-authority.js");
   assert.match(source, /members\?select=id,display_name,status,is_banned,joined_at/);
