@@ -160,7 +160,9 @@ class InteractiveCastleWorld {
       onTargetChange: (target) => {
         const prompt = document.getElementById("castle-interaction-prompt");
         const label = document.getElementById("castle-interaction-label");
+        const reticle = document.getElementById("castle-reticle");
         if (!prompt || !label) return;
+        if (reticle) reticle.classList.toggle("active", Boolean(target?.meta));
         if (!target?.meta) {
           prompt.hidden = true;
           return;
