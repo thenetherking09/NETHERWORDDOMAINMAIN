@@ -695,3 +695,33 @@
   font: 0.62rem/1.4 monospace;
 }
 .imperial-decree-empty { color: #b5a37f; font: 0.82rem/1.5 Georgia, serif; }
+
+
+/* First-person centre reticle inspired by the approved interaction reference. */
+#castle-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(0, 0, 0, .62);
+  border-radius: 50%;
+  background: rgba(244, 237, 224, .82);
+  box-shadow: 0 0 8px rgba(0, 0, 0, .65);
+  pointer-events: none;
+  z-index: 18;
+  transition: width .14s ease, height .14s ease, border-color .14s ease, background .14s ease;
+}
+#castle-reticle.active {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d6b46a;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: 0 0 10px rgba(214, 180, 106, .72);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  #castle-reticle { transition: none; }
+}
