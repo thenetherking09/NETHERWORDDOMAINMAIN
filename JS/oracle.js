@@ -390,8 +390,7 @@ document.addEventListener("DOMContentLoaded", () => {
       buttonEl.textContent = "⏳";
       buttonEl.disabled = true;
     }
-    const userSignet = currentIdentity?.displayName || localStorage.getItem("user-signet") || "Unknown Soul";
-
+  
     try {
       let finalFileData = msgObj.imageBase64 || null;
       if (finalFileData) {
@@ -815,7 +814,6 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: JSON.stringify({
           visitorKey: window.NetherWorldState?.visitorKey?.() || localStorage.getItem("nether-visitor-key") || "",
-          signet: userSignet,
           prompt: message.rawText || message.text || "",
           history: chatHistory.slice(-12).map(item => ({ role: item.sender === "oracle" ? "assistant" : "user", content: item.rawText || item.text || "" })),
           state: window.NetherWorldState?.get?.() || {},
@@ -825,6 +823,10 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "The Oracle did not answer.");
+      oracleVoiceButton.disabled = data.voiceEnabled === false;
+      oracleVoiceButton.title = oracleVoiceButton.disabled ? "Oracle voice responses are disabled by the Imperial Sanctum." : "Read the latest Oracle response aloud.";
+      if (oracleVoiceButton.disabled) oracleVoiceButton.textContent = "VOICE SEALED";
+      else if (oracleVoiceButton.textContent === "VOICE SEALED") oracleVoiceButton.textContent = "☽ READ ALOUD";
       const replyText = data.text || "The Oracle remains silent.";
       commitToChatLog("oracle", replyText);
       const userPrompt = String(message.rawText || message.text || "");
