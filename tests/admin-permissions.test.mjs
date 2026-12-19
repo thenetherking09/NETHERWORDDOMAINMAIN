@@ -29,6 +29,13 @@ test("gallery and system configuration require separate permissions", async () =
   assert.match(source, /needsSystem[\s\S]*ADMIN_SYSTEM/);
 });
 
+test("retired RPG and legacy registry APIs are not mounted", async () => {
+  const router = await read("../api/[...path].js");
+  for (const route of ["/api/world/quests", "/api/admin/rewards", "/api/admin/registry", "/api/royal-registry", "/api/admin/auth"]) {
+    assert.ok(!router.includes(route), "retired route must stay unmounted: " + route);
+  }
+});
+
 test("legacy shared-secret admin login is not routed or used by Realm Control", async () => {
   const [router, script, html] = await Promise.all([
     read("../api/[...path].js"),
