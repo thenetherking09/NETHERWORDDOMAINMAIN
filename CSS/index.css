@@ -643,3 +643,13 @@
   #castle-atmosphere-controls label { display: none; }
   #castle-atmosphere-controls input[type="range"] { width: 52px; }
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
