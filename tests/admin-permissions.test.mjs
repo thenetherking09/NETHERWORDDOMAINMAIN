@@ -43,6 +43,18 @@ test("legacy shared-secret admin login is not routed or used by Realm Control", 
   assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
 });
 
+test("imperial broadcasts publish to the in-castle decree archive", async () => {
+  const [broadcast, leaderboard] = await Promise.all([
+    read("../api/_handlers/admin/broadcast.js"),
+    read("../api/_handlers/leaderboard.js")
+  ]);
+  assert.ok(broadcast.includes('requireCastlePermission(req, res, "ADMIN_BROADCAST")'));
+  assert.ok(broadcast.includes('supabaseRequest("world_broadcast_events"'));
+  assert.ok(broadcast.includes('event_key: "imperial_decree"'));
+  assert.ok(broadcast.includes('location: "grand_hall"'));
+  assert.ok(leaderboard.includes("event_key=eq.imperial_decree"));
+});
+
 test("public Community Hall messages do not disclose Signets or private chamber names", async () => {
   const source = await read("../api/_handlers/realm-messages.js");
   assert.ok(source.includes("display_name,rank,title,channel,message,created_at"));
