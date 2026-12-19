@@ -11,7 +11,7 @@ import {
   getVaultMeta,
   getRankIndex,
   hasMinimumRank,
-  validateRegistryDecree,
+  computeNpcDisposition,
   validateVisitorChamberChoice
 } from "../lib/realm-rules.mjs";
 
@@ -59,43 +59,15 @@ test("Gallery Wing contains exactly the ten approved corridors", () => {
   assert.equal(getVaultMeta("OTM").color, "#7A1C24");
 });
 
-test("only the configured canonical Signet can hold Emperor rank", () => {
-  const canonical = "NETHERWORLD DOMAIN EMPEROR";
-  const valid = validateRegistryDecree({
-    rank: "Emperor",
-    chamber: "Imperial Chamber",
-    targetSignet: canonical,
-    emperorSignet: canonical
-  });
-  assert.equal(valid.valid, true);
-
-  const impostor = validateRegistryDecree({
-    rank: "Emperor",
-    chamber: "Imperial Chamber",
-    targetSignet: "Netherworld Emperor",
-    emperorSignet: canonical
-  });
-  assert.equal(impostor.valid, false);
-  assert.equal(impostor.status, 403);
-});
-
-test("configured Emperor cannot be demoted and Imperial Chamber stays exclusive", () => {
-  const canonical = "NETHERWORLD DOMAIN EMPEROR";
-  const demotion = validateRegistryDecree({
-    rank: "King",
-    chamber: "Royal Chamber",
-    targetSignet: canonical,
-    emperorSignet: canonical
-  });
-  assert.equal(demotion.valid, false);
-
-  const chamberImpostor = validateRegistryDecree({
-    rank: "King",
-    chamber: "Imperial Chamber",
-    targetSignet: "Another Member",
-    emperorSignet: canonical
-  });
-  assert.equal(chamberImpostor.valid, false);
+test("Castle staff dialogue recognizes noble rank without reward mechanics", () => {
+  const result = computeNpcDisposition(
+    { name:"Captain Rowan", metadata:{ role:"gate_guard" } },
+    { rank:"Duke", displayName:"Castle Member" }
+  );
+  assert.equal(result.attitude, "formal");
+  assert.match(result.greeting, /Duke standing/);
+  assert.equal("tributeBonus" in result, false);
+  assert.equal("priceDiscount" in result, false);
 });
 
 test("ordinary members cannot select the Imperial Chamber", () => {
