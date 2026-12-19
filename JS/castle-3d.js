@@ -145,12 +145,8 @@ class InteractiveCastleWorld {
     this.initEntranceGate();
     this.loadLiveStats();
 
-    if (this.isSoftware) {
-      this.requestRender();
-    } else {
-      this.renderer.compile(this.scene, this.camera);
-      this.animate();
-    }
+    if (!this.isSoftware) this.renderer.compile(this.scene, this.camera);
+    this.animate();
   }
 
   initScene() {
@@ -176,7 +172,7 @@ class InteractiveCastleWorld {
     this.isSoftware = isSoftwareGl;
 
     // First-person is the primary way to experience the castle. The old orbit camera is retired.
-    this.camera.position.set(0, 1.7, 8);
+    this.camera.position.set(0, 1.7, 3.5);
     this.camera.lookAt(0, 1.7, 0);
     this.firstPerson = new FirstPersonCastleController({
       camera: this.camera,
@@ -699,21 +695,14 @@ class InteractiveCastleWorld {
       group.visible = show;
     });
 
-    const preset = FLOOR_PRESETS[key];
-    this.tweenCamera(preset.pos, preset.target);
+    // Floor selection changes the visible architectural layer; it does not switch to an orbit camera.
     if (this.isSoftware) this.requestRender();
   }
 
   tweenCamera(pos, target) {
-    if (this.isSoftware) {
-      this.camera.position.copy(pos);
-      this.camera.lookAt(target);
-      this.requestRender();
-      return;
-    }
-    this.desiredCameraPos = pos.clone();
-    this.desiredTargetPos = target.clone();
-    this.isTweening = true;
+    // Preserve first-person eye height. Floor transitions will be physical stair/door routes.
+    this.camera.position.y = 1.7;
+    this.camera.lookAt(target.x, 1.7, target.z);
   }
 
   openPreview(meta) {
@@ -1055,7 +1044,6 @@ class InteractiveCastleWorld {
     if (this._renderRaf) return;
     this._renderRaf = requestAnimationFrame(() => {
       this._renderRaf = 0;
-      this.firstPerson?.update(0);
       this.renderer.render(this.scene, this.camera);
     });
   }
