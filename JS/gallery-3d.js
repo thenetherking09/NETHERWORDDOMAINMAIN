@@ -347,6 +347,71 @@ class Gallery3DStage {
     headPortal.position.set(0, 0, -17.2);
     this.exhibitGroup.add(headPortal);
 
+    // Hall of Fame alone receives imperial regalia: paired marble statues,
+    // dark-wood plinths, engraved plaques and restrained ceremonial banners.
+    if (this.currentVault === "HallOfFame") {
+      const ivoryStone = new THREE.MeshStandardMaterial({ color:"#d8cfb8", roughness:0.82, metalness:0.04 });
+      const darkWood = new THREE.MeshStandardMaterial({ color:"#211714", roughness:0.72, metalness:0.08 });
+      const antiqueGold = new THREE.MeshStandardMaterial({ color:"#b08b4e", roughness:0.3, metalness:0.78 });
+      const bannerCloth = new THREE.MeshStandardMaterial({ color:"#351720", roughness:0.9, side:THREE.DoubleSide });
+      const plaqueTexture = makePlacardTexture("IMPERIAL HONOUR", "HALL OF FAME", "#D6B56F");
+      this.activeTextures.push(plaqueTexture);
+
+      for (const side of [-1, 1]) {
+        const regalia = new THREE.Group();
+        regalia.position.set(side * 8.05, 0, -15.15);
+
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.78, 1.35), darkWood);
+        plinth.position.y = 0.39;
+        const plinthBand = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.1, 1.38), antiqueGold);
+        plinthBand.position.y = 0.76;
+        const statueBase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 0.22, 12), ivoryStone);
+        statueBase.position.y = 0.91;
+
+        const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.57, 1.55, 12), ivoryStone);
+        robe.position.y = 1.78;
+        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.2, 0.38), ivoryStone);
+        shoulders.position.y = 2.35;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), ivoryStone);
+        head.position.y = 2.63;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.31, 0.18, 8), antiqueGold);
+        crown.position.y = 2.91;
+        const crownSeal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), antiqueGold);
+        crownSeal.position.y = 3.06;
+
+        const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.82, 8), ivoryStone);
+        leftArm.position.set(-0.49, 1.98, 0);
+        leftArm.rotation.z = -0.24;
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.82, 8), ivoryStone);
+        rightArm.position.set(0.49, 1.98, 0);
+        rightArm.rotation.z = 0.24;
+
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.08, 0.34),
+          new THREE.MeshBasicMaterial({ map:plaqueTexture, transparent:true })
+        );
+        plaque.position.set(0, 0.43, 0.681);
+
+        regalia.add(plinth, plinthBand, statueBase, robe, shoulders, head, crown, crownSeal, leftArm, rightArm, plaque);
+        this.exhibitGroup.add(regalia);
+
+        const banner = new THREE.Group();
+        banner.position.set(side * 10.45, 3.15, -15.2);
+        banner.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+        const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 3.1), bannerCloth);
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.08, 0.08), antiqueGold);
+        topRail.position.y = 1.58;
+        const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.055, 3.08, 0.08), antiqueGold);
+        leftTrim.position.x = -0.73;
+        const rightTrim = leftTrim.clone();
+        rightTrim.position.x = 0.73;
+        const bottomTip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.38, 4), bannerCloth);
+        bottomTip.position.y = -1.62;
+        banner.add(cloth, topRail, leftTrim, rightTrim, bottomTip);
+        this.exhibitGroup.add(banner);
+      }
+    }
+
     // Live 3D Video Clip Screen Monolith if any video clip exists in vault
     if (data.clipsInSlice.length > 0) {
       const clipInfo = data.clipsInSlice[0];
