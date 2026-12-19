@@ -172,6 +172,9 @@
       <p class="private-key-warning">Keep the encrypted backup and passphrase safe. If you lose both this device's local key and its backup, old messages cannot be recovered. The server cannot reset or read your private key.</p>
     </div>
     <div id="private-message-status" class="private-message-status" role="status" aria-live="polite">Unlock your private key to begin.</div>
+    <p id="private-message-own-fingerprint" class="private-message-fingerprint">YOUR KEY FINGERPRINT: NOT SET UP</p>
+    <p id="private-message-peer-fingerprint" class="private-message-fingerprint">RECIPIENT KEY FINGERPRINT: CHOOSE A MEMBER</p>
+    <label class="private-message-verify"><input id="private-message-verified" type="checkbox" disabled> I compared this fingerprint with the recipient over a separate trusted channel.</label>
     <div class="private-message-controls">
       <label for="private-message-recipient">Correspond with</label>
       <select id="private-message-recipient">
