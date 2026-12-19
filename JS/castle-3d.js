@@ -254,7 +254,7 @@ class InteractiveCastleWorld {
   }
 
 
-  this.createResident(name, role, position, accent, dialogue, destination) {
+  createResident(name, role, position, accent, dialogue, destination) {
       const resident = new THREE.Group();
       resident.position.set(position[0], position[1], position[2]);
       const robeMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.88, metalness: 0.08 });
