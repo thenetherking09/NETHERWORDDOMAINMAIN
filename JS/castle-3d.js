@@ -1166,6 +1166,8 @@ class InteractiveCastleWorld {
     document.getElementById("chamber-card-meta").textContent = metaLine;
 
     const enterBtn = document.getElementById("chamber-card-enter");
+    enterBtn.onclick = null;
+    enterBtn.hidden = false;
     if (meta.action === "scroll") {
       enterBtn.textContent = "UNROLL ROYAL SCROLL";
       enterBtn.href = "#royal-scroll-drawer";
