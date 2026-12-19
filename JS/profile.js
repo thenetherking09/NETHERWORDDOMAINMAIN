@@ -325,7 +325,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!items.length) {
       const empty = document.createElement("p");
       empty.className = "empty-state";
-      empty.textContent = "No relics found here yet. Visit Floor 2's 10 Gallery Corridors and bind a relic to begin.";
+      empty.textContent = "No saved content here yet. Visit the ten Gallery corridors and save an item to begin.";
       grid.append(empty);
       return;
     }
@@ -344,7 +344,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const actions = document.createElement("div");
         actions.className = "relic-actions";
         const select = document.createElement("select");
-        select.setAttribute("aria-label", "Add relic to collection");
+        select.setAttribute("aria-label", "Add item to collection");
         const placeholder = document.createElement("option");
         placeholder.value = "";
         placeholder.textContent = "ADD TO COLLECTION";
@@ -360,7 +360,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           try {
             await api("add_to_collection", { collectionId: select.value, savedItemId: item.id });
             await refreshLibrary(false);
-            showMessage("Relic added to collection.");
+            showMessage("Item added to collection.");
           } catch (error) {
             showMessage(error.message, true);
           }
@@ -382,7 +382,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           try {
             await api("unsave", { itemType: item.item_type, itemKey: item.item_key });
             await refreshLibrary(false);
-            showMessage("Relic unbound from Grimoire.");
+            showMessage("Item removed from your saved archive.");
           } catch (error) {
             showMessage(error.message, true);
             remove.disabled = false;
@@ -435,7 +435,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       name.textContent = collection.name;
       const count = relations.filter(link => link.collection_id === collection.id).length;
       const meta = document.createElement("span");
-      meta.textContent = count + " RELICS";
+      meta.textContent = count + " ITEMS";
       header.append(name, meta);
 
       const controls = document.createElement("div");
@@ -527,7 +527,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!contents.children.length) {
         const empty = document.createElement("p");
         empty.className = "empty-state";
-        empty.textContent = "This collection is empty. Add relics from Saved Relics.";
+        empty.textContent = "This collection is empty. Add items from Saved Content.";
         contents.append(empty);
       }
       wrap.append(contents);
