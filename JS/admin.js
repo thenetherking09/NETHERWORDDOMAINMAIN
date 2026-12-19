@@ -1,62 +1,6 @@
 import { VAULT_KEYS, GALLERY_VAULTS, ADMIN_ASSIGNABLE_RANKS } from "/lib/realm-rules.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
-  const worldState = window.NetherWorldState;
-  function renderWorldCommand() {
-    if (!worldState) return;
-    const s = worldState.summary();
-    document.getElementById("admin-discovery-count")?.replaceChildren(document.createTextNode(s.discoveries));
-    document.getElementById("admin-sigil-count")?.replaceChildren(document.createTextNode(s.sigils));
-    document.getElementById("admin-event-count")?.replaceChildren(document.createTextNode(s.events));
-    const mood = document.getElementById("admin-realm-mood");
-    if (mood) mood.value = s.mood;
-  }
-  renderWorldCommand();
-  window.addEventListener("netherworld:state", renderWorldCommand);
-
-  document.getElementById("admin-realm-mood")?.addEventListener("change", e => {
-    worldState?.setMood(e.target.value);
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "REALM MOOD UPDATED: " + e.target.value;
-  });
-
-  document.getElementById("admin-seal-shrine")?.addEventListener("click", () => {
-    if (worldState?.hasSigil("SHRINE_GATE")) {
-      const s = worldState.get();
-      s.sigils = s.sigils.filter(x => x !== "SHRINE_GATE");
-      try { localStorage.setItem("netherworld-state-v2", JSON.stringify(s)); } catch {}
-      worldState.event("shrine_sealed_by_emperor");
-    } else {
-      worldState?.addSigil("SHRINE_GATE");
-    }
-    renderWorldCommand();
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "SHRINE GATE STATE CHANGED.";
-  });
-
-  // Two-step inline reset confirm (no window.confirm)
-  const resetBtn = document.getElementById("admin-reset-realm");
-  let armedReset = false;
-  resetBtn?.addEventListener("click", () => {
-    if (!armedReset) {
-      armedReset = true;
-      resetBtn.textContent = "CONFIRM LOCAL RESET?";
-      setTimeout(() => {
-        if (armedReset) {
-          armedReset = false;
-          resetBtn.textContent = "RESET LOCAL WORLD STATE";
-        }
-      }, 3500);
-      return;
-    }
-    armedReset = false;
-    resetBtn.textContent = "RESET LOCAL WORLD STATE";
-    worldState?.reset();
-    renderWorldCommand();
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "LOCAL WORLD STATE RESET.";
-  });
-
   document.getElementById("admin-logout-btn")?.addEventListener("click", async () => {
     try {
       await fetch("/api/admin/auth", { method: "DELETE", credentials: "same-origin" });
@@ -65,7 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  window.NetherWorldState?.discover("EMPEROR CONTROL ROOM");
 
   const metricsContainer = document.getElementById("metrics-container");
   const healthStatus = document.getElementById("bot-health-status");
@@ -771,9 +714,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadLedger(),
         loadEffectConfig(),
         checkBotHealth(),
-        loadCommunity(),
-        loadRegistry(),
-        loadRewards()
+        loadCommunity()
       ]);
       renderGallerySelections(config, latestMetrics);
     } catch (error) {
