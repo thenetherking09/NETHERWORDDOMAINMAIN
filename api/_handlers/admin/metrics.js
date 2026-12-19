@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { requireAdmin } from "../../_lib/admin-auth.js";
+import { requireCastlePermission } from "../../_lib/castle-auth.js";
 import { supabaseRequest, json, methodNotAllowed } from "../../_lib/supabase.js";
 
 function readArchiveManifest() {
@@ -36,7 +36,7 @@ function mergeVaultMetrics(manifest, rows) {
 }
 
 export default async function handler(req, res) {
-    const admin = await requireAdmin(req, res);
+    const admin = await requireCastlePermission(req, res, "ADMIN_STATISTICS");
     if (!admin) return;
     if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
 
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
         const [metrics, events, visitors] = await Promise.all([
             supabaseRequest("vault_metrics?select=*&order=vault.asc", { method: "GET" }),
             supabaseRequest("vault_events?select=id,vault,event_type,image_number,clip_range,created_at&order=created_at.desc&limit=50", { method: "GET" }),
-            supabaseRequest("visitor_metrics?select=id,visitor_key,first_seen,last_seen,visit_count&order=last_seen.desc&limit=50", { method: "GET" })
+            supabaseRequest("visitor_metrics?select=id,first_seen,last_seen,visit_count&order=last_seen.desc&limit=50", { method: "GET" })
         ]);
 
         return json(res, 200, {
