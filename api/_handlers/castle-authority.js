@@ -90,6 +90,9 @@ export default async function handler(req, res) {
         canAudit ? supabaseRequest("castle_audit_log?select=id,actor_id,target_id,action,previous_values,new_values,reason,source,decree_id,event_id,created_at&order=created_at.desc&limit=100") : Promise.resolve({data:[]}),
         canAudit ? supabaseRequest("imperial_decrees?select=id,decree_number,actor_id,target_id,action,previous_values,new_values,reason,created_at&order=created_at.desc&limit=100") : Promise.resolve({data:[]})
       ]);
+      const profileRows = canUsers ? (await supabaseRequest("member_world_profiles?select=member_id,rank,title,title_code,chamber&limit=1000")).data || [] : [];
+      const profileMap = new Map(profileRows.map(row => [row.member_id,row]));
+      const registryMembers = (members.data || []).map(member => ({...member,profile:profileMap.get(member.id)||null}));
       const memberPermissions = sovereign ? (await supabaseRequest("member_permissions?select=member_id,permission,granted&granted=eq.true&revoked_at=is.null&or=(expires_at.is.null,expires_at.gt."+encodeURIComponent(new Date().toISOString())+")")).data || [] : [];
       return json(res,200,{
         success:true,
@@ -98,7 +101,7 @@ export default async function handler(req, res) {
         capacity:capacity.data || [],
         titles:titles.data || [],
         permissionCatalog:(catalog.data || []).filter(x => sovereign || !x.sovereign_only_grant),
-        members:members.data || [],
+        members:registryMembers,
         memberPermissions,
         chambers:chambers.data || [],
         config:(config.data || [])[0] || null,
