@@ -1,3 +1,4 @@
+import { createPublicKey } from "node:crypto";
 import {
   supabaseRequest,
   json,
@@ -136,6 +137,15 @@ export default async function handler(req, res) {
       const decoded = Buffer.from(publicKey, "base64");
       if (decoded.length < 65 || decoded.length > 512) {
         return json(res, 400, { success:false, error:"The public encryption key has an invalid size." });
+      }
+      try {
+        const keyObject = createPublicKey({ key:decoded, format:"der", type:"spki" });
+        if (keyObject.asymmetricKeyType !== "ec" ||
+            keyObject.asymmetricKeyDetails?.namedCurve !== "prime256v1") {
+          return json(res, 400, { success:false, error:"Only ECDH P-256 public keys are supported." });
+        }
+      } catch {
+        return json(res, 400, { success:false, error:"The public encryption key is not a valid P-256 key." });
       }
 
       const existing = await loadMemberKey(identity.id);
