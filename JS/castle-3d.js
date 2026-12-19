@@ -1175,7 +1175,7 @@ class InteractiveCastleWorld {
     } else if (meta.action === "imperial") {
       if (this.canManageImperial) {
         enterBtn.textContent = "OPEN REALM CONTROL";
-        enterBtn.href = "/admin/authority.html";
+        enterBtn.href = "/admin/admin.html";
         enterBtn.hidden = false;
         enterBtn.onclick = null;
       } else {
