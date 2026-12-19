@@ -45,105 +45,6 @@
             <div id="imperial-authority-body" data-authority-body></div>
         </section>
 
-        <section class="admin-section" id="royal-registry">
-            <h2>ROYAL REGISTRY — RANK, CHAMBER &amp; PRIVILEGES</h2>
-            <p class="config-help">Rank and title are assigned separately from chamber access and administrative permissions. The Imperial Authority Registry below is the canonical rank and title control.</p>
-            <div class="registry-grid">
-                <label>SELECT SOUL
-                    <select id="registry-member"><option value="">Loading souls...</option></select>
-                </label>
-                <label>RANK (CAPPED AT KING)
-                    <select id="registry-rank">
-                        <option value="Commoner">Commoner</option>
-                        <option value="Baron">Baron</option>
-                        <option value="Viscount">Viscount</option>
-                        <option value="Count">Count</option>
-                        <option value="Marquise">Marquise</option>
-                        <option value="King">King (Highest Noble Promotion)</option>
-                    </select>
-                    <span class="registry-cap-note">Emperor rank is locked solely to the configured sovereign signet.</span>
-                </label>
-                <label>CHAMBER
-                    <input id="registry-chamber" list="chamber-suggestions" maxlength="80" placeholder="War Chamber / Royal Library / Ashen Alcove...">
-                    <datalist id="chamber-suggestions">
-                        <option value="Unchosen Chamber">
-                        <option value="Ashen Alcove">
-                        <option value="Candlelit Study">
-                        <option value="Obsidian Cell">
-                        <option value="Velvet Bower">
-                        <option value="Moonlit Cloister">
-                        <option value="War Chamber">
-                        <option value="Royal Library">
-                        <option value="Treasury">
-                        <option value="Council Chamber">
-                    </datalist>
-                </label>
-                <label>HONORARY TITLE <input id="registry-title" maxlength="80" placeholder="Optional title"></label>
-                <div class="registry-permissions">
-                    <strong>SPECIAL PRIVILEGES</strong>
-                    <label><input type="checkbox" value="oracle.deep_archive"> Oracle Deep Archive</label>
-                    <label><input type="checkbox" value="oracle.memory_vault"> Oracle Memory Vault</label>
-                    <label><input type="checkbox" value="oracle.vision_chamber"> Oracle Vision Chamber</label>
-                    <label><input type="checkbox" value="oracle.creation_chamber"> Oracle Creation Chamber</label>
-                    <label><input type="checkbox" value="contact.priority"> Priority Summons</label>
-                    <label><input type="checkbox" value="contact.royal_correspondence"> Royal Correspondence</label>
-                    <label><input type="checkbox" value="contact.direct_royal_channel"> Direct Royal Channel</label>
-                    <label><input type="checkbox" value="gallery.special_download"> Special Gallery Downloads</label>
-                    <label><input type="checkbox" value="gallery.hall_of_fame"> Hall of Fame Access</label>
-                    <label><input type="checkbox" value="gallery.bind_relic"> Bind Special Relics</label>
-                    <label><input type="checkbox" value="shrine.tier_1"> Shrine Tier I</label>
-                    <label><input type="checkbox" value="shrine.tier_2"> Shrine Tier II</label>
-                    <label><input type="checkbox" value="shrine.tier_3"> Shrine Tier III</label>
-                    <label><input type="checkbox" value="shrine.forbidden_offerings"> Forbidden Offerings</label>
-                    <label><input type="checkbox" value="village.noble_market"> Noble Village Market</label>
-                    <label><input type="checkbox" value="village.trade_license"> Trade License</label>
-                    <label><input type="checkbox" value="forest.hidden_paths"> Hidden Forest Paths</label>
-                    <label><input type="checkbox" value="community.council"> Council Chamber</label>
-                    <label><input type="checkbox" value="archive.forbidden"> Forbidden Archive</label>
-                    <label><input type="checkbox" value="chamber.special"> Special Chamber Access</label>
-                </div>
-                <label style="grid-column:1/-1;">DECREE REASON <textarea id="registry-reason" rows="2" maxlength="500" placeholder="Why is this registry change being made?"></textarea></label>
-                <p class="registry-announce">EVERY REGISTRY CHANGE TRIGGERS CASTLE BROADCAST, COMMUNITY DECREE &amp; VOICE-OVER.</p>
-                <button id="registry-save" class="interactive" type="button" style="grid-column:1/-1;">SEAL ROYAL REGISTRY DECREE</button>
-                <span id="registry-status" role="status" aria-live="polite"></span>
-            </div>
-        </section>
-
-        <section class="admin-section" id="gallery-reward-pool">
-            <h2>SHRINE — GALLERY CARD REWARD POOL (&lt;30s VIDEOS)</h2>
-            <p class="config-help">Configure verified local gallery clips (bucket: <code>local</code>) or Supabase Storage videos shorter than 30 seconds. Members earn these cards by sacrificing Soul Tribute at the Shrine.</p>
-            <div class="registry-grid">
-                <div class="reward-preset-row">
-                    <button id="reward-fill-local" class="moderation-btn" type="button">PREFILL LOCAL OTM CLIP (&lt;30s)</button>
-                </div>
-                <label>CARD TITLE <input id="reward-title" maxlength="100" placeholder="Ashen Vision"></label>
-                <label>RARITY <select id="reward-rarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select></label>
-                <label>MEDIA BUCKET ('local' or Storage Bucket) <input id="reward-bucket" maxlength="63" placeholder="local or gallery-rewards"></label>
-                <label>MEDIA OBJECT PATH <input id="reward-path" maxlength="500" placeholder="Otm/Clips/349-352 Kkusum - Episode 776-777.mp4"></label>
-                <label>VIDEO DURATION (SECONDS &lt;30) <input id="reward-duration" type="number" min="0" max="29.999" step="0.001" placeholder="18.5"></label>
-                <label>TRIBUTE COST <input id="reward-cost" type="number" min="1" max="1000000" step="1" value="25"></label>
-                <label>DROP WEIGHT <input id="reward-weight" type="number" min="1" max="10000" step="1" value="1"></label>
-                <label><span>REWARD ACTIVE</span><select id="reward-active"><option value="true">Active</option><option value="false">Inactive</option></select></label>
-                <button id="reward-save" class="interactive" type="button" style="grid-column:1/-1;">SEAL GALLERY CARD REWARD</button>
-                <span id="reward-status" role="status" aria-live="polite"></span>
-            </div>
-            <div id="reward-list" class="reward-list" aria-live="polite"></div>
-        </section>
-
-        <section class="admin-section" id="world-command">
-            <h2>LIVING NETHERWORLD COMMAND</h2>
-            <p class="config-help">Monitor castle-wide activity and presentation settings.</p>
-            <div class="config-box realm-command-grid">
-                <div><strong id="admin-discovery-count">0</strong><span> DISCOVERIES</span></div>
-                <div><strong id="admin-sigil-count">0</strong><span> SIGILS</span></div>
-                <div><strong id="admin-event-count">0</strong><span> EVENTS</span></div>
-                <label>REALM MOOD <select id="admin-realm-mood"><option>WATCHFUL</option><option>ATTENTIVE</option><option>UNSTABLE</option><option>HOSTILE</option><option>VEILED</option><option>TRIUMPHANT</option></select></label>
-                <button id="admin-seal-shrine" class="interactive" type="button">TOGGLE SHRINE SEAL</button>
-                <button id="admin-reset-realm" class="interactive" type="button">RESET LOCAL WORLD STATE</button>
-            </div>
-            <span id="admin-world-status"></span>
-        </section>
-
         <section class="admin-section" id="realm-analytics">
             <h2>TELEGRAM BOT HEALTH MONITOR</h2>
             <div id="bot-health-status" style="font-size:0.9rem; color:#aaa;">Diagnosing bot connection...</div>
@@ -215,11 +116,7 @@
             <div id="community-ledger"></div>
         </section>
 
-        <section class="admin-section" id="soul-ledger">
-            <h2>SOUL LEDGER MODERATION</h2>
-            <div id="admin-ledger-list"></div>
-        </section>
-    </div>
+        </div>
 
     <script src="/JS/global.js"></script>
     <script src="/gallery/clips.js"></script>
