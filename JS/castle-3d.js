@@ -839,7 +839,7 @@ class InteractiveCastleWorld {
       title: "Emperor's Control Room",
       description: "The Imperial Sanctum governs noble titles, chamber policies, delegated administration, decrees and castle systems.",
       meta: "Emperor Access Only",
-      href: "/admin/admin.html",
+      href: "/admin/authority.html",
       accent: "#f5d061"
     });
     f3Group.add(
