@@ -29,9 +29,10 @@ $$;
 create unique index if not exists members_signet_case_insensitive_uidx
   on public.members (lower(trim(signet)));
 
+drop index if exists public.member_world_profiles_single_emperor_uidx;
 create unique index if not exists member_world_profiles_single_emperor_uidx
   on public.member_world_profiles (rank)
-  where rank = 'Emperor';
+  where rank = 'Emperor' and title_code = 'emperor';
 
 create unique index if not exists member_world_profiles_single_empress_uidx
   on public.member_world_profiles (title_code)
@@ -43,23 +44,36 @@ language plpgsql
 security invoker
 set search_path = pg_catalog, public
 as $$
+declare
+  v_sovereign uuid;
 begin
-  if new.rank = 'Emperor'
-     and not exists (
-       select 1 from public.castle_authority_config c
-       where c.id = 1 and c.sovereign_member_id = new.member_id
-     ) then
-    raise exception 'Only the configured sovereign member may hold Emperor rank.';
+  select sovereign_member_id into v_sovereign
+  from public.castle_authority_config
+  where id = 1;
+
+  if new.rank = 'Emperor' and new.title_code = 'emperor'
+     and v_sovereign is distinct from new.member_id then
+    raise exception 'Only the configured sovereign member may hold the Emperor title.';
+  end if;
+
+  if new.rank = 'Emperor' and new.title_code = 'empress'
+     and (v_sovereign is null or v_sovereign = new.member_id) then
+    raise exception 'The Empress may only be appointed after the Emperor is bound, and cannot be the sovereign.';
+  end if;
+
+  if new.rank = 'Emperor' and new.title_code not in ('emperor','empress') then
+    raise exception 'The Emperor tier requires the Emperor or Empress title.';
+  end if;
+
+  if new.title_code in ('emperor','empress') and new.rank <> 'Emperor' then
+    raise exception 'Emperor-tier titles must remain on the Emperor rank.';
   end if;
 
   if tg_op = 'UPDATE'
-     and old.rank = 'Emperor'
-     and new.rank <> 'Emperor'
-     and exists (
-       select 1 from public.castle_authority_config c
-       where c.id = 1 and c.sovereign_member_id = old.member_id
-     ) then
-    raise exception 'The configured Emperor rank is immutable.';
+     and old.rank = 'Emperor' and old.title_code = 'emperor'
+     and v_sovereign = old.member_id
+     and (new.rank <> 'Emperor' or new.title_code <> 'emperor') then
+    raise exception 'The configured Emperor rank and title are immutable.';
   end if;
 
   return new;
@@ -83,6 +97,7 @@ declare
   v_status text;
   v_banned boolean;
   v_rank text;
+  v_title_code text;
 begin
   if tg_op = 'UPDATE'
      and old.sovereign_member_id is not null
@@ -94,8 +109,8 @@ begin
     return new;
   end if;
 
-  select m.signet, m.status, m.is_banned, p.rank
-    into v_signet, v_status, v_banned, v_rank
+  select m.signet, m.status, m.is_banned, p.rank, p.title_code
+    into v_signet, v_status, v_banned, v_rank, v_title_code
   from public.members m
   join public.member_world_profiles p on p.member_id = m.id
   where m.id = new.sovereign_member_id;
@@ -110,8 +125,8 @@ begin
   if v_status <> 'active' or v_banned then
     raise exception 'The sovereign Signet must belong to an active, non-banned member.';
   end if;
-  if v_rank <> 'Emperor' then
-    raise exception 'The configured sovereign must hold the Emperor rank.';
+  if v_rank <> 'Emperor' or v_title_code <> 'emperor' then
+    raise exception 'The configured sovereign must hold the Emperor rank and Emperor title.';
   end if;
 
   return new;
@@ -302,11 +317,11 @@ values
   ('commoner','Commoner','neutral','Commoner',true)
 on conflict (title_code) do nothing;
 
--- Empress is an appointed layered title on the King rank, not a second
--- sovereign rank. Her separate female Emperor-title capacity is checked by
--- castle_assign_rank, and chamber.imperial grants residence access only.
+-- Empress shares the Emperor tier but is not the configured sovereign.
+-- Her independent female capacity and chamber.imperial permission grant
+-- Imperial residence only; they never confer ADMIN_* authority.
 update public.castle_titles
-set rank_code = 'King', title_gender = 'female', display_title = 'Empress', enabled = true
+set rank_code = 'Emperor', title_gender = 'female', display_title = 'Empress', enabled = true
 where title_code = 'empress';
 
 -- The Gallery Wing is available to signed-in members; upper noble chambers
@@ -382,13 +397,19 @@ begin
      and (p_rank <> 'Emperor' or p_title_code <> 'emperor') then
     raise exception 'The sovereign cannot be demoted or retitled as Empress';
   end if;
-  if p_rank = 'Emperor'
-     and (not public.castle_is_sovereign(p_target_id) or p_title_code <> 'emperor') then
-    raise exception 'Only the configured sovereign may hold the Emperor rank';
+  if p_rank = 'Emperor' and p_title_code = 'emperor'
+     and not public.castle_is_sovereign(p_target_id) then
+    raise exception 'Only the configured sovereign may hold the Emperor title';
+  end if;
+  if p_rank = 'Emperor' and p_title_code not in ('emperor','empress') then
+    raise exception 'The Emperor tier requires the Emperor or Empress title';
   end if;
   if p_title_code = 'empress'
-     and (public.castle_is_sovereign(p_target_id) or p_rank <> 'King') then
-    raise exception 'The Empress title must be appointed on the King rank and cannot be assigned to the sovereign';
+     and (public.castle_is_sovereign(p_target_id) or p_rank <> 'Emperor') then
+    raise exception 'The Empress must be appointed on the Emperor tier and cannot be the sovereign';
+  end if;
+  if p_title_code = 'emperor' and p_rank <> 'Emperor' then
+    raise exception 'The Emperor title must remain on the Emperor tier';
   end if;
 
   select * into profile
@@ -401,7 +422,7 @@ begin
   from public.castle_titles
   where title_code = p_title_code
     and enabled = true
-    and (rank_code = p_rank or p_title_code = 'empress');
+    and rank_code = p_rank;
   if not found then raise exception 'Title does not match the selected rank'; end if;
 
   select capacity into cap
