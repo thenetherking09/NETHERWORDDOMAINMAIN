@@ -1,7 +1,7 @@
-import { requireAdmin } from "../../_lib/admin-auth.js";
+import { requireCastlePermission } from "../../_lib/castle-auth.js";
 import { supabaseRequest, json, methodNotAllowed, cleanString } from "../../_lib/supabase.js";
 export default async function handler(req,res){
- const admin=await requireAdmin(req,res);if(!admin)return;
+ const admin=await requireCastlePermission(req,res,"ADMIN_COMMUNITY");if(!admin)return;
  try{
   if(req.method==="GET"){
    const [c,w]=await Promise.all([
