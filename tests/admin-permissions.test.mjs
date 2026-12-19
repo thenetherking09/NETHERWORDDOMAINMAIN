@@ -50,6 +50,20 @@ test("legacy shared-secret admin login is not routed or used by Realm Control", 
   assert.doesNotMatch(html, /admin-auth-form|admin-preview-enter-btn|Secret Incantation/);
 });
 
+test("Oracle requires a member Signet and enforces Imperial settings", async () => {
+  const [server, client] = await Promise.all([
+    read("../api/_handlers/oracle.js"),
+    read("../JS/oracle.js")
+  ]);
+  assert.ok(server.includes("loadWorldIdentity(req)"));
+  assert.ok(server.includes("Bind your Signet before entering the Oracle Walkway."));
+  assert.ok(server.includes("castle_oracle_settings?select=enabled,voice_enabled,max_history,memory_limit,maintenance_message"));
+  assert.ok(server.includes('const memoryKey = "member-" + identity.id'));
+  assert.ok(server.includes("voiceEnabled"));
+  assert.ok(!server.includes("body.signet"));
+  assert.ok(!client.includes("signet: userSignet"));
+});
+
 test("imperial broadcasts publish to the in-castle decree archive", async () => {
   const [broadcast, leaderboard] = await Promise.all([
     read("../api/_handlers/admin/broadcast.js"),
