@@ -729,3 +729,5 @@
 #emperor-bootstrap-key-input[hidden] {
   display: none !important;
 }
+
+.castle-upper-floors-link{position:fixed;top:18px;right:18px;z-index:30;padding:10px 13px;border:1px solid rgba(212,175,55,.55);background:rgba(9,11,15,.9);color:#f5e6b3;text-decoration:none;font:600 .7rem Georgia,serif;letter-spacing:.12em}.castle-upper-floors-link:hover,.castle-upper-floors-link:focus-visible{border-color:#d4af37;color:#fff;outline:none}
