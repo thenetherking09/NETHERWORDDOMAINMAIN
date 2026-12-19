@@ -16,7 +16,6 @@ import memberLibrary from "./_handlers/member-library.js";
 import members from "./_handlers/members.js";
 import identity from "./_handlers/identity.js";
 import world from "./_handlers/world.js";
-import worldQuests from "./_handlers/world-quests.js";
 import worldBroadcasts from "./_handlers/world-broadcasts.js";
 import galleryCardDownload from "./_handlers/gallery-card-download.js";
 import galleryCards from "./_handlers/gallery-cards.js";
@@ -59,7 +58,6 @@ const routes = new Map([
     ["/api/members", members],
     ["/api/identity", identity],
     ["/api/world", world],
-    ["/api/world/quests", worldQuests],
     ["/api/world/broadcasts", worldBroadcasts],
     ["/api/gallery-card/download", galleryCardDownload],
     ["/api/gallery-cards", galleryCards],
