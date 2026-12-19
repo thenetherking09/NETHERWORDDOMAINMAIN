@@ -738,4 +738,73 @@ $$;
 -- intentionally retained as historical data. The retired /api/world handler
 -- rejects new gameplay actions, and no data is deleted by this migration.
 
+
+-- ---------------------------------------------------------------------------
+-- 6. End-to-end encrypted private correspondence
+-- ---------------------------------------------------------------------------
+-- Only public ECDH keys and AES-GCM ciphertext are stored server-side.
+-- Private keys are generated and encrypted in the browser, protected by a
+-- user passphrase, and backed up by the member. There is no server-side
+-- plaintext message field and no administrator decryption path.
+
+create table if not exists public.castle_member_encryption_keys (
+  member_id uuid primary key references public.members(id) on delete cascade,
+  public_key text not null,
+  key_version integer not null default 1 check (key_version = 1),
+  algorithm text not null default 'ECDH-P256' check (algorithm = 'ECDH-P256'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint castle_member_encryption_keys_public_key_length
+    check (length(public_key) between 80 and 1024)
+);
+
+create table if not exists public.castle_private_messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_key text not null,
+  participant_low uuid not null references public.members(id) on delete cascade,
+  participant_high uuid not null references public.members(id) on delete cascade,
+  sender_id uuid not null references public.members(id) on delete cascade,
+  recipient_id uuid not null references public.members(id) on delete cascade,
+  sender_key_version integer not null default 1 check (sender_key_version = 1),
+  recipient_key_version integer not null default 1 check (recipient_key_version = 1),
+  sender_public_key text not null,
+  recipient_public_key text not null,
+  iv text not null,
+  ciphertext text not null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz,
+  constraint castle_private_messages_participants_ordered
+    check (participant_low < participant_high),
+  constraint castle_private_messages_sender_recipient_distinct
+    check (sender_id <> recipient_id),
+  constraint castle_private_messages_pair_matches
+    check (
+      (sender_id = participant_low and recipient_id = participant_high)
+      or
+      (sender_id = participant_high and recipient_id = participant_low)
+    ),
+  constraint castle_private_messages_conversation_key_matches
+    check (conversation_key = participant_low::text || ':' || participant_high::text),
+  constraint castle_private_messages_iv_format
+    check (iv ~ '^[A-Za-z0-9+/]{16}),
+  constraint castle_private_messages_ciphertext_format
+    check (
+      length(ciphertext) between 24 and 90000
+      and ciphertext ~ '^[A-Za-z0-9+/]+={0,2}
+    )
+);
+
+create index if not exists castle_private_messages_conversation_idx
+  on public.castle_private_messages (conversation_key, created_at asc);
+create index if not exists castle_private_messages_inbox_idx
+  on public.castle_private_messages (recipient_id, read_at, created_at desc);
+
+alter table public.castle_member_encryption_keys enable row level security;
+alter table public.castle_private_messages enable row level security;
+
+revoke all on public.castle_member_encryption_keys from public, anon, authenticated;
+revoke all on public.castle_private_messages from public, anon, authenticated;
+grant select, insert, update on public.castle_member_encryption_keys to service_role;
+grant select, insert, update on public.castle_private_messages to service_role;
+
 commit;
