@@ -263,9 +263,9 @@ class InteractiveCastleWorld {
       body.position.y = 0.92;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), faceMat);
       head.position.y = 1.78;
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), darkWood);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hoodMat);
       hood.position.y = 1.84;
-      const insignia = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), gold);
+      const insignia = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), insigniaMat);
       insignia.position.set(0, 1.05, 0.39);
       resident.add(body, head, hood, insignia);
       const meta = {
