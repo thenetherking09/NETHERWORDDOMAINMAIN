@@ -5,8 +5,6 @@ import adminCommunity from "./_handlers/admin/community.js";
 import adminConfig from "./_handlers/admin/config.js";
 import adminMetrics from "./_handlers/admin/metrics.js";
 import adminModeration from "./_handlers/admin/moderation.js";
-import adminRegistry from "./_handlers/admin/registry.js";
-import adminRewards from "./_handlers/admin/rewards.js";
 import publicConfig from "./_handlers/config.js";
 import events from "./_handlers/events.js";
 import contact from "./_handlers/contact.js";
@@ -47,8 +45,6 @@ const routes = new Map([
     ["/api/admin/community", adminCommunity],
     ["/api/admin/metrics", adminMetrics],
     ["/api/admin/moderation", adminModeration],
-    ["/api/admin/registry", adminRegistry],
-    ["/api/admin/rewards", adminRewards],
     ["/api/config", publicConfig],
     ["/api/events", events],
     ["/api/contact", contact],
