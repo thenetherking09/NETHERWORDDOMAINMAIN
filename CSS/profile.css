@@ -105,3 +105,41 @@
 .castle-notification-item p { margin: 6px 0; color: #c2b9a9; font-size: .82rem; }
 .castle-notification-item small { color: #8f887c; font-size: .66rem; }
 .castle-notification-empty, .castle-notification-error { color: #aaa092; font-size: .8rem; }
+
+
+.castle-family-request-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 22px;
+  color: #c9b99a;
+  font-size: .78rem;
+}
+.castle-family-request-controls select {
+  min-width: 160px;
+  padding: 9px;
+  color: #e0d2b3;
+  background: #17131b;
+  border: 1px solid rgba(191, 158, 105, .35);
+}
+.castle-family-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  border: 1px solid rgba(191, 158, 105, .2);
+  background: rgba(255, 255, 255, .025);
+}
+.castle-family-link strong { color: #e3d2aa; }
+.castle-family-link span, .castle-family-link small { color: #a99d89; font-size: .7rem; }
+.castle-family-link button {
+  margin-left: auto;
+  border: 1px solid rgba(191, 158, 105, .35);
+  padding: 7px 9px;
+  color: #e0cca2;
+  background: rgba(54, 40, 30, .55);
+  cursor: pointer;
+  font: .65rem Georgia, serif;
+}
