@@ -109,6 +109,23 @@ export default async function handler(req, res) {
 
         let member;
         let recoveryKey = null;
+        let sovereignBound = false;
+        let bootstrapWarning = null;
+        const canonicalEmperorSignet = "NETHERWORLD DOMAIN EMPEROR";
+        const isEmperorSignet = signet === canonicalEmperorSignet;
+
+        if (mode === "register" && isEmperorSignet) {
+            const expectedSecret = String(process.env.NETHER_EMPEROR_BOOTSTRAP_KEY || "");
+            const suppliedSecret = String(req.body?.bootstrapKey || "");
+            if (!expectedSecret) {
+                return json(res, 503, { success:false, error:"The one-time Founder Signet key is not configured." });
+            }
+            const expected = Buffer.from(expectedSecret, "utf8");
+            const supplied = Buffer.from(suppliedSecret, "utf8");
+            if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+                return json(res, 403, { success:false, error:"Founder Signet verification failed." });
+            }
+        }
 
         if (mode === "register") {
             await supabaseRequest("rpc/register_member", {
@@ -143,6 +160,19 @@ export default async function handler(req, res) {
             );
             member = Array.isArray(claimed) ? claimed[0] : null;
             if (!member) return json(res, 409, { success: false, error: "This signet has just been claimed. Restore it with its recovery key." });
+
+            if (isEmperorSignet) {
+                try {
+                    await supabaseRequest("rpc/castle_bootstrap_sovereign", {
+                        method:"POST",
+                        body:JSON.stringify({ p_member_id:member.id, p_signet:canonicalEmperorSignet })
+                    });
+                    sovereignBound = true;
+                } catch (error) {
+                    console.error("Founder Signet binding failed after registration:", error);
+                    bootstrapWarning = "Your Signet is registered, but sovereign binding did not finish. Save your recovery key and use Imperial Signet Binding in the Chamber of Souls.";
+                }
+            }
         } else if (mode === "recover") {
             const recoveryInput = cleanString(req.body?.recoveryKey, 120);
             if (!recoveryInput) return json(res, 400, { success: false, error: "Enter your recovery key." });
@@ -178,7 +208,8 @@ export default async function handler(req, res) {
             success: true,
             authenticated: true,
             member: safeMember(member),
-            ...(recoveryKey ? { recoveryKey, recoveryKeyNotice: "Save this key somewhere private. It will not be shown again." } : {})
+            ...(recoveryKey ? { recoveryKey, recoveryKeyNotice: "Save this key somewhere private. It will not be shown again." } : {}),
+            ...(isEmperorSignet ? { sovereignBound, ...(bootstrapWarning ? { bootstrapWarning } : {}) } : {})
         });
     } catch (error) {
         console.error("Member account error:", error);
