@@ -31,7 +31,8 @@ function readAudioSettings() {
     const saved = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) || "null");
     if (saved && typeof saved === "object") audioSettings = { ...audioSettings, ...saved };
   } catch {}
-  audioSettings.volume = Math.min(1, Math.max(0, Number(audioSettings.volume) || 0.32));
+  const parsedVolume = Number(audioSettings.volume);
+  audioSettings.volume = Number.isFinite(parsedVolume) ? Math.min(1, Math.max(0, parsedVolume)) : 0.32;
   // Ambient sound never resumes automatically after a page reload.
   audioSettings.playing = false;
   audioSettings.source = audioSettings.source === "user" ? "user" : "default";
@@ -450,7 +451,8 @@ function buildHud() {
   });
 
   document.getElementById("nether-audio-volume")?.addEventListener("input", (event) => {
-    audioSettings.volume = Math.min(1, Math.max(0, Number(event.target.value) || 0.32));
+    const nextVolume = Number(event.target.value);
+    audioSettings.volume = Number.isFinite(nextVolume) ? Math.min(1, Math.max(0, nextVolume)) : 0.32;
     if (userAudioEl) userAudioEl.volume = audioSettings.volume;
     if (droneGain) droneGain.gain.value = Math.max(0.01, audioSettings.volume * 0.24);
     persistAudioSettings();
