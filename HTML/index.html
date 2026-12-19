@@ -95,6 +95,15 @@
       </div>
     </aside>
 
+    <aside id="emperor-decree-drawer" hidden aria-label="Emperor's official decrees">
+      <div class="scroll-drawer-header">
+        <h2>EMPEROR’S DECREE</h2>
+        <button type="button" id="close-emperor-decree-btn" class="chamber-card-close" aria-label="Close Emperor's Decree">×</button>
+      </div>
+      <p class="imperial-decree-intro">Official proclamations, rules and declarations of the Netherworld Castle.</p>
+      <div id="emperor-decree-list" class="imperial-decree-list" aria-live="polite">The imperial record is waiting.</div>
+    </aside>
+
     <section id="castle-entrance-gate" hidden aria-modal="true" role="dialog" aria-labelledby="account-modal-title">
       <div class="entrance-card">
         <div class="entrance-kicker">DARK CASTLE ENTRANCE · NETHERWORLD DOMAIN</div>
@@ -111,7 +120,6 @@
           <button id="finish-account-setup" class="entrance-primary-btn" type="button" style="margin-top:8px;">ENTER GRAND GUEST HALL</button>
         </div>
         <p id="account-status" role="status" aria-live="polite"></p>
-        <button id="enter-as-guest-btn" class="entrance-guest-btn" type="button">Observe the Castle as a Passing Traveler</button>
       </div>
     </section>
   </main>
