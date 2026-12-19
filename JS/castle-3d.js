@@ -1010,7 +1010,7 @@ class InteractiveCastleWorld {
           const empty = document.createElement("p");
           empty.style.fontSize = "0.72rem";
           empty.style.color = "#988fa3";
-          empty.textContent = "No bound souls recorded on the Royal Scroll yet.";
+          empty.textContent = "No members are listed in the public registry yet.";
           listEl.appendChild(empty);
         } else {
           rows.forEach((entry, idx) => {
@@ -1024,10 +1024,7 @@ class InteractiveCastleWorld {
             sub.className = "scroll-leader-sub";
             sub.textContent = `${entry.rank}${entry.title ? " · " + entry.title : ""} · ${entry.chamber}`;
             left.append(name, sub);
-            const score = document.createElement("span");
-            score.className = "scroll-leader-score";
-            score.textContent = `⚡ ${entry.soulTribute}`;
-            row.append(left, score);
+            row.append(left);
             listEl.appendChild(row);
           });
         }
