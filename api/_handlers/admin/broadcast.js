@@ -91,7 +91,7 @@ export default async function handler(req, res) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: chatId,
-          text: `📡 <b>[REALM-WIDE IMPERIAL DECREE]</b>\\n\\n${escapeHtml(message)}`,
+          text: `📡 <b>[REALM-WIDE IMPERIAL DECREE]</b>\n\n${escapeHtml(message)}`,
           parse_mode: "HTML"
         })
       });
@@ -120,7 +120,7 @@ export default async function handler(req, res) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: relayDestination,
-            text: `📡 <b>[REALM-WIDE IMPERIAL DECREE]</b>\\n\\n${escapeHtml(message)}`,
+            text: `📡 <b>[REALM-WIDE IMPERIAL DECREE]</b>\n\n${escapeHtml(message)}`,
             parse_mode: "HTML"
           })
         });
