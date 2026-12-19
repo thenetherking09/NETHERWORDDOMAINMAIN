@@ -94,7 +94,21 @@ async function load() {
       registryRoot.append(accessHeading);
       if (!data.ownAccessList?.length) registryRoot.append(el("p", "No members currently have explicit chamber access."));
       data.ownAccessList?.forEach(access => {
-        const row = el("p", (access.member?.displayName || access.member?.signet || "Member") + " · " + access.access_level);
+        const row = el("article", undefined, "castle-family-link");
+        row.append(el("strong", (access.member?.displayName || access.member?.signet || "Member") + " · " + access.access_level));
+        const revoke = el("button", "REVOKE ACCESS");
+        revoke.type = "button";
+        revoke.addEventListener("click", async () => {
+          revoke.disabled = true;
+          try {
+            await request("POST", {action:"revoke_access",chamberId:own.id,memberId:access.member_id});
+            await load();
+          } catch (error) {
+            revoke.textContent = error.message;
+            revoke.disabled = false;
+          }
+        });
+        row.append(revoke);
         registryRoot.append(row);
       });
 
