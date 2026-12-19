@@ -16,9 +16,9 @@
 <main class="profile-shell">
   <header class="profile-top">
     <a class="interactive" href="/HTML/index.html">← RETURN TO 3D CASTLE</a>
-    <p>BASEMENT · B1 · PERSONAL GRIMOIRE &amp; QUARTERS</p>
+    <p>BASEMENT · B1 · PERSONAL CHAMBER &amp; ARCHIVE</p>
     <h1>CHAMBER OF SOULS</h1>
-    <span class="profile-subtitle">Claim your private chamber, inspect your standing, and open sealed Shrine relics</span>
+    <span class="profile-subtitle">Manage your private chamber, Signet identity, personal archive and castle preferences</span>
     <div id="session-controls" style="margin-top:14px;">
       <button id="end-member-session" class="profile-session-button" type="button">END SIGNET SESSION</button>
       <div id="end-session-confirm" class="inline-confirm-row" hidden style="justify-content:center;margin-top:10px;">
@@ -46,7 +46,7 @@
   <section class="profile-privileges" id="profile-privileges" aria-label="Granted Privileges"></section>
 
   <section class="profile-stats">
-    <article><span>SOUL TRIBUTE</span><strong id="profile-tribute">0</strong></article>
+    
     <article><span>RELICS BOUND</span><strong id="profile-relic-count">0</strong></article>
     <article><span>COLLECTIONS</span><strong id="profile-collection-count">0</strong></article>
     <article><span>MEMBER SINCE</span><strong id="profile-joined">—</strong></article>
@@ -55,7 +55,7 @@
   <nav class="profile-tabs" aria-label="Profile sections" role="tablist">
     <button class="active" data-panel="overview" type="button" role="tab">OVERVIEW</button>
     <button data-panel="chamber" type="button" role="tab">MY CHAMBER</button>
-    <button data-panel="shrine-cards" type="button" role="tab">SHRINE CARDS</button>
+    
     <button data-panel="relics" type="button" role="tab">SAVED RELICS</button>
     <button data-panel="collections" type="button" role="tab">COLLECTIONS</button>
     <button data-panel="history" type="button" role="tab">MEMBERSHIP</button>
@@ -63,7 +63,7 @@
 
   <section class="profile-panel active" id="panel-overview">
     <div class="panel-heading"><span class="eyebrow">YOUR PRIVATE ARCHIVE</span><h2>THE GRIMOIRE</h2></div>
-    <p class="profile-intro">Images, clips, Oracle responses and story fragments bound to your signet. Your Grimoire follows your signet between devices.</p>
+    <p class="profile-intro">Images, clips, Oracle records and saved content bound to your Signet. Your personal archive follows your Signet between devices.</p>
     <div id="overview-relics" class="relic-grid"></div>
   </section>
 
@@ -82,12 +82,6 @@
     <h3 class="chamber-section-title">NOBLE &amp; SOVEREIGN CHAMBERS (BARON+ STATUS)</h3>
     <div id="noble-chambers-grid" class="chamber-grid"></div>
     <p id="chamber-status-msg" class="profile-note" aria-live="polite"></p>
-  </section>
-
-  <section class="profile-panel" id="panel-shrine-cards" hidden>
-    <div class="panel-heading"><span class="eyebrow">SEALED VIDEO REWARDS (&lt;30s)</span><h2>SHRINE GALLERY CARDS</h2></div>
-    <p class="profile-intro">Earn Soul Tribute by trading, questing, or looting in the Village &amp; Forest, then sacrifice Tribute at the <a href="/HTML/sealed-shrine.html" style="color:var(--accent-gold);">Shrine of the Nether Emperor</a> to claim downloadable Shrine Cards.</p>
-    <div id="shrine-gallery-cards-grid" class="shrine-gallery-cards-grid"></div>
   </section>
 
   <section class="profile-panel" id="panel-relics" hidden>
@@ -127,7 +121,7 @@
       <div><dt>Rank</dt><dd id="history-rank">Commoner</dd></div>
       <div><dt>Chamber</dt><dd id="history-chamber">Unchosen Chamber</dd></div>
       <div><dt>Title</dt><dd id="history-title">—</dd></div>
-      <div><dt>Soul Tribute</dt><dd id="history-tribute">0</dd></div>
+      <div></div>
       <div><dt>Joined</dt><dd id="history-joined">—</dd></div>
       <div><dt>Last seen</dt><dd id="history-seen">—</dd></div>
       <div><dt>Account status</dt><dd id="history-status">—</dd></div>
@@ -141,7 +135,7 @@
 <script src="/JS/netherworld-state.js"></script>
 <script type="module" src="/JS/castle-hud.js"></script>
 <script type="module" src="/JS/profile.js"></script>
-<script src="/JS/shrine-gallery-cards.js"></script>
+
 <script src="/JS/pwa.js"></script>
 <script src="/JS/castle-announcements.js"></script>
 </body>
