@@ -639,6 +639,94 @@ begin
 end
 $$;
 
+-- Check whether a member may be directed to a destination. Unlike passage
+-- validation, this deliberately does not require physical threshold presence.
+create or replace function public.castle_can_route_to_access_point(
+  p_member_id uuid,
+  p_access_key text
+)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  point public.castle_access_points;
+  profile public.member_world_profiles;
+  chamber public.castle_chambers;
+  allowed boolean := false;
+begin
+  if p_member_id is null or nullif(trim(p_access_key), '') is null then
+    return false;
+  end if;
+  if not exists (
+    select 1 from public.members
+    where id = p_member_id and status = 'active' and is_banned = false
+  ) then
+    return false;
+  end if;
+
+  select * into point
+  from public.castle_access_points
+  where access_key = trim(p_access_key) and active = true;
+  if not found then return false; end if;
+
+  select * into profile
+  from public.member_world_profiles
+  where member_id = p_member_id;
+  if not found then return false; end if;
+
+  if public.castle_is_sovereign(p_member_id) then
+    return true;
+  end if;
+
+  case point.access_policy
+    when 'OPEN' then allowed := true;
+    when 'SIGNET' then allowed := not point.signet_required or p_member_id is not null;
+    when 'RANK' then
+      allowed := point.required_rank is not null
+        and public.castle_rank_level(profile.rank) >= public.castle_rank_level(point.required_rank);
+    when 'PERMISSION' then
+      allowed := point.required_permission is not null
+        and public.castle_has_permission(p_member_id, point.required_permission);
+    when 'OWNER' then
+      if point.chamber_key like 'member:%' then
+        allowed := point.chamber_key = 'member:' || p_member_id::text;
+      else
+        select * into chamber from public.castle_chambers
+        where chamber_key = point.chamber_key and status = 'active';
+        allowed := found and chamber.owner_id = p_member_id;
+      end if;
+    when 'OWNER_OR_INVITED' then
+      select * into chamber from public.castle_chambers
+      where chamber_key = point.chamber_key and status = 'active';
+      if found then
+        allowed := public.castle_can_access_chamber(p_member_id, chamber.id);
+      end if;
+    when 'SOVEREIGN' then
+      allowed := public.castle_is_sovereign(p_member_id);
+    when 'STAFF' then
+      allowed := public.castle_has_permission(p_member_id, 'ADMIN_CHAMBERS');
+    else
+      allowed := false;
+  end case;
+
+  if allowed and point.required_rank is not null
+     and public.castle_rank_level(profile.rank) < public.castle_rank_level(point.required_rank) then
+    allowed := false;
+  end if;
+  if allowed and point.required_permission is not null
+     and not public.castle_has_permission(p_member_id, point.required_permission) then
+    allowed := false;
+  end if;
+  return allowed;
+end
+$function$;
+
+revoke all on function public.castle_can_route_to_access_point(uuid, text) from public, anon, authenticated;
+grant execute on function public.castle_can_route_to_access_point(uuid, text) to service_role;
+
 create or replace function public.resolve_castle_staff_interaction(
   p_member_id uuid,
   p_location text,
@@ -801,6 +889,62 @@ from ranked_staff r
 where r.id = n.id and r.duplicate_number > 1;
 
 -- ---------------------------------------------------------------------------
+-- Normalize household placement and deactivate duplicate active seed rows.
+-- Old records remain in place for audit/history; only duplicate rows are made inactive.
+update public.world_npcs
+set location = 'castle_gate',
+    assigned_floor = 0,
+    home_location = 'castle_gate',
+    updated_at = now()
+where active = true and staff_role = 'gate_guard'
+  and name = 'Captain Rowan, Gate Guard';
+
+update public.world_npcs
+set location = 'gallery_wing',
+    assigned_floor = 2,
+    home_location = 'gallery_wing',
+    updated_at = now(),
+    metadata = jsonb_set(
+      jsonb_set(metadata, '{destination}', to_jsonb('Gallery Wing Corridors'::text), true),
+      '{directions}', to_jsonb('The ten Gallery Wing corridors branch from this hall.'::text), true
+    )
+where active = true and staff_role = 'gallery_attendant'
+  and name = 'The Stag-Keeper, Gallery Attendant';
+
+update public.world_npcs
+set location = 'imperial_sanctum',
+    assigned_floor = 3,
+    home_location = 'imperial_sanctum',
+    route_profile = 'imperial_staff',
+    required_permission = 'chamber.imperial',
+    rank_requirement = null,
+    updated_at = now()
+where active = true and staff_role = 'imperial_attendant'
+  and name = 'The Veiled Imperial Attendant';
+
+with ranked_staff as (
+  select id,
+         row_number() over (
+           partition by lower(btrim(name)), location,
+             coalesce(metadata->>'role', staff_role, 'castle_staff')
+           order by created_at asc, id asc
+         ) as row_number
+  from public.world_npcs
+  where active = true
+)
+update public.world_npcs npc
+set active = false, updated_at = now()
+from ranked_staff ranked
+where npc.id = ranked.id and ranked.row_number > 1;
+
+create unique index if not exists world_npcs_active_identity_uidx
+  on public.world_npcs (
+    lower(btrim(name)),
+    location,
+    coalesce(metadata->>'role', staff_role, 'castle_staff')
+  )
+  where active = true;
+
 -- 5. Retire RPG economies and reward pools without deleting history
 -- ---------------------------------------------------------------------------
 
