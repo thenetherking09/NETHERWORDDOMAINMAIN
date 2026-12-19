@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   RANK_ORDER,
   RANKS,
+  getAssignableTitles,
   GALLERY_VAULTS,
   VAULT_KEYS,
   normalizeVaultKey,
@@ -22,6 +23,18 @@ test("rank order is canonical and backward compatible", () => {
   assert.equal(getRankIndex("Emperor"), 7);
   assert.equal(hasMinimumRank("Duke", "Baron"), true);
   assert.equal(hasMinimumRank("Commoner", "Baron"), false);
+});
+
+test("Empress is offered as a distinct King-rank appointment", () => {
+  const titles = [
+    { title_code:"king", rank_code:"King", display_title:"King" },
+    { title_code:"queen", rank_code:"King", display_title:"Queen" },
+    { title_code:"empress", rank_code:"Emperor", display_title:"Empress" },
+    { title_code:"duke", rank_code:"Duke", display_title:"Duke" }
+  ];
+  assert.deepEqual(getAssignableTitles(titles, "King").map(item => item.title_code), ["king", "queen", "empress"]);
+  assert.deepEqual(getAssignableTitles(titles, "Commoner"), []);
+  assert.deepEqual(getAssignableTitles(titles, "Duke").map(item => item.title_code), ["duke"]);
 });
 
 test("Gallery Wing contains exactly the ten approved corridors", () => {
