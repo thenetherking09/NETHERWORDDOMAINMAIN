@@ -346,7 +346,10 @@ class InteractiveCastleWorld {
     doorPivot.add(doorLeft, doorRight, doorBandA, doorBandB, doorSeal);
     hall.add(doorPivot);
     this.greatHallDoor = doorPivot;
-    this.greatHallDoorOpen = false;
+    // The authenticated arrival doors stand open so the Grand Hall is the
+    // natural first space beyond the Signet threshold.
+    this.greatHallDoorOpen = true;
+    doorPivot.rotation.y = -Math.PI * 0.48;
 
     const doorMeta = {
       id: "grand-hall-great-doors",
