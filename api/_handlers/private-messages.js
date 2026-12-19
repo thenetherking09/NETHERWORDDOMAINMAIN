@@ -47,6 +47,17 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const url = new URL(req.url || "/", "https://" + (req.headers.host || "localhost"));
       const mode = cleanString(url.searchParams.get("mode"), 20);
+      if (mode === "key_status") {
+        const ownKey = await loadMemberKey(identity.id);
+        return json(res, 200, {
+          success:true,
+          keyReady:Boolean(ownKey),
+          publicKey:ownKey?.public_key || null,
+          keyVersion:ownKey?.key_version || null,
+          algorithm:ownKey?.algorithm || null
+        });
+      }
+
       if (mode === "directory") {
         const result = await supabaseRequest(
           "members?select=id,display_name,signet&status=eq.active&is_banned=eq.false&order=display_name.asc&limit=1000"
@@ -131,22 +142,28 @@ export default async function handler(req, res) {
       if (existing?.public_key === publicKey) {
         return json(res, 200, { success:true, keyVersion:existing.key_version, unchanged:true });
       }
-      const keyVersion = Number(existing?.key_version || 0) + 1;
+      if (existing) {
+        return json(res, 409, {
+          success:false,
+          error:"An encryption key is already registered for this Signet. Import its encrypted key backup; key replacement is disabled to protect existing conversations."
+        });
+      }
       const saved = await supabaseRequest(
-        "castle_member_encryption_keys?on_conflict=member_id",
+        "castle_member_encryption_keys",
         {
           method:"POST",
-          headers:{ Prefer:"resolution=merge-duplicates,return=representation" },
+          headers:{ Prefer:"return=representation" },
           body:JSON.stringify({
             member_id:identity.id,
             public_key:publicKey,
-            key_version:keyVersion,
+            key_version:1,
             algorithm:"ECDH-P256",
+            created_at:new Date().toISOString(),
             updated_at:new Date().toISOString()
           })
         }
       );
-      return json(res, 200, { success:true, keyVersion:saved.data?.[0]?.key_version || keyVersion });
+      return json(res, 200, { success:true, keyVersion:saved.data?.[0]?.key_version || 1 });
     }
 
     if (action === "send") {
