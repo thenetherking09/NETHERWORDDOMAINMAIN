@@ -108,12 +108,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const memberSelect = select(memberOptions, "id", "label");
         const permissionChecks = el("div", undefined, "imperial-permission-grid");
         const selectedMember = () => memberOptions.find(member => member.id === memberSelect.value);
+        const syncMemberPermissions = () => {
+          const granted = new Set((data.memberPermissions || []).filter(row => row.member_id === memberSelect.value).map(row => row.permission));
+          permissionChecks.querySelectorAll("input[type=checkbox]").forEach(input => { input.checked = granted.has(input.value); });
+        };
         (data.permissionCatalog || []).forEach(item => {
           const label = el("label", item.description || item.permission_code);
           const input = document.createElement("input");
           input.type = "checkbox"; input.value = item.permission_code;
           label.prepend(input); permissionChecks.append(label);
         });
+        memberSelect.addEventListener("change", syncMemberPermissions);
+        syncMemberPermissions();
         const reason = document.createElement("textarea"); reason.placeholder = "Reason for permission change"; reason.maxLength = 1000;
         const card = el("section", undefined, "imperial-authority-card");
         card.append(el("h3", "Signet Privileges · Granular permissions"), field("Member", memberSelect), permissionChecks, field("Audit reason", reason));
