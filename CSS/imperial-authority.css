@@ -1,1 +1,21 @@
 #imperial-authority-panel{border:1px solid rgba(190,157,91,.38);background:rgba(12,11,12,.86);padding:clamp(18px,3vw,34px);margin:28px 0;color:#d9cfbb}#imperial-authority-panel h2,#imperial-authority-panel h3{font-family:Georgia,serif;letter-spacing:.08em;color:#d8bd82}#imperial-authority-panel [data-authority-status]{display:block;margin:12px 0;color:#a9b49b}#imperial-authority-panel [data-authority-status][data-state=error]{color:#e58b82}#imperial-authority-body{display:grid;gap:16px}.imperial-authority-card{padding:18px;border:1px solid rgba(190,157,91,.25);background:rgba(30,25,22,.65);display:grid;gap:12px}.imperial-field{display:grid;gap:6px;color:#c8bda9}.imperial-field input,.imperial-field select,.imperial-field textarea,#imperial-authority-panel input[type=number]{width:100%;box-sizing:border-box;padding:10px;background:#171515;color:#eee;border:1px solid #65563b}.imperial-authority-card button{padding:11px 16px;background:#382b1c;color:#f1d9a4;border:1px solid #967849;cursor:pointer}.imperial-permission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.imperial-permission-grid label{display:flex;gap:8px;align-items:flex-start}.imperial-capacity-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(90px,140px) 28px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(190,157,91,.15)}.imperial-authority-error{color:#e58b82}
+
+/* Retired outdoor/RPG administration remains in historical source only.
+   It is deliberately absent from the active Imperial Control Room. */
+#royal-registry,
+#gallery-reward-pool,
+#world-command,
+#soul-ledger {
+  display: none !important;
+}
+
+.imperial-signet-identity {
+  color: #d9bd7a;
+  letter-spacing: .12em;
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+}
+.imperial-current-member {
+  color: #c9b88f;
+  font-size: .8rem;
+}
