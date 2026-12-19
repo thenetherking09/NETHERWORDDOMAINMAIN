@@ -559,36 +559,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 120);
   });
 
-  const curseBar = null; // Curse-scan gameplay was retired; the gallery is a curated archive.
-  if (curseBar && !document.getElementById("curse-scan-btn")) {
-    const b = document.createElement("button");
-    b.id = "curse-scan-btn";
-    b.className = "interactive";
-    b.type = "button";
-    b.textContent = "CURSE SCAN";
-    const result = document.createElement("div");
-    result.id = "curse-scan-result";
-    result.style.cssText = "margin-top:8px;color:#bca7d8;font:.6rem/1.5 monospace;";
-    curseBar.append(b, result);
-    b.addEventListener("click", () => {
-      const img = document.getElementById("theater-image");
-      const video = document.getElementById("theater-video");
-      const name = document.getElementById("meta-name")?.textContent || "UNKNOWN ARCHIVE WORK";
-      const source = name + (img?.src || "") + (video?.src || "");
-      let hash = 0;
-      for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) >>> 0;
-      const omens = [
-        "NO ACTIVE CURSE DETECTED — residue only.",
-        "ARCHIVE ANOMALY DETECTED — visual residue remains on this work.",
-        "HIGH OMEN — archive signature is unstable. Handle with caution.",
-        "SEALED MEMORY — this work carries a dormant Netherworld echo."
-      ];
-      const omen = omens[hash % omens.length];
-      result.textContent = "☠ " + omen;
-      window.NetherWorldState?.event("curse_scan", { relic: name, omen });
-    });
-  }
-
   const theaterModal = document.getElementById("theater-modal");
   const theaterImg = document.getElementById("theater-image");
   const theaterVideo = document.getElementById("theater-video");
