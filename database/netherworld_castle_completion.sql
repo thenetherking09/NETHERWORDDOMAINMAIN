@@ -805,6 +805,11 @@ update public.world_trade_catalog
 set active = false, updated_at = now()
 where active = true;
 
+update public.world_npcs
+set metadata = metadata - 'legacy_name' - 'permission',
+    updated_at = now()
+where metadata ? 'legacy_name' or metadata ? 'permission';
+
 update public.gallery_reward_pool
 set active = false
 where active = true;
