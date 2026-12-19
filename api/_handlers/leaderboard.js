@@ -15,7 +15,7 @@ export default async function handler(req, res) {
       supabaseRequest("visitor_metrics?select=id&limit=1", { headers: { Prefer: "count=exact" } }),
       supabaseRequest(`visitor_metrics?select=id&last_seen=gte.${encodeURIComponent(dayIso)}&limit=1`, { headers: { Prefer: "count=exact" } }),
       supabaseRequest(`members?select=id&joined_at=gte.${encodeURIComponent(dayIso)}&limit=1`, { headers: { Prefer: "count=exact" } }),
-      supabaseRequest("world_broadcast_events?select=id,event_key,message,created_at&order=id.desc&limit=8")
+      supabaseRequest("world_broadcast_events?select=id,event_key,message,created_at&event_key=eq.imperial_decree&order=id.desc&limit=8")
     ]);
 
     const extractCount = result => {
