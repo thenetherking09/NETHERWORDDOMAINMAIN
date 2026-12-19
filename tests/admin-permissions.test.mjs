@@ -29,6 +29,14 @@ test("gallery and system configuration require separate permissions", async () =
   assert.match(source, /needsSystem[\s\S]*ADMIN_SYSTEM/);
 });
 
+test("local API fallback contains Castle staff only, not RPG loops", async () => {
+  const source = await read("../api/_lib/supabase.js");
+  assert.ok(source.includes("resolve_castle_staff_interaction"));
+  assert.ok(source.includes("castle_bootstrap_sovereign"));
+  assert.doesNotMatch(source, /\b(?:quest|trade|combat|attack|loot|tribute|shrine|village|forest)\b/i);
+  assert.doesNotMatch(source, /resolve_world_interaction|sacrifice_soul_tribute|resolve_world_quest|world_trade_catalog|gallery_reward_pool/);
+});
+
 test("retired RPG and legacy registry APIs are not mounted", async () => {
   const router = await read("../api/[...path].js");
   for (const route of ["/api/world/quests", "/api/admin/rewards", "/api/admin/registry", "/api/royal-registry", "/api/admin/auth"]) {
