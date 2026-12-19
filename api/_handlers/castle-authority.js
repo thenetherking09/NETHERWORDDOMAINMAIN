@@ -211,7 +211,7 @@ export default async function handler(req, res) {
       if (targetId!==identity.id && !sovereign) return json(res,403,{success:false,error:"Only the Emperor may submit a challenge for another member."});
       const rank=cleanString(body.targetRank,30);
       const reason=cleanString(body.reason,1000);
-      if (!RANKS.has(rank)) return json(res,400,{success:false,error:"Invalid challenge rank."});
+      if (!RANKS.has(rank) || rank==="Emperor") return json(res,400,{success:false,error:"The Emperor cannot be challenged or obtained through rank challenges."});
       const result=await rpc("castle_submit_rank_challenge",{
         p_actor_id:identity.id,p_target_member_id:targetId,p_target_rank:rank,p_reason:reason || null
       });
