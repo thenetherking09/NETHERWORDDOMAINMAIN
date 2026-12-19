@@ -30,16 +30,16 @@
         <header class="admin-header">
             <div class="admin-header-actions">
                 <a href="/HTML/index.html" id="back-to-nexus">← RETURN TO 3D CASTLE</a>
-                <a href="/HTML/contact.html" id="admin-community-link">✉ COMMUNITY HALL</a>
+                <a href="/HTML/contact.html" id="admin-community-link">✉ ENVOY WALKWAY</a>
                 <button id="admin-logout-btn" class="admin-logout-btn interactive" type="button">LOG OUT</button>
             </div>
             <h1>FLOOR 3 · EMPEROR'S CONTROL</h1>
-            <p>Govern the Royal Registry (Commoner → King), broadcast voice decrees, moderate souls, and curate all 10 Gallery vaults.</p>
+            <p>Govern the castle's member registry, imperial decrees, ten Gallery Wing corridors, chamber access, staff, community and realm systems.</p>
         </header>
 
         <section class="admin-section" id="imperial-authority-panel">\n            <h2>IMPERIAL SANCTUM · AUTHORITY REGISTRY</h2>\n            <p class="config-help">Rank, title, chamber access and administrative permissions remain separate. Every privileged operation is validated by the server against the current Signet.</p>\n            <span data-authority-status role="status" aria-live="polite">Awaiting authority registry…</span>\n            <div id="imperial-authority-body" data-authority-body></div>\n        </section>\n\n        <section class="admin-section" id="royal-registry">
             <h2>ROYAL REGISTRY — RANK, CHAMBER &amp; PRIVILEGES</h2>
-            <p class="config-help">All visitors begin as Commoner. Promotions via Control Room rise through Baron → Viscount → Count → Marquise → King. Every decree posts to the Community Room Decrees feed and triggers the castle-wide voice-over.</p>
+            <p class="config-help">Rank and title are assigned separately from chamber access and administrative permissions. The Imperial Authority Registry below is the canonical rank and title control.</p>
             <div class="registry-grid">
                 <label>SELECT SOUL
                     <select id="registry-member"><option value="">Loading souls...</option></select>
@@ -124,7 +124,7 @@
 
         <section class="admin-section" id="world-command">
             <h2>LIVING NETHERWORLD COMMAND</h2>
-            <p class="config-help">Monitor and steer world-state signals across the castle and outer grounds.</p>
+            <p class="config-help">Monitor castle-wide activity and presentation settings.</p>
             <div class="config-box realm-command-grid">
                 <div><strong id="admin-discovery-count">0</strong><span> DISCOVERIES</span></div>
                 <div><strong id="admin-sigil-count">0</strong><span> SIGILS</span></div>
@@ -151,12 +151,12 @@
         </section>
 
         <section class="admin-section">
-            <h2>ALL 10 GALLERY VAULTS · VISITOR ENGAGEMENT</h2>
+            <h2>ALL 10 GALLERY CORRIDORS · VISITOR ENGAGEMENT</h2>
             <div id="metrics-container" class="metrics-grid"></div>
         </section>
 
         <section class="admin-section" id="gallery-control">
-            <h2>HALL OF FAME &amp; GALLERY PORTAL (ALL 10 CORRIDORS)</h2>
+            <h2>GALLERY WING · HALL OF FAME &amp; TEN CORRIDORS</h2>
             <p class="config-help">Choose images across all 10 vaults that appear in Hall of Fame (X) and clips used by the Gallery portal.</p>
 
             <div class="selection-group">
@@ -188,7 +188,7 @@
         </section>
 
         <section class="admin-section" id="atmosphere">
-            <h2>SPECIAL EFFECTS &amp; REALM ATMOSPHERE</h2>
+            <h2>CASTLE ATMOSPHERE &amp; ACCESSIBILITY</h2>
             <div id="effects-panel" class="config-box">
                 <label for="special-effect-select">Active Special Effect:</label>
                 <select id="special-effect-select">
