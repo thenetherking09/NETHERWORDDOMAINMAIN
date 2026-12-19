@@ -158,6 +158,8 @@ revoke all on function public.castle_bind_sovereign(uuid, text) from public, ano
 revoke all on function public.castle_bootstrap_sovereign(uuid, text) from public, anon, authenticated;
 grant execute on function public.castle_bind_sovereign(uuid, text) to service_role;
 grant execute on function public.castle_bootstrap_sovereign(uuid, text) to service_role;
+alter function public.castle_bind_sovereign(uuid, text)
+  set search_path = pg_catalog, public;
 
 -- ---------------------------------------------------------------------------
 -- 2. Personal Chamber of Souls: one private basement chamber per member
@@ -501,7 +503,7 @@ begin
     'DISCOVERABLE_LOCKED',
     null,
     'OWNER_AND_INVITED',
-    'OWNER',
+    case when p_rank = 'Emperor' then 'SOVEREIGN' else 'OWNER' end,
     'active'
   )
   on conflict (chamber_key) do nothing;
@@ -510,6 +512,7 @@ begin
   set floor_number = 0,
       theme_tier = chamber_theme,
       rank_requirement = null,
+      invitation_policy = case when p_rank = 'Emperor' then 'SOVEREIGN' else 'OWNER' end,
       updated_at = now()
   where owner_id = p_target_id
     and chamber_key = 'member:' || p_target_id::text;
