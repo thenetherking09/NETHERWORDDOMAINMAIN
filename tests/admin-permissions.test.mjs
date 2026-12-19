@@ -60,6 +60,7 @@ test("Oracle requires a member Signet and enforces Imperial settings", async () 
   assert.ok(server.includes("castle_oracle_settings?select=enabled,voice_enabled,max_history,memory_limit,maintenance_message"));
   assert.ok(server.includes('const memoryKey = "member-" + identity.id'));
   assert.ok(server.includes("voiceEnabled"));
+  assert.ok(server.includes('const memoryKey = "member-" + identity.id'));
   assert.ok(!server.includes("body.signet"));
   assert.ok(!client.includes("signet: userSignet"));
 });
