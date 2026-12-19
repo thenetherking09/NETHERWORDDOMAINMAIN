@@ -39,6 +39,35 @@ function setStatus(message,isError=false){
   list.replaceChildren(element("p","castle-staff-intro",message));
   if(isError)list.firstChild?.setAttribute("role","alert");
 }
+function composeDialogue(npc,action,person,firstMeeting,result){
+  const address=addressFor(person,firstMeeting);
+  const role=String(npc.metadata?.role||npc.staff_role||"castle_staff");
+  const name=String(npc.name||"the attendant");
+  if(action==="talk"){
+    return firstMeeting
+      ? "Good day, "+address+". I am "+name+". The household is at your service; please ask if you need guidance."
+      : "Welcome back, "+address+". Is there anything I may arrange or explain?";
+  }
+  if(action==="help"){
+    const assistance={
+      senior_chambermaid:"I can assist with guest chambers, household arrangements and the proper channels for chamber service.",
+      castle_guide:"I can explain the castle floors, public halls and the corridors your Signet is permitted to enter.",
+      gate_guard:"I can help with the entrance, the Grand Hall threshold and safe passage through the public approaches.",
+      gallery_attendant:"I can help you find any of the ten Gallery Wing corridors, including the Hall of Fame.",
+      archive_attendant:"I can help locate an archive corridor, explain its collection or guide you through the Hall of Fame.",
+      imperial_attendant:"I can assist within the Imperial Sanctum. Entry remains governed by the sovereign seal.",
+      castle_staff:"I can explain the facilities and arrange assistance appropriate to my household duties."
+    };
+    return assistance[role]||assistance.castle_staff;
+  }
+  const destination=String(result?.destination||"").trim();
+  const directions=String(result?.directions||"").trim();
+  if(destination==="Imperial Chamber" && !((person?.permissions||[]).includes("chamber.imperial")||person?.rank==="Emperor")){
+    return "That passage is reserved for members bearing explicit Imperial Sanctum authorization. I can direct you to a public hall instead.";
+  }
+  if(destination && directions) return "Certainly, "+address+". "+directions;
+  return result?.message||"I can guide you through the castle's authorized public corridors.";
+}
 async function request(url,options={}){
   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options});
   const data=await response.json().catch(()=>({}));
@@ -68,9 +97,7 @@ function renderStaff(npc){
         });
         const result=data.result||{};
         const firstMeeting=!sessionStorage.getItem("castle.staff.met."+npc.id);
-        const address=addressFor(identity,firstMeeting);
-        const prefix=action==="talk"?"Good day, "+address+". ":action==="help"?"Certainly, "+address+". ":"Of course, "+address+". ";
-        dialogue.textContent=prefix+(result.message||"The attendant inclines their head.");
+        dialogue.textContent=composeDialogue(npc,action,identity,firstMeeting,result);
         sessionStorage.setItem("castle.staff.met."+npc.id,"1");
       }catch(error){dialogue.textContent=error.message;}
       finally{actions.querySelectorAll("button").forEach(b=>b.disabled=false);}
