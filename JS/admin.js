@@ -1,62 +1,6 @@
 import { VAULT_KEYS, GALLERY_VAULTS, ADMIN_ASSIGNABLE_RANKS } from "/lib/realm-rules.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
-  const worldState = window.NetherWorldState;
-  function renderWorldCommand() {
-    if (!worldState) return;
-    const s = worldState.summary();
-    document.getElementById("admin-discovery-count")?.replaceChildren(document.createTextNode(s.discoveries));
-    document.getElementById("admin-sigil-count")?.replaceChildren(document.createTextNode(s.sigils));
-    document.getElementById("admin-event-count")?.replaceChildren(document.createTextNode(s.events));
-    const mood = document.getElementById("admin-realm-mood");
-    if (mood) mood.value = s.mood;
-  }
-  renderWorldCommand();
-  window.addEventListener("netherworld:state", renderWorldCommand);
-
-  document.getElementById("admin-realm-mood")?.addEventListener("change", e => {
-    worldState?.setMood(e.target.value);
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "REALM MOOD UPDATED: " + e.target.value;
-  });
-
-  document.getElementById("admin-seal-shrine")?.addEventListener("click", () => {
-    if (worldState?.hasSigil("SHRINE_GATE")) {
-      const s = worldState.get();
-      s.sigils = s.sigils.filter(x => x !== "SHRINE_GATE");
-      try { localStorage.setItem("netherworld-state-v2", JSON.stringify(s)); } catch {}
-      worldState.event("shrine_sealed_by_emperor");
-    } else {
-      worldState?.addSigil("SHRINE_GATE");
-    }
-    renderWorldCommand();
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "SHRINE GATE STATE CHANGED.";
-  });
-
-  // Two-step inline reset confirm (no window.confirm)
-  const resetBtn = document.getElementById("admin-reset-realm");
-  let armedReset = false;
-  resetBtn?.addEventListener("click", () => {
-    if (!armedReset) {
-      armedReset = true;
-      resetBtn.textContent = "CONFIRM LOCAL RESET?";
-      setTimeout(() => {
-        if (armedReset) {
-          armedReset = false;
-          resetBtn.textContent = "RESET LOCAL WORLD STATE";
-        }
-      }, 3500);
-      return;
-    }
-    armedReset = false;
-    resetBtn.textContent = "RESET LOCAL WORLD STATE";
-    worldState?.reset();
-    renderWorldCommand();
-    const el = document.getElementById("admin-world-status");
-    if (el) el.textContent = "LOCAL WORLD STATE RESET.";
-  });
-
   document.getElementById("admin-logout-btn")?.addEventListener("click", async () => {
     try {
       await fetch("/api/admin/auth", { method: "DELETE", credentials: "same-origin" });
@@ -65,7 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  window.NetherWorldState?.discover("EMPEROR CONTROL ROOM");
 
   const metricsContainer = document.getElementById("metrics-container");
   const healthStatus = document.getElementById("bot-health-status");
@@ -563,203 +506,6 @@ document.addEventListener("DOMContentLoaded", () => {
     whispers.forEach(item => communityLedger.appendChild(renderItem(item, "whisper")));
   }
 
-  // Reward Pool
-  const rewardSaveButton = document.getElementById("reward-save");
-  const rewardStatus = document.getElementById("reward-status");
-  const rewardList = document.getElementById("reward-list");
-
-  document.getElementById("reward-fill-local")?.addEventListener("click", () => {
-    document.getElementById("reward-title").value = "Otm Vault Relic Clip";
-    document.getElementById("reward-rarity").value = "rare";
-    document.getElementById("reward-bucket").value = "local";
-    document.getElementById("reward-path").value = "Otm/Clips/349-352 Kkusum - Episode 776-777.mp4";
-    document.getElementById("reward-duration").value = "18";
-    document.getElementById("reward-cost").value = "15";
-    setStatus(rewardStatus, "PREFILLED VERIFIED LOCAL <30s VIDEO CLIP.");
-  });
-
-  async function loadRewards() {
-    if (!rewardList) return;
-    try {
-      const data = await api("/api/admin/rewards", { cache: "no-store" });
-      rewardList.replaceChildren();
-      (data.rewards || []).forEach(reward => {
-        const card = document.createElement("article");
-        card.className = "reward-admin-card";
-        const title = document.createElement("strong");
-        title.textContent = reward.title + " · " + String(reward.rarity).toUpperCase();
-        const meta = document.createElement("p");
-        meta.textContent = Number(reward.duration_seconds) + "s · " + reward.tribute_cost + " tribute · " + reward.media_bucket + "/" + reward.media_path;
-        const status = document.createElement("span");
-        status.textContent = reward.active ? "ACTIVE" : "INACTIVE";
-        const toggle = document.createElement("button");
-        toggle.type = "button";
-        toggle.className = "interactive";
-        toggle.textContent = reward.active ? "DEACTIVATE" : "ACTIVATE";
-        toggle.addEventListener("click", async () => {
-          toggle.disabled = true;
-          try {
-            await api("/api/admin/rewards", {
-              method: "POST",
-              body: JSON.stringify({
-                id: reward.id,
-                title: reward.title,
-                rarity: reward.rarity,
-                mediaBucket: reward.media_bucket,
-                mediaPath: reward.media_path,
-                durationSeconds: Number(reward.duration_seconds),
-                tributeCost: Number(reward.tribute_cost),
-                weight: Number(reward.weight || 1),
-                active: !reward.active
-              })
-            });
-            await loadRewards();
-          } catch (error) {
-            setStatus(rewardStatus, "REWARD UPDATE FAILED: " + error.message, false);
-          } finally {
-            toggle.disabled = false;
-          }
-        });
-        card.append(title, meta, status, toggle);
-        rewardList.append(card);
-      });
-      if (!(data.rewards || []).length) {
-        const empty = document.createElement("p");
-        empty.textContent = "No verified video rewards have been configured.";
-        rewardList.append(empty);
-      }
-    } catch {
-      setStatus(rewardStatus, "REWARD POOL UNAVAILABLE.", false);
-    }
-  }
-
-  rewardSaveButton?.addEventListener("click", async () => {
-    const payload = {
-      title: document.getElementById("reward-title").value.trim(),
-      rarity: document.getElementById("reward-rarity").value,
-      mediaBucket: document.getElementById("reward-bucket").value.trim(),
-      mediaPath: document.getElementById("reward-path").value.trim(),
-      durationSeconds: Number(document.getElementById("reward-duration").value),
-      tributeCost: Number(document.getElementById("reward-cost").value),
-      weight: Number(document.getElementById("reward-weight").value),
-      active: document.getElementById("reward-active").value === "true"
-    };
-    rewardSaveButton.disabled = true;
-    setStatus(rewardStatus, "VERIFYING THE GALLERY CARD...");
-    try {
-      await api("/api/admin/rewards", { method: "POST", body: JSON.stringify(payload) });
-      setStatus(rewardStatus, "REWARD SEALED INTO THE SHRINE POOL.");
-      document.getElementById("reward-title").value = "";
-      document.getElementById("reward-path").value = "";
-      document.getElementById("reward-duration").value = "";
-      await loadRewards();
-    } catch (error) {
-      setStatus(rewardStatus, "REWARD REJECTED: " + error.message, false);
-    } finally {
-      rewardSaveButton.disabled = false;
-    }
-  });
-
-  // Royal Registry (Commoner -> King cap)
-  const registryMemberSelect = document.getElementById("registry-member");
-  const registryRankSelect = document.getElementById("registry-rank");
-  const registryChamberInput = document.getElementById("registry-chamber");
-  const registryTitleInput = document.getElementById("registry-title");
-  const registryReasonInput = document.getElementById("registry-reason");
-  const registrySaveButton = document.getElementById("registry-save");
-  const registryStatus = document.getElementById("registry-status");
-  let registryMembers = [];
-
-  function fillRegistryForm() {
-    const member = registryMembers.find(x => x.id === registryMemberSelect?.value);
-    if (!member) return;
-    const isSovereign = member.rank === "Emperor";
-    if (registryRankSelect) {
-      registryRankSelect.value = ADMIN_ASSIGNABLE_RANKS.includes(member.rank) ? member.rank : "King";
-      registryRankSelect.disabled = isSovereign;
-    }
-    registryChamberInput.value = member.chamber || "";
-    registryTitleInput.value = member.title || "";
-    const granted = new Set(member.permissions || []);
-    document.querySelectorAll("#royal-registry .registry-permissions input[type=checkbox]").forEach(input => {
-      input.checked = granted.has(input.value);
-    });
-  }
-
-  async function loadRegistry() {
-    if (!registryMemberSelect) return;
-    let data;
-    try {
-      data = await api("/api/admin/registry", { cache: "no-store" });
-    } catch {
-      setStatus(registryStatus, "ROYAL REGISTRY AWAITS DATABASE TABLES.", false);
-      return;
-    }
-    registryMembers = Array.isArray(data.members) ? data.members : [];
-    const prevId = registryMemberSelect.value;
-    registryMemberSelect.replaceChildren();
-    if (!registryMembers.length) {
-      const option = document.createElement("option");
-      option.value = "";
-      option.textContent = "No souls registered";
-      registryMemberSelect.appendChild(option);
-      return;
-    }
-    registryMembers.forEach(member => {
-      const option = document.createElement("option");
-      option.value = member.id;
-      option.textContent = `${String(member.displayName || member.signet)} — ${String(member.rank || "Commoner")} (${member.chamber || "Unchosen"})`;
-      registryMemberSelect.appendChild(option);
-    });
-    if (prevId && registryMembers.some(m => m.id === prevId)) {
-      registryMemberSelect.value = prevId;
-    }
-    fillRegistryForm();
-  }
-
-  registryMemberSelect?.addEventListener("change", fillRegistryForm);
-  registrySaveButton?.addEventListener("click", async () => {
-    const memberId = registryMemberSelect?.value || "";
-    const chamber = registryChamberInput?.value.trim() || "";
-    const member = registryMembers.find(x => x.id === memberId);
-    if (!memberId || !chamber) {
-      setStatus(registryStatus, "SELECT A SOUL AND ASSIGN A CHAMBER.", false);
-      return;
-    }
-    const targetRank = member?.rank === "Emperor" ? "Emperor" : registryRankSelect.value;
-    const permissions = [...document.querySelectorAll("#royal-registry .registry-permissions input[type=checkbox]:checked")].map(input => input.value);
-    registrySaveButton.disabled = true;
-    setStatus(registryStatus, "SEALING THE ROYAL DECREE...");
-    try {
-      const result = await api("/api/admin/registry", {
-        method: "POST",
-        body: JSON.stringify({
-          memberId,
-          rank: targetRank,
-          chamber,
-          title: registryTitleInput.value.trim(),
-          permissions,
-          reason: registryReasonInput.value.trim(),
-          announce: true
-        })
-      });
-      setStatus(
-        registryStatus,
-        result.announced ? `DECREE SEALED & PROCLAIMED: ${result.decree || ""}` : "REGISTRY UPDATED."
-      );
-      if (result.decree) {
-        document.dispatchEvent(new CustomEvent("netherworld:announce-local", {
-          detail: { message: result.decree, voice_line: result.decree }
-        }));
-      }
-      await loadRegistry();
-    } catch (error) {
-      setStatus(registryStatus, "DECREE REJECTED: " + error.message, false);
-    } finally {
-      registrySaveButton.disabled = false;
-    }
-  });
-
   let dashboardStarted = false;
   async function startDashboard() {
     if (dashboardStarted) return;
@@ -771,9 +517,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadLedger(),
         loadEffectConfig(),
         checkBotHealth(),
-        loadCommunity(),
-        loadRegistry(),
-        loadRewards()
+        loadCommunity()
       ]);
       renderGallerySelections(config, latestMetrics);
     } catch (error) {

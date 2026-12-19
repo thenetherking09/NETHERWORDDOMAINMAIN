@@ -51,35 +51,13 @@ export default async function handler(req, res) {
         return json(res, validation.status, { success: false, error: validation.error });
       }
 
-      const existing = await supabaseRequest(
-        "member_world_profiles?select=member_id&member_id=eq." + encodeURIComponent(identity.id) + "&limit=1"
-      );
-      if (Array.isArray(existing.data) && existing.data.length) {
-        await supabaseRequest(
-          "member_world_profiles?member_id=eq." + encodeURIComponent(identity.id),
-          {
-            method: "PATCH",
-            headers: { Prefer: "return=minimal" },
-            body: JSON.stringify({
-              chamber: validation.chamber,
-              updated_at: new Date().toISOString()
-            })
-          }
-        );
-      } else {
-        await supabaseRequest("member_world_profiles", {
-          method: "POST",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({
-            member_id: identity.id,
-            rank: identity.rank || "Commoner",
-            chamber: validation.chamber,
-            title: identity.title || "",
-            soul_tribute: identity.soulTribute || 0,
-            oracle_trust: identity.oracleTrust || 0
-          })
-        });
-      }
+      await supabaseRequest("rpc/castle_update_own_chamber", {
+        method: "POST",
+        body: JSON.stringify({
+          p_member_id: identity.id,
+          p_chamber_name: validation.chamber
+        })
+      });
 
       const updated = await loadWorldIdentity(req);
       return json(res, 200, {

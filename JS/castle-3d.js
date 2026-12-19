@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { GALLERY_VAULTS } from "/lib/realm-rules.mjs";
+import { FirstPersonCastleController } from "/JS/first-person-controller.js";
+import { GALLERY_VAULTS, getRankIndex } from "/lib/realm-rules.mjs";
 import {
   setupCraftRenderer,
   createStoneTextureSet,
@@ -22,7 +22,7 @@ const FLOOR_PRESETS = {
     target: new THREE.Vector3(0, 8.0, -1.0)
   },
   f2: {
-    label: "F2 · 10 VAULTS",
+    label: "F2 · GALLERY WING",
     pos: new THREE.Vector3(0, 8.8, 17.8),
     target: new THREE.Vector3(0, 4.1, -1.5)
   },
@@ -36,11 +36,6 @@ const FLOOR_PRESETS = {
     pos: new THREE.Vector3(0, -0.3, 14.2),
     target: new THREE.Vector3(0, -3.5, 0)
   },
-  outer: {
-    label: "OUTER REALM",
-    pos: new THREE.Vector3(0, 15.8, 34),
-    target: new THREE.Vector3(0, 0.2, 10.5)
-  }
 };
 
 // Pre-allocated math scratch objects outside render loop
@@ -69,58 +64,6 @@ function createCornerTower(height, stoneMat, trimMat, roofMat) {
   return tower;
 }
 
-/** Multi-part gothic cottage for Village of the Damned (plinth + timber posts + walls + gabled roof + chimney + lantern) */
-function createVillageCottage(stoneMat, wallMat, timberMat, roofMat, lanternMat) {
-  const house = new THREE.Group();
-  const plinth = makeBox(2.3, 0.28, 2.3, stoneMat);
-  plinth.position.y = 0.14;
-  const body = makeBox(2.05, 1.4, 2.05, wallMat);
-  body.position.y = 0.98;
-
-  // Timber corner beams
-  [[-0.98, -0.98], [0.98, -0.98], [-0.98, 0.98], [0.98, 0.98]].forEach(([bx, bz]) => {
-    const beam = makeBox(0.18, 1.44, 0.18, timberMat);
-    beam.position.set(bx, 0.98, bz);
-    house.add(beam);
-  });
-
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.35, 4), roofMat);
-  roof.position.y = 2.35;
-  roof.rotation.y = Math.PI / 4;
-
-  const chimney = makeBox(0.32, 0.95, 0.32, stoneMat);
-  chimney.position.set(0.55, 2.35, -0.45);
-
-  const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), lanternMat);
-  lantern.position.set(0, 1.15, 1.12);
-
-  const shadow = createContactShadow(1.65, 0.38);
-  shadow.position.y = 0.015;
-
-  house.add(plinth, body, roof, chimney, lantern, shadow);
-  return house;
-}
-
-/** Multi-part hero pine tree (roots/plinth + gnarled trunk + 3 layered foliage tiers + contact shadow) */
-function createWailingPine(scale, trunkMat, leafMat) {
-  const tree = new THREE.Group();
-  const roots = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.35, 6), trunkMat);
-  roots.position.y = 0.175;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 1.65, 7), trunkMat);
-  trunk.position.y = 1.05;
-  const tier1 = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.35, 7), leafMat);
-  tier1.position.y = 1.95;
-  const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.2, 7), leafMat);
-  tier2.position.y = 2.75;
-  const tier3 = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.0, 7), leafMat);
-  tier3.position.y = 3.45;
-  const shadow = createContactShadow(1.25, 0.36);
-  shadow.position.y = 0.015;
-  tree.add(roots, trunk, tier1, tier2, tier3, shadow);
-  tree.scale.setScalar(scale);
-  return tree;
-}
-
 class InteractiveCastleWorld {
   constructor() {
     this.viewport = document.getElementById("castle-viewport");
@@ -128,6 +71,10 @@ class InteractiveCastleWorld {
     if (!this.viewport || !this.canvas) return;
 
     this.interactiveTargets = [];
+    this.canAccessImperial = false;
+    this.currentIdentity = null;
+    this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
+    this.residents = [];
     this.animatedProps = [];
     this.floorGroups = {};
     this.vaultStatsMap = new Map();
@@ -141,16 +88,14 @@ class InteractiveCastleWorld {
 
     this.initScene();
     this.buildArchitecture();
+    this.buildGrandHallInterior();
     this.bindUi();
     this.initEntranceGate();
+    this.loadImperialAccess();
     this.loadLiveStats();
 
-    if (this.isSoftware) {
-      this.requestRender();
-    } else {
-      this.renderer.compile(this.scene, this.camera);
-      this.animate();
-    }
+    if (!this.isSoftware) this.renderer.compile(this.scene, this.camera);
+    this.animate();
   }
 
   initScene() {
@@ -175,17 +120,88 @@ class InteractiveCastleWorld {
     this.renderer = renderer;
     this.isSoftware = isSoftwareGl;
 
-    this.controls = new OrbitControls(this.camera, this.canvas);
-    this.controls.target.copy(preset.target);
-    this.controls.enableDamping = !this.isSoftware;
-    this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 8;
-    this.controls.maxDistance = 56;
-    this.controls.maxPolarAngle = Math.PI * 0.49;
-    this.controls.addEventListener("start", () => { this.isTweening = false; });
-    this.controls.addEventListener("change", () => {
-      if (this.isSoftware) this.requestRender();
+    // First-person is the primary way to experience the castle. The old orbit camera is retired.
+    this.camera.position.set(0, 1.7, 3.6);
+    this.camera.lookAt(0, 1.7, 5.4);
+    this.lanternEnabled = false;
+    this.carriedLantern = new THREE.SpotLight("#ffd99a", 2.2, 18, Math.PI * 0.19, 0.62, 1.2);
+    this.carriedLantern.position.set(0, -0.12, 0.16);
+    this.carriedLantern.target.position.set(0, -0.22, -1);
+    this.carriedLantern.visible = false;
+    this.carriedLantern.target.visible = false;
+    this.carriedLantern.castShadow = false;
+    this.carriedLanternGlow = new THREE.PointLight("#ffbf70", 0.55, 4.5, 1.8);
+    this.carriedLanternGlow.position.set(0, -0.1, -0.12);
+    this.carriedLanternGlow.visible = false;
+    this.camera.add(this.carriedLantern, this.carriedLantern.target, this.carriedLanternGlow);
+    this.firstPerson = new FirstPersonCastleController({
+      camera: this.camera,
+      canvas: this.canvas,
+      getTargets: () => this.interactiveTargets,
+      onInteract: (meta) => this.openPreview(meta),
+      onPause: (paused) => {
+        this.viewport.dataset.paused = String(paused);
+        const tip = document.getElementById("castle-hover-tip");
+        if (tip && paused) { tip.textContent = "PAUSED · Press Esc to resume"; tip.hidden = false; }
+        else if (tip) tip.hidden = true;
+      },
+      onCloseInteraction: () => {
+        const card = document.getElementById("chamber-preview-card");
+        if (card) card.hidden = true;
+      },
+      onToggleLantern: () => {
+        this.lanternEnabled = !this.lanternEnabled;
+        this.carriedLantern.visible = this.lanternEnabled;
+        this.carriedLantern.target.visible = this.lanternEnabled;
+        this.carriedLanternGlow.visible = this.lanternEnabled;
+        this.viewport.dataset.lantern = String(this.lanternEnabled);
+      },
+      onTargetChange: (target) => {
+        const prompt = document.getElementById("castle-interaction-prompt");
+        const label = document.getElementById("castle-interaction-label");
+        if (!prompt || !label) return;
+        if (!target?.meta) {
+          prompt.hidden = true;
+          return;
+        }
+        label.textContent = target.meta.action === "door" ? "OPEN / CLOSE DOORS" : (target.meta.title || "INTERACT").toUpperCase();
+        prompt.hidden = false;
+      },
+      getGroundHeight: (x, z, currentY = 1.7) => {
+        // Resolve stacked floor footprints using the player's current elevation.
+        if (currentY < 0 && !(x >= -6.5 && x <= -4.9 && z <= 4.8 && z >= -4.8) &&
+            x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2) return -3.8;
+        if (currentY < 2.5 && x >= -6.5 && x <= -4.9 && z <= 4.8 && z >= -4.8) {
+          return -Math.max(0, Math.min(3.8, (4.8 - z) / 9.6 * 3.8));
+        }
+        if (currentY > 5.4 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2) return 7.6;
+        if (currentY > 3.0 && x >= 3.55 && x <= 4.95 && z <= 3.8 && z >= -5.5) {
+          return 3.8 + Math.max(0, Math.min(3.8, (3.8 - z) / 9.3 * 3.8));
+        }
+        if (currentY > 2.5 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8) return 3.8;
+        if (currentY <= 2.5 && x >= 5.0 && x <= 6.5 && z <= 3.8 && z >= -6.8) {
+          return Math.max(0, Math.min(3.8, (3.8 - z) / 10.6 * 3.8));
+        }
+        return 0;
+      },
+      canMoveTo: (next) => {
+        const x = next.x, z = next.z;
+        const inGrandHall = x >= -6.45 && x <= 6.45 && z >= -5.0 && z <= 5.0;
+        const inOracleWalkway = x >= -14.8 && x <= -6.4 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
+        const inCommunityWalkway = x >= 6.4 && x <= 14.8 && z >= -2.2 && z <= 2.2 && next.y < 2.5;
+        const onUpperGallery = next.y >= 5.2 && x >= -13.6 && x <= 13.6 && z >= -7.0 && z <= 3.8;
+        const onImperialFloor = next.y >= 7.2 && x >= -5.25 && x <= 5.25 && z >= -5.6 && z <= 3.2;
+        const onStair12 = x >= 5.0 && x <= 6.5 && z >= -6.8 && z <= 3.8;
+        const onStair23 = x >= 3.55 && x <= 4.95 && z >= -5.5 && z <= 3.8;
+        const enteringImperial = next.y >= 5.2 && (onImperialFloor || onStair23);
+        if (enteringImperial && !this.canAccessImperial) return false;
+        const onBasementStair = x >= -6.5 && x <= -4.9 && z >= -4.8 && z <= 4.8;
+        const inBasement = next.y <= 0.5 && x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2;
+        return inGrandHall || inOracleWalkway || inCommunityWalkway || onUpperGallery || onImperialFloor || onStair12 || onStair23 || onBasementStair || inBasement;
+      }
     });
+    this.camera.fov = 72;
+    this.camera.updateProjectionMatrix();
 
     // Warm key + cool sky/ground HemisphereLight + violet rim light contrast
     const hemi = new THREE.HemisphereLight("#93a8ff", "#1c121b", 1.1);
@@ -205,11 +221,246 @@ class InteractiveCastleWorld {
     });
   }
 
+
+  createResident(name, role, position, accent, dialogue, destination) {
+      const resident = new THREE.Group();
+      resident.position.set(position[0], position[1], position[2]);
+      const robeMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.88, metalness: 0.08 });
+      const faceMat = new THREE.MeshStandardMaterial({ color: "#b99a82", roughness: 0.95 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.43, 1.35, 10), robeMat);
+      body.position.y = 0.92;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), faceMat);
+      head.position.y = 1.78;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hoodMat);
+      hood.position.y = 1.84;
+      const insignia = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), insigniaMat);
+      insignia.position.set(0, 1.05, 0.39);
+      resident.add(body, head, hood, insignia);
+      const roleKeys = {
+        "Gate Guard": "gate_guard",
+        "Senior Chambermaid": "senior_chambermaid",
+        "Castle Guide": "castle_guide",
+        "Gallery Attendant": "gallery_attendant",
+        "Archive Attendant": "archive_attendant",
+        "Imperial Attendant": "imperial_attendant"
+      };
+      const meta = {
+        id: `resident-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+        action: "resident",
+        residentRole: roleKeys[role] || "castle_staff",
+        floor: "CASTLE HOUSEHOLD",
+        title: name,
+        description: dialogue,
+        meta: role + (destination ? " · " + destination : ""),
+        accent
+      };
+      resident.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.userData.interactionMeta = meta;
+          this.interactiveTargets.push(obj);
+        }
+      });
+      resident.userData.residentMeta = meta;
+      this.residents.push(resident);
+      if (meta.residentRole === "imperial_attendant") resident.visible = false;
+      return resident;
+  }
+
+  /**
+   * Physical first-person Grand Hall shell. This is deliberately a real room,
+   * not another floating map platform: floor, enclosing walls, arches, pillars,
+   * ceiling ribs, banners and a usable entrance door share one coordinate space.
+   */
+  buildGrandHallInterior() {
+    const stone = new THREE.MeshStandardMaterial({ color: "#282331", roughness: 0.9, metalness: 0.08 });
+    const edge = new THREE.MeshStandardMaterial({ color: "#51404a", roughness: 0.62, metalness: 0.32 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: "#24150f", roughness: 0.78, metalness: 0.08 });
+    const iron = new THREE.MeshStandardMaterial({ color: "#17151c", roughness: 0.38, metalness: 0.78 });
+    const gold = new THREE.MeshStandardMaterial({ color: "#b8944e", roughness: 0.3, metalness: 0.82 });
+    const candle = new THREE.MeshStandardMaterial({
+      color: "#ffd99a", emissive: "#ff9d42", emissiveIntensity: 1.45, roughness: 0.22
+    });
+    const hall = new THREE.Group();
+    hall.name = "physical-grand-hall";
+
+    // The existing first-floor slab remains the structural floor; these inset
+    // tiles and border make the playable interior legible at eye level.
+    const tileMat = new THREE.MeshStandardMaterial({ color: "#37313a", roughness: 0.88, metalness: 0.12 });
+    for (let x = -5; x <= 5; x += 2) {
+      for (let z = -4; z <= 4; z += 2) {
+        const tile = makeBox(1.92, 0.035, 1.92, tileMat);
+        tile.position.set(x, 0.145, z);
+        hall.add(tile);
+      }
+    }
+
+    const wallHeight = 5.8;
+    const wallY = 0.12 + wallHeight / 2;
+    // Rear wall and side walls close the room. The front wall is split around
+    // the great entrance so the player can see the gate threshold.
+    const rear = makeBox(14.2, wallHeight, 0.48, stone);
+    rear.position.set(0, wallY, -5.58);
+    hall.add(rear);
+    // Side walls are split around real corridor openings into the Oracle
+    // Walkway and Community Hall; the lintels preserve the Gothic wall rhythm.
+    for (const side of [-1, 1]) {
+      for (const z of [-3.65, 3.65]) {
+        const segment = makeBox(0.48, wallHeight, 3.9, stone);
+        segment.position.set(side * 7.08, wallY, z);
+        hall.add(segment);
+      }
+      const lintel = makeBox(0.58, 1.15, 3.0, edge);
+      lintel.position.set(side * 7.08, 5.25, 0);
+      hall.add(lintel);
+      const archPierA = makeBox(0.62, 4.7, 0.62, edge);
+      archPierA.position.set(side * 7.08, 2.45, -1.2);
+      const archPierB = makeBox(0.62, 4.7, 0.62, edge);
+      archPierB.position.set(side * 7.08, 2.45, 1.2);
+      hall.add(archPierA, archPierB);
+    }
+
+    const frontLeft = makeBox(5.35, wallHeight, 0.48, stone);
+    frontLeft.position.set(-4.42, wallY, 5.58);
+    const frontRight = makeBox(5.35, wallHeight, 0.48, stone);
+    frontRight.position.set(4.42, wallY, 5.58);
+    const entranceLintel = makeBox(3.45, 1.15, 0.72, edge);
+    entranceLintel.position.set(0, 5.35, 5.58);
+    hall.add(frontLeft, frontRight, entranceLintel);
+
+    // Heavy timber double doors, hinged as one ceremonial gate leaf pair.
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(0, 0.15, 5.28);
+    const doorLeft = makeBox(1.48, 4.65, 0.22, darkWood);
+    doorLeft.position.set(-0.76, 2.32, 0);
+    const doorRight = makeBox(1.48, 4.65, 0.22, darkWood);
+    doorRight.position.set(0.76, 2.32, 0);
+    const doorBandA = makeBox(3.05, 0.16, 0.3, iron);
+    doorBandA.position.set(0, 1.25, 0);
+    const doorBandB = makeBox(3.05, 0.16, 0.3, iron);
+    doorBandB.position.set(0, 3.45, 0);
+    const doorSeal = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), gold);
+    doorSeal.position.set(0, 2.35, -0.18);
+    doorPivot.add(doorLeft, doorRight, doorBandA, doorBandB, doorSeal);
+    hall.add(doorPivot);
+    this.greatHallDoor = doorPivot;
+    this.greatHallDoorOpen = false;
+
+    const doorMeta = {
+      id: "grand-hall-great-doors",
+      floor: "FLOOR 1 · GRAND HALL",
+      title: "The Great Castle Doors",
+      description: "The monumental entrance to the Netherworld Castle. The outer threshold and gate passage will be connected during the entrance-wing build.",
+      meta: "Grand Hall · Main Entrance",
+      action: "door",
+      accent: "#d6b46a"
+    };
+    doorPivot.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.interactionMeta = doorMeta;
+        this.interactiveTargets.push(obj);
+      }
+    });
+
+    // Repeating stone piers, carved capitals and Gothic ribs establish scale.
+    for (const x of [-5.6, -2.9, 2.9, 5.6]) {
+      for (const z of [-4.25, 4.25]) {
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.34, 5.35, 10), edge);
+        pier.position.set(x, 2.82, z);
+        const capital = makeBox(0.82, 0.28, 0.82, gold);
+        capital.position.set(x, 5.48, z);
+        const base = makeBox(0.8, 0.28, 0.8, edge);
+        base.position.set(x, 0.3, z);
+        hall.add(pier, capital, base);
+      }
+    }
+    for (const x of [-4.2, 0, 4.2]) {
+      const rib = makeBox(0.22, 0.24, 10.2, edge);
+      rib.position.set(x, 5.78, 0);
+      hall.add(rib);
+    }
+    const ceiling = makeBox(14.2, 0.32, 11.2, darkWood);
+    ceiling.position.set(0, 6.05, 0);
+    hall.add(ceiling);
+
+    // Wall-mounted banners and warm sconces; emissive fixtures add atmosphere
+    // without requiring autoplay audio or an external asset.
+    for (const x of [-5.95, 5.95]) {
+      const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.35, 2.55),
+        new THREE.MeshStandardMaterial({ color: x < 0 ? "#651b2a" : "#29223d", roughness: 0.92, side: THREE.DoubleSide })
+      );
+      banner.position.set(x, 3.45, -5.28);
+      hall.add(banner);
+      const bracket = makeBox(0.18, 0.18, 0.58, iron);
+      bracket.position.set(x, 4.85, -5.18);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), candle);
+      flame.position.set(x, 2.55, -5.05);
+      const light = new THREE.PointLight("#ffad62", 1.25, 7, 2);
+      light.position.copy(flame.position);
+      hall.add(bracket, flame, light);
+    }
+
+    // Central chandelier suspended above the hall's central aisle.
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.25, 8), iron);
+    chain.position.set(0, 5.35, -0.4);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.075, 8, 24), gold);
+    ring.position.set(0, 4.65, -0.4);
+    ring.rotation.x = Math.PI / 2;
+    hall.add(chain, ring);
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (i / 8) * Math.PI * 2;
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), candle);
+      flame.position.set(Math.cos(angle), 4.65, -0.4 + Math.sin(angle));
+      const light = new THREE.PointLight("#ffbd78", 0.55, 4.5, 2);
+      light.position.copy(flame.position);
+      hall.add(flame, light);
+    }
+
+    // Grand Hall orientation plaque is a real interactable object.
+    const registry = new THREE.Group();
+    const plaque = makeBox(2.2, 1.35, 0.18, darkWood);
+    plaque.position.set(0, 2.55, -5.22);
+    const plaqueFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.9, 1.05),
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("THE GRAND HALL", "GUEST HALL · ROYAL REGISTRY", "#d8bd83"), side: THREE.DoubleSide })
+    );
+    plaqueFace.position.set(0, 2.55, -5.105);
+    registry.add(plaque, plaqueFace);
+    this.registerChamber(registry, {
+      id: "grand-hall-registry",
+      floor: "FLOOR 1 · GRAND HALL",
+      title: "Grand Hall & Royal Registry",
+      description: "The public heart of the castle: orientation, public decrees, the Royal Registry and access to authorized first-floor corridors.",
+      meta: "Grand Hall · Public Orientation",
+      href: "/registry",
+      accent: "#d8bd83"
+    });
+    hall.add(registry);
+
+    // Castle residents are household staff and guides, never quest givers.
+
+
+    hall.add(
+      this.createResident("Captain Rowan", "Gate Guard", [-2.8, 0.18, 3.1], "#332b37",
+        "“Welcome beneath the Netherworld banners. I keep the inner threshold and direct arrivals to the Grand Hall. Restricted doors remain sealed unless the proper authority has granted passage.”",
+        "Castle Gate"),
+      this.createResident("Mara", "Senior Chambermaid", [2.8, 0.18, -1.6], "#5b2632",
+        "“Good day. I oversee the guest chambers and household order. If you need your chamber prepared or wish to understand the guest wing, I can show you the proper corridor.”",
+        "First Floor Guest Chambers"),
+      this.createResident("The Ashen Guide", "Castle Guide", [-2.6, 0.18, -1.8], "#3b3445",
+        "“The castle is arranged by floor. The Chamber of Souls lies below; the Gallery Wing is above the Guest Hall; the Imperial Sanctum stands at the highest level, beyond its own permissions.”",
+        "Grand Hall Orientation")
+    );
+
+    this.scene.add(hall);
+    this.grandHallInterior = hall;
+  }
+
   registerChamber(meshOrGroup, meta) {
     meshOrGroup.traverse((obj) => {
       if (obj.isMesh) {
         obj.userData.chamberMeta = meta;
-        this.interactiveTargets.push(obj);
+        if (!this.interactiveTargets.includes(obj)) this.interactiveTargets.push(obj);
       }
     });
   }
@@ -257,61 +508,36 @@ class InteractiveCastleWorld {
       roughness: 0.15
     });
 
-    // Extended outdoor rolling perimeter terrain (no boxed void edges)
-    const ground = new THREE.Mesh(
-      new THREE.CylinderGeometry(52, 56, 0.6, 48),
-      new THREE.MeshStandardMaterial({
-        color: "#ffffff",
-        map: groundMaps.map,
-        bumpMap: groundMaps.bumpMap,
-        bumpScale: 0.05,
-        roughness: 0.92,
-        metalness: 0.06
-      })
-    );
-    ground.position.set(0, -0.5, 4);
-    this.scene.add(ground);
-
-    // Instanced natural perimeter rock/tree ring enclosing the outer grounds seamlessly
-    const pineCrownGeo = new THREE.ConeGeometry(1.1, 3.6, 7);
-    const pineInstMat = new THREE.MeshStandardMaterial({
-      color: "#ffffff",
-      roughness: 0.96,
-      metalness: 0.0,
-      envMapIntensity: 0.16
-    });
-    const ringCount = 44;
-    const perimeterPines = new THREE.InstancedMesh(pineCrownGeo, pineInstMat, ringCount);
-    for (let i = 0; i < ringCount; i += 1) {
-      const angle = (i / ringCount) * Math.PI * 2;
-      // Leave clear sightline at the front camera entrance corridor
-      const radius = (angle > 1.15 && angle < 2.0) ? 42 : 29 + (i % 5) * 2.4;
-      const px = Math.cos(angle) * radius;
-      const pz = Math.sin(angle) * radius + 4;
-      const sc = 0.85 + ((i * 7) % 30) / 100; // ±15% scale variance
-      _scratchObj.position.set(px, 1.55 * sc - 0.2, pz);
-      _scratchObj.rotation.set(0, i * 0.7, 0);
-      _scratchObj.scale.set(sc, sc, sc);
-      _scratchObj.updateMatrix();
-      perimeterPines.setMatrixAt(i, _scratchObj.matrix);
-      _scratchColor.setHSL(0.42 + (i % 4) * 0.015, 0.34, 0.11 + (i % 3) * 0.025);
-      perimeterPines.setColorAt(i, _scratchColor);
+    // The castle is the complete world. No village, forest, shrine or outdoor
+    // mission terrain is built here; the entrance forecourt is authored as part
+    // of the castle gate architecture and will connect to the Grand Hall.
+    const entranceStone = new THREE.MeshStandardMaterial({ color: "#26212b", roughness: 0.9, metalness: 0.1 });
+    const entranceTrim = new THREE.MeshStandardMaterial({ color: "#55434a", roughness: 0.55, metalness: 0.35 });
+    const entranceForecourt = new THREE.Group();
+    const thresholdWalk = makeBox(5.8, 0.22, 4.2, entranceStone);
+    thresholdWalk.position.set(0, -0.08, 7.65);
+    const thresholdRim = makeBox(6.1, 0.12, 4.5, entranceTrim);
+    thresholdRim.position.set(0, -0.2, 7.65);
+    entranceForecourt.add(thresholdWalk, thresholdRim);
+    for (const x of [-3.15, 3.15]) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.62, 5.4, 8), entranceStone);
+      pier.position.set(x, 2.55, 9.35);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.6, 8), crimsonMat);
+      crown.position.set(x, 6.0, 9.35);
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), lanternMat);
+      lantern.position.set(x, 3.7, 8.95);
+      const glow = new THREE.PointLight("#ffad62", 1.1, 6, 2);
+      glow.position.copy(lantern.position);
+      entranceForecourt.add(pier, crown, lantern, glow);
     }
-    perimeterPines.instanceMatrix.needsUpdate = true;
-    if (perimeterPines.instanceColor) perimeterPines.instanceColor.needsUpdate = true;
-    this.scene.add(perimeterPines);
-
-    // Offset stone walkways on ground (Y >= -0.20, clear of ground top at -0.20)
-    const pathMat = new THREE.MeshStandardMaterial({ color: "#5f4b2a", roughness: 0.78, metalness: 0.14 });
-    const pathToVillage = makeBox(12.5, 0.06, 1.2, pathMat);
-    pathToVillage.position.set(-7.5, -0.17, 6);
-    pathToVillage.rotation.y = -0.52;
-    const pathToForest = makeBox(12.5, 0.06, 1.2, pathMat);
-    pathToForest.position.set(7.5, -0.17, 6);
-    pathToForest.rotation.y = 0.52;
-    const pathToShrine = makeBox(1.3, 0.06, 13.5, pathMat);
-    pathToShrine.position.set(0, -0.17, 9.5);
-    this.scene.add(pathToVillage, pathToForest, pathToShrine);
+    const gateHeader = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.4, 1.0),
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("NETHERWORLD CASTLE", "THE IMPERIAL GOTHIC DOMAIN", "#d8bd83"), side: THREE.DoubleSide })
+    );
+    gateHeader.position.set(0, 4.5, 9.08);
+    entranceForecourt.add(gateHeader);
+    this.scene.add(entranceForecourt);
+    this.floorGroups.entrance = entranceForecourt;
 
     // ======================================================================
     // BASEMENT (Y = -3.8): CHAMBER OF SOULS (/HTML/profile.html)
@@ -347,7 +573,7 @@ class InteractiveCastleWorld {
 
     const b1Banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 1.3),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("B1 · CHAMBER OF SOULS", "RANK · TITLE · CHAMBERS", "#c084fc") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("B1 · CHAMBER OF SOULS", "IDENTITY · TITLE · PERSONAL CHAMBER", "#c084fc") })
     );
     b1Banner.position.set(0, -2.15, 5.25);
     b1Group.add(b1Slab, b1Rim, altarPlinth, altarPedestal, soulShadow, soulPrism, b1Banner);
@@ -356,12 +582,28 @@ class InteractiveCastleWorld {
       floor: "BASEMENT · B1",
       title: "Chamber of Souls",
       description: "Inspect your rank, Title, Permissions, customize your visitor chamber, or claim a Noble Chamber (Baron+).",
-      meta: "Basement Sanctuary · Profile & Shrine Cards",
+      meta: "Basement Sanctuary · Profile & Personal Collections",
       href: "/HTML/profile.html",
       accent: "#c084fc"
     });
     this.scene.add(b1Group);
     this.floorGroups.b1 = b1Group;
+
+    // A private-feeling west stair descends from the Grand Hall to the
+    // Chamber of Souls, keeping the basement physically within the castle.
+    const basementStair = new THREE.Group();
+    const basementStepMat = new THREE.MeshStandardMaterial({ color: "#302a35", roughness: 0.9, metalness: 0.1 });
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.5, 0.22, 0.58, basementStepMat);
+      step.position.set(-5.7, -0.095 - i * 0.19, 4.51 - i * 0.48);
+      const nosing = makeBox(1.55, 0.045, 0.075, goldMat);
+      nosing.position.set(-5.7, 0.02 - i * 0.19, 4.25 - i * 0.48);
+      basementStair.add(step, nosing);
+    }
+    const basementRail = makeBox(0.14, 1.05, 9.3, stoneTrim);
+    basementRail.position.set(-6.5, -1.65, 0);
+    basementStair.add(basementRail);
+    b1Group.add(basementStair);
 
     // ======================================================================
     // FLOOR 1 (Y = 0): GRAND GUEST HALL + ROYAL SCROLL + LEFT/RIGHT CORRIDORS
@@ -391,7 +633,7 @@ class InteractiveCastleWorld {
     scrollTube.position.y = 1.48;
     const scrollPlaque = new THREE.Mesh(
       new THREE.PlaneGeometry(3.4, 0.85),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("ROYAL SCROLL", "DAILY COUNTS & LEADERBOARD", "#f5d061") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("CASTLE LEDGER", "MEMBERS · ANNOUNCEMENTS · RECORDS", "#f5d061") })
     );
     scrollPlaque.position.set(0, 2.25, 0);
     const scrollShadow = createContactShadow(1.65, 0.42);
@@ -401,13 +643,41 @@ class InteractiveCastleWorld {
     this.registerChamber(scrollPedestal, {
       id: "royal-scroll",
       floor: "FLOOR 1 · GUEST HALL",
-      title: "Royal Scroll & Leaderboard",
-      description: "Daily visitor counts, bound souls, and the Castle Rank & Soul Tribute Leaderboard.",
+      title: "Royal Registry & Castle Ledger",
+      description: "The public registry records castle membership, noble titles, official announcements and public realm statistics.",
       meta: "Click to unroll the Scroll Ledger",
       action: "scroll",
       accent: "#f5d061"
     });
     f1Group.add(f1Floor, f1Border, scrollPedestal);
+
+    const lowerChamberDoors = [
+      { title: "Commoner Chambers", rank: "Commoner", x: -4.7, z: -4.15, color: "#77716b" },
+      { title: "Baronial Chambers", rank: "Baron", x: -1.6, z: -4.15, color: "#8f9aab" },
+      { title: "Viscount Chambers", rank: "Viscount", x: 1.6, z: -4.15, color: "#8aabb8" },
+      { title: "Count Chambers", rank: "Count", x: 4.7, z: -4.15, color: "#b69a78" }
+    ];
+    lowerChamberDoors.forEach(chamber => {
+      const portal = createGothicPortal({
+        width: 1.65, height: 2.55, frameMat: stoneTrim, trimMat: goldMat,
+        glowColor: chamber.color, title: chamber.title.toUpperCase(), subtitle: "FIRST FLOOR · " + chamber.rank.toUpperCase()
+      });
+      portal.position.set(chamber.x, 0.12, chamber.z);
+      portal.rotation.y = Math.PI;
+      this.registerChamber(portal, {
+        id: "rank-chamber-" + chamber.rank.toLowerCase(),
+        floor: "FLOOR 1 · LOWER NOBILITY",
+        title: chamber.title,
+        description: "The " + chamber.rank + " chamber passage belongs to the lower noble floor. Your rank determines whether its private rooms may be entered.",
+        meta: "Requires " + chamber.rank + " rank or higher",
+        rankRequirement: chamber.rank,
+        href: "/HTML/profile.html",
+        accent: chamber.color
+      });
+      f1Group.add(portal);
+    });
+
+
 
     // Left Walking Corridor -> Oracle Wing (/HTML/oracle.html)
     const leftCorridor = new THREE.Group();
@@ -421,7 +691,7 @@ class InteractiveCastleWorld {
       frameMat: stoneTrim,
       trimMat: goldMat,
       glowColor: "#93c5fd",
-      title: "ORACLE WING",
+      title: "ORACLE WALKWAY",
       subtitle: "3D SCRYING · LIVE VOICE"
     });
     oraclePortal.position.set(-12.5, 0.13, 0);
@@ -430,7 +700,7 @@ class InteractiveCastleWorld {
     this.registerChamber(leftCorridor, {
       id: "oracle-wing",
       floor: "FLOOR 1 · LEFT CORRIDOR",
-      title: "Oracle Wing",
+      title: "Oracle Walkway",
       description: "Moon-silver corridor leading to 3D Scrying Sanctum, Storytelling with Images, and Live Gemini Oracle Voice.",
       meta: "Left Walkway · 3D Sanctum & Live Voice",
       href: "/HTML/oracle.html",
@@ -450,20 +720,49 @@ class InteractiveCastleWorld {
       frameMat: crimsonMat,
       trimMat: goldMat,
       glowColor: "#f87171",
-      title: "COMMUNITY & SUMMONS",
-      subtitle: "RIGHT CORRIDOR · COUNCIL"
+      title: "ENVOY WALKWAY",
+      subtitle: "COMMUNITY · DIPLOMACY · DECREES"
     });
     contactPortal.position.set(12.5, 0.13, 0);
     contactPortal.rotation.y = -Math.PI * 0.18;
-    rightCorridor.add(rightDeck, rightTrim, contactPortal);
+    const communityPortal = createGothicPortal({
+      width: 2.2,
+      height: 2.7,
+      frameMat: stoneTrim,
+      trimMat: goldMat,
+      glowColor: "#c084fc",
+      title: "COMMUNITY HALL",
+      subtitle: "MEMBER HALL · PUBLIC NOTICES"
+    });
+    communityPortal.position.set(8.2, 0.13, 0);
+    communityPortal.rotation.y = -Math.PI * 0.18;
+    rightCorridor.add(rightDeck, rightTrim, contactPortal, communityPortal);
+    this.registerChamber(communityPortal, {
+      id: "community-hall",
+      floor: "FLOOR 1 · GRAND HALL WING",
+      title: "Community Hall",
+      description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
+      meta: "Public Community Hall",
+      href: "/HTML/contact.html",
+      accent: "#c084fc"
+    });
     this.registerChamber(rightCorridor, {
-      id: "contact-community-wing",
+      id: "envoy-walkway",
       floor: "FLOOR 1 · RIGHT CORRIDOR",
-      title: "Summoning & Community Room",
-      description: "Public Hall, Baron+ Council Chamber, Royal Decrees ledger, and rank-privileged Sovereign Summons.",
-      meta: "Right Walkway · Community & Contact",
+      title: "Envoy Walkway",
+      description: "The castle’s diplomatic passage for community messages, correspondence, public announcements and authorized council access.",
+      meta: "Community · Diplomacy · Royal Decrees",
       href: "/HTML/contact.html",
       accent: "#f87171"
+    });
+    this.registerChamber(communityPortal, {
+      id: "community-hall",
+      floor: "FLOOR 1 · GRAND HALL WING",
+      title: "Community Hall",
+      description: "The public member hall for community posts, discussions, shared notices and moderated gatherings.",
+      meta: "Public Community Hall",
+      href: "/HTML/contact.html",
+      accent: "#c084fc"
     });
     f1Group.add(rightCorridor);
 
@@ -480,6 +779,35 @@ class InteractiveCastleWorld {
     f2Trim.position.set(0, 3.7, -1.6);
     f2Group.add(f2Deck, f2Trim);
 
+    // Grand Hall to Gallery Wing: broad stone stair run along the east wall.
+    const stair12 = new THREE.Group();
+    const stairStone = new THREE.MeshStandardMaterial({ color: "#38313a", roughness: 0.88, metalness: 0.12 });
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.65, 0.22, 0.62, stairStone);
+      step.position.set(5.75, 0.19 + i * 0.19, 3.53 - i * 0.53);
+      const nosing = makeBox(1.72, 0.045, 0.08, goldMat);
+      nosing.position.set(5.75, 0.305 + i * 0.19, 3.24 - i * 0.53);
+      stair12.add(step, nosing);
+    }
+    const stair12Rail = makeBox(0.16, 1.1, 10.5, stoneTrim);
+    stair12Rail.position.set(6.62, 1.95, -1.5);
+    stair12.add(stair12Rail);
+    f1Group.add(stair12);
+
+    // Gallery Wing to Imperial Sanctum: narrower, guarded upper stair.
+    const stair23 = new THREE.Group();
+    for (let i = 0; i < 20; i += 1) {
+      const step = makeBox(1.45, 0.22, 0.58, stairStone);
+      step.position.set(4.25, 3.99 + i * 0.19, 3.53 - i * 0.465);
+      const nosing = makeBox(1.5, 0.045, 0.075, goldMat);
+      nosing.position.set(4.25, 4.105 + i * 0.19, 3.27 - i * 0.465);
+      stair23.add(step, nosing);
+    }
+    const upperRail = makeBox(0.14, 1.1, 9.2, stoneTrim);
+    upperRail.position.set(5.03, 5.75, -0.85);
+    stair23.add(upperRail);
+    f2Group.add(stair23);
+
     GALLERY_VAULTS.forEach((vault, idx) => {
       const colIdx = idx % 5;
       const rowIdx = Math.floor(idx / 5);
@@ -495,7 +823,7 @@ class InteractiveCastleWorld {
         trimMat: goldMat,
         glowColor: vault.accent,
         title: `${vault.numeral} · ${vault.label}`,
-        subtitle: "3D GALLERY VAULT"
+        subtitle: "GALLERY WING CORRIDOR"
       });
       arch.position.set(x, y, z);
 
@@ -507,17 +835,80 @@ class InteractiveCastleWorld {
       arch.add(beacon);
       this.animatedProps.push({ mesh: beacon, speed: 0.7 + idx * 0.07, baseY: 3.45 });
 
+      if (vault.key === "HallOfFame") {
+        const ivory = new THREE.MeshStandardMaterial({ color: "#e8dfc9", roughness: 0.42, metalness: 0.08 });
+        const darkOak = new THREE.MeshStandardMaterial({ color: "#24170f", roughness: 0.72, metalness: 0.12 });
+        const goldRelief = new THREE.MeshStandardMaterial({ color: "#f6d978", emissive: "#6b4b0b", emissiveIntensity: 0.18, metalness: 0.82, roughness: 0.22 });
+        const hallBanner = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.0, 0.82),
+          new THREE.MeshBasicMaterial({ map: makePlacardTexture("HALL OF FAME", "IMPERIAL COLLECTION", "#f6d978", "#24170f") })
+        );
+        hallBanner.position.set(0, 2.55, 0.18);
+        arch.add(hallBanner);
+        [-0.62, 0.62].forEach((offset, statueIndex) => {
+          const pedestal = makeBox(0.56, 0.58, 0.56, darkOak);
+          pedestal.position.set(offset, 0.34, 0.28);
+          const capstone = makeBox(0.68, 0.1, 0.68, goldRelief);
+          capstone.position.set(offset, 0.68, 0.28);
+          const statueBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.72, 8), ivory);
+          statueBody.position.set(offset, 1.12, 0.28);
+          const statueHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), goldRelief);
+          statueHead.position.set(offset, 1.58, 0.28);
+          const statueCrown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 5), goldRelief);
+          statueCrown.position.set(offset, 1.82, 0.28);
+          const plaque = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.48, 0.22),
+            new THREE.MeshBasicMaterial({ map: makePlacardTexture(statueIndex ? "HONOURED" : "DISTINGUISHED", "CASTLE ARCHIVE", "#f6d978", "#24170f") })
+          );
+          plaque.position.set(offset, 0.4, 0.575);
+          arch.add(pedestal, capstone, statueBody, statueHead, statueCrown, plaque);
+        });
+      }
+
       this.registerChamber(arch, {
         id: `vault-${vault.key.toLowerCase()}`,
         vaultKey: vault.key,
         floor: "FLOOR 2 · ARCHIVE GALLERY",
-        title: `${vault.numeral} · ${vault.label} Vault`,
+        title: `${vault.numeral} · ${vault.label} Corridor`,
         description: vault.tagline,
         meta: "Checking archive counts...",
         href: `/HTML/gallery.html?vault=${encodeURIComponent(vault.key)}&view=3d`,
         accent: vault.accent
       });
       f2Group.add(arch);
+    });
+
+    f2Group.add(
+      this.createResident("The Stag-Keeper", "Gallery Attendant", [-11.8, 3.98, 0.0], "#283b37",
+        "“Welcome to the Gallery Wing. The ten archive corridors are arranged along this floor. The Hall of Fame is the gold-trimmed final collection; I can help you find a corridor or understand its collection rules.”",
+        "Gallery Wing"),
+      this.createResident("Keeper of Ashes", "Archive Attendant", [11.8, 3.98, 0.0], "#40352a",
+        "“I maintain the archive records and collection order. The Hall of Fame preserves distinguished works and their records. Please ask if you need help locating an archive.”",
+        "Hall of Fame")
+    );
+    const upperChamberDoors = [
+      { title: "Marquisate Chambers", rank: "Marquis", x: -12.3, z: 3.0, color: "#a58ac7" },
+      { title: "Ducal Chambers", rank: "Duke", x: 12.3, z: 3.0, color: "#c4a0d2" },
+      { title: "Royal Chambers", rank: "King", x: 12.3, z: -3.8, color: "#d8b45e" }
+    ];
+    upperChamberDoors.forEach(chamber => {
+      const portal = createGothicPortal({
+        width: 1.8, height: 2.7, frameMat: stoneTrim, trimMat: goldMat,
+        glowColor: chamber.color, title: chamber.title.toUpperCase(), subtitle: "SECOND FLOOR · " + chamber.rank.toUpperCase()
+      });
+      portal.position.set(chamber.x, 4.0, chamber.z);
+      portal.rotation.y = chamber.x < 0 ? Math.PI / 2 : -Math.PI / 2;
+      this.registerChamber(portal, {
+        id: "rank-chamber-" + chamber.rank.toLowerCase(),
+        floor: "FLOOR 2 · UPPER NOBILITY",
+        title: chamber.title,
+        description: "The " + chamber.rank + " chamber passage belongs to the upper noble floor. Rank and private chamber authorization are checked independently.",
+        meta: "Requires " + chamber.rank + " rank or higher",
+        rankRequirement: chamber.rank,
+        href: "/HTML/profile.html",
+        accent: chamber.color
+      });
+      f2Group.add(portal);
     });
 
     this.scene.add(f2Group);
@@ -552,123 +943,49 @@ class InteractiveCastleWorld {
 
     const f3Banner = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 1.3),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("F3 · EMPEROR CONTROL", "ROYAL REGISTRY & BROADCASTS", "#f5d061", "#1a050b") })
+      new THREE.MeshBasicMaterial({ map: makePlacardTexture("F3 · IMPERIAL SANCTUM", "AUTHORITY · DECREES · REALM CONTROL", "#f5d061", "#1a050b") })
     );
     f3Banner.position.set(0, 9.65, 2.6);
     f3Group.add(f3Deck, f3GoldTrim, dais1, dais2, throneSeat, throneBack, crownRing, crownSpire, f3Banner);
     this.registerChamber(f3Group, {
       id: "emperor-control",
       floor: "FLOOR 3 · SOVEREIGN SPIRE",
-      title: "Emperor's Control Room",
-      description: "Promote Commoners up to King, assign Noble Chambers, manage Shrine Cards, and issue voice-over broadcasts.",
-      meta: "Emperor Access Only",
-      href: "/admin/admin.html",
+      title: "Imperial Sanctum & Realm Control",
+      description: "The Imperial Sanctum governs noble titles, chamber policies, delegated administration, decrees and castle systems.",
+      meta: "Emperor / Empress and explicitly authorized administrators",
+      href: "/admin/authority.html",
       accent: "#f5d061"
     });
+    f3Group.add(
+      this.createResident("The Veiled Imperial Attendant", "Imperial Attendant", [0, 7.78, 1.5], "#33263d",
+        "“You stand before the Imperial Sanctum. This floor is reserved for the Emperor and those explicitly authorized to enter. I cannot grant access; only the castle’s sovereign authority may do so.”",
+        "Imperial Sanctum · Restricted")
+    );
     this.scene.add(f3Group);
     this.floorGroups.f3 = f3Group;
 
-    // ======================================================================
-    // OUTER REALM GROUNDS: COMPOSITE VILLAGE, WAILING FOREST, SHRINE
-    // ======================================================================
-    const outerGroup = new THREE.Group();
+    // The castle's exterior is limited to the gate threshold and forecourt.
+    // All former village / forest / shrine gameplay structures are retired.
+    this.floorGroups.entrance = entranceForecourt;
+  }
 
-    // 1. Village of the Damned (-14, 0, 10)
-    const villageGroup = new THREE.Group();
-    villageGroup.position.set(-14, -0.18, 10);
-    [[-1.8, 0, 0], [1.9, 1.2, 0.4], [0.1, -2.1, -0.3]].forEach(([hx, hz, rot]) => {
-      const cottage = createVillageCottage(stoneTrim, stoneMat, woodMat, crimsonMat, lanternMat);
-      cottage.position.set(hx, 0, hz);
-      cottage.rotation.y = rot;
-      villageGroup.add(cottage);
-    });
-    const villageSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("VILLAGE OF DAMNED", "TRADE · QUESTS · LOOT", "#fbbf24") })
-    );
-    villageSign.position.set(0, 3.85, 0.8);
-    villageGroup.add(villageSign);
-    this.registerChamber(villageGroup, {
-      id: "village",
-      floor: "OUTER REALM · WEST",
-      title: "Village of the Damned",
-      description: "Speak with Mara the Bone-Merchant and The Ashen Beggar. Trade with rank discounts and earn Soul Tribute.",
-      meta: "NPCs · Trading · Quests",
-      href: "/HTML/village.html",
-      accent: "#fbbf24"
-    });
-
-    // 2. Forest of Wailing Souls (+14, 0, 10)
-    const forestGroup = new THREE.Group();
-    forestGroup.position.set(14, -0.18, 10);
-    const leafMat = new THREE.MeshStandardMaterial({ color: "#123b2c", roughness: 0.86, metalness: 0.04 });
-    [[-1.9, -0.9, 0.95], [1.8, 0.7, 1.18], [0.2, -2.1, 0.88], [-0.4, 1.9, 1.08]].forEach(([tx, tz, sc]) => {
-      const pine = createWailingPine(sc, woodMat, leafMat);
-      pine.position.set(tx, 0, tz);
-      forestGroup.add(pine);
-    });
-    const forestSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("WAILING FOREST", "HUNT · INVESTIGATE · LOOT", "#34d399") })
-    );
-    forestSign.position.set(0, 4.4, 0.8);
-    forestGroup.add(forestSign);
-    this.registerChamber(forestGroup, {
-      id: "forest",
-      floor: "OUTER REALM · EAST",
-      title: "Forest of Wailing Souls",
-      description: "Cross paths with The Wailing Huntsman and Hollow Stag-Keeper. Hunt trophies and unlock hidden paths.",
-      meta: "Combat · Investigation · Tribute",
-      href: "/HTML/blackthorn-forest.html",
-      accent: "#34d399"
-    });
-
-    // 3. Shrine of the Nether Emperor (0, 0, 16)
-    const shrineGroup = new THREE.Group();
-    shrineGroup.position.set(0, -0.18, 16);
-    const shrineDais1 = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.1, 0.42, 8), stoneTrim);
-    shrineDais1.position.y = 0.21;
-    const shrineDais2 = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 0.36, 8), goldMat);
-    shrineDais2.position.y = 0.6;
-    [[-2.1, -2.1], [2.1, -2.1], [-2.1, 2.1], [2.1, 2.1]].forEach(([ox, oz]) => {
-      const obelisk = makeBox(0.38, 1.85, 0.38, stoneMat);
-      obelisk.position.set(ox, 1.25, oz);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.52, 4), goldMat);
-      tip.position.set(ox, 2.43, oz);
-      tip.rotation.y = Math.PI / 4;
-      shrineGroup.add(obelisk, tip);
-    });
-    const shrineShadow = createContactShadow(2.2, 0.42);
-    shrineShadow.position.y = 0.79;
-    const rubyCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.95, 0),
-      new THREE.MeshStandardMaterial({ color: "#fb7185", emissive: "#be123c", emissiveIntensity: 1.05, roughness: 0.12, metalness: 0.55 })
-    );
-    rubyCrystal.position.set(0, 2.1, 0);
-    this.animatedProps.push({ mesh: rubyCrystal, speed: 1.1, baseY: 2.1 });
-    const shrineSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 1.1),
-      new THREE.MeshBasicMaterial({ map: makePlacardTexture("EMPEROR'S SHRINE", "SACRIFICE FOR <30S CARDS", "#fb7185") })
-    );
-    shrineSign.position.set(0, 3.9, 0.8);
-    shrineGroup.add(shrineDais1, shrineDais2, shrineShadow, rubyCrystal, shrineSign);
-    this.registerChamber(shrineGroup, {
-      id: "shrine",
-      floor: "OUTER REALM · SOUTH",
-      title: "Shrine of the Nether Emperor",
-      description: "Sacrifice earned Soul Tribute at the altar to claim rare Shrine Gallery Cards for <30s video downloads.",
-      meta: "Sacrifice · Under-30s Video Cards",
-      href: "/HTML/sealed-shrine.html",
-      accent: "#fb7185"
-    });
-
-    outerGroup.add(villageGroup, forestGroup, shrineGroup);
-    this.scene.add(outerGroup);
-    this.floorGroups.outer = outerGroup;
+  async loadImperialAccess() {
+    try {
+      const response = await fetch("/api/identity", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      const identity = data?.identity;
+      this.currentIdentity = identity || null;
+      const permissions = Array.isArray(identity?.permissions) ? identity.permissions : [];
+      this.canAccessImperial = identity?.rank === "Emperor" || permissions.some(permission => String(permission).startsWith("ADMIN_"));
+      this.viewport.dataset.imperialAccess = String(this.canAccessImperial);
+    } catch {
+      this.canAccessImperial = false;
+      this.viewport.dataset.imperialAccess = "false";
+    }
   }
 
   focusFloor(floorKey) {
-    const key = FLOOR_PRESETS[floorKey] ? floorKey : "all";
+    const key = FLOOR_PRESETS[floorKey] ? floorKey : "f1";
     this.activeFloor = key;
     this.viewport.dataset.floor = key;
 
@@ -676,39 +993,54 @@ class InteractiveCastleWorld {
       btn.classList.toggle("active", btn.dataset.floor === key);
     });
 
-    Object.entries(this.floorGroups).forEach(([gKey, group]) => {
-      let show = true;
-      if (key === "b1" && (gKey === "f1" || gKey === "f2" || gKey === "f3")) show = false;
-      if (key === "f1" && (gKey === "f2" || gKey === "f3")) show = false;
-      if (key === "f2" && gKey === "f3") show = false;
-      group.visible = show;
-    });
+    // First-person exploration keeps connected floors visible together.
+    Object.values(this.floorGroups).forEach((group) => { group.visible = true; });
 
-    const preset = FLOOR_PRESETS[key];
-    this.tweenCamera(preset.pos, preset.target);
+    // Floor selection changes the visible architectural layer; it does not switch to an orbit camera.
     if (this.isSoftware) this.requestRender();
   }
 
   tweenCamera(pos, target) {
-    if (this.isSoftware) {
-      this.camera.position.copy(pos);
-      this.controls.target.copy(target);
-      this.controls.update();
-      this.requestRender();
-      return;
-    }
-    this.desiredCameraPos = pos.clone();
-    this.desiredTargetPos = target.clone();
-    this.isTweening = true;
+    // Preserve first-person eye height. Floor transitions will be physical stair/door routes.
+    this.camera.position.y = 1.7;
+    this.camera.lookAt(target.x, 1.7, target.z);
   }
 
   openPreview(meta) {
     if (!meta) return;
+    if (meta.rankRequirement && !this.currentIdentity) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "BIND YOUR SIGNET BEFORE ENTERING A PRIVATE CHAMBER."; tip.hidden = false; }
+      return;
+    }
+    if (meta.rankRequirement && getRankIndex(this.currentIdentity?.rank) < getRankIndex(meta.rankRequirement)) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "THIS CHAMBER REQUIRES " + meta.rankRequirement.toUpperCase() + " RANK."; tip.hidden = false; }
+      return;
+    }
+    if (meta.permissionRequirement && !(this.currentIdentity?.permissions || []).includes(meta.permissionRequirement)) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "YOUR SIGNET DOES NOT CARRY THE REQUIRED CHAMBER PERMISSION."; tip.hidden = false; }
+      return;
+    }
+    if (meta.action === "door" && this.greatHallDoor) {
+      this.greatHallDoorOpen = !this.greatHallDoorOpen;
+      this.greatHallDoor.rotation.y = this.greatHallDoorOpen ? -Math.PI * 0.48 : 0;
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) {
+        tip.textContent = this.greatHallDoorOpen ? "THE GREAT DOORS STAND OPEN" : "THE GREAT DOORS ARE CLOSED";
+        tip.hidden = false;
+      }
+      return;
+    }
     this.selectedChamber = meta;
     this.viewport.dataset.selectedRoom = meta.id;
 
     if (meta.action === "scroll") {
       this.openRoyalScroll();
+    }
+    if (meta.action === "resident") {
+      this.requestResidentInteraction(meta);
     }
 
     const card = document.getElementById("chamber-preview-card");
@@ -728,12 +1060,78 @@ class InteractiveCastleWorld {
     if (meta.action === "scroll") {
       enterBtn.textContent = "UNROLL ROYAL SCROLL";
       enterBtn.href = "#royal-scroll-drawer";
+      enterBtn.hidden = false;
+    } else if (meta.action === "resident") {
+      enterBtn.textContent = "CLOSE CONVERSATION";
+      enterBtn.href = "#";
+      enterBtn.hidden = false;
+      enterBtn.onclick = (event) => {
+        event.preventDefault();
+        card.hidden = true;
+        this.firstPerson?.closeInteraction();
+      };
     } else {
       enterBtn.textContent = "ENTER CHAMBER";
-      enterBtn.href = meta.href;
+      enterBtn.href = meta.href || "#";
+      enterBtn.hidden = false;
+      enterBtn.onclick = null;
     }
     card.style.borderColor = meta.accent || "#d4af37";
     card.hidden = false;
+  }
+
+  async loadCastleStaff() {
+    try {
+      const response = await fetch("/api/castle-staff", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      const staff = Array.isArray(data.npcs) ? data.npcs : [];
+      const byRole = new Map(staff.map(npc => [npc.metadata?.role, npc]));
+      for (const resident of this.residents) {
+        const meta = resident.userData.residentMeta;
+        const npc = byRole.get(meta.residentRole);
+        if (npc) {
+          meta.npcId = npc.id;
+          meta.location = npc.location;
+          meta.availableActions = npc.available_actions || ["talk"];
+          meta.description = npc.description || meta.description;
+          resident.visible = true;
+        } else if (meta.residentRole === "imperial_attendant") {
+          resident.visible = false;
+        }
+      }
+    } catch {
+      // Keep ordinary household residents available with their authored
+      // orientation dialogue; restricted imperial staff stay hidden.
+    }
+  }
+
+  async requestResidentInteraction(meta) {
+    if (!meta?.npcId || !meta.location) return;
+    try {
+      const response = await fetch("/api/castle-staff", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "interact",
+          location: meta.location,
+          npcId: meta.npcId,
+          interaction: "talk"
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        meta.description = data.error || "The household member cannot speak with you at present.";
+      } else {
+        const result = data.result || {};
+        meta.description = result.message || result.dialogue || meta.description;
+      }
+      const desc = document.getElementById("chamber-card-desc");
+      if (desc && this.selectedChamber?.id === meta.id) desc.textContent = meta.description;
+    } catch {
+      // The authored dialogue remains visible if the staff registry is offline.
+    }
   }
 
   async openRoyalScroll() {
@@ -760,7 +1158,7 @@ class InteractiveCastleWorld {
           const empty = document.createElement("p");
           empty.style.fontSize = "0.72rem";
           empty.style.color = "#988fa3";
-          empty.textContent = "No bound souls recorded on the Royal Scroll yet.";
+          empty.textContent = "No members are listed in the public registry yet.";
           listEl.appendChild(empty);
         } else {
           rows.forEach((entry, idx) => {
@@ -774,10 +1172,7 @@ class InteractiveCastleWorld {
             sub.className = "scroll-leader-sub";
             sub.textContent = `${entry.rank}${entry.title ? " · " + entry.title : ""} · ${entry.chamber}`;
             left.append(name, sub);
-            const score = document.createElement("span");
-            score.className = "scroll-leader-score";
-            score.textContent = `⚡ ${entry.soulTribute}`;
-            row.append(left, score);
+            row.append(left);
             listEl.appendChild(row);
           });
         }
@@ -830,24 +1225,7 @@ class InteractiveCastleWorld {
       dockToggle.textContent = collapsed ? "▴ SHOW CONTROLS" : "▾ HIDE CONTROLS";
     });
 
-    document.getElementById("map-zoom-in")?.addEventListener("click", () => {
-      _scratchDir.copy(this.camera.position).sub(this.controls.target).multiplyScalar(0.8);
-      if (_scratchDir.length() >= 7) {
-        this.camera.position.copy(this.controls.target).add(_scratchDir);
-        this.controls.update();
-        if (this.isSoftware) this.requestRender();
-      }
-    });
-
-    document.getElementById("map-zoom-out")?.addEventListener("click", () => {
-      _scratchDir.copy(this.camera.position).sub(this.controls.target).multiplyScalar(1.22);
-      if (_scratchDir.length() <= 54) {
-        this.camera.position.copy(this.controls.target).add(_scratchDir);
-        this.controls.update();
-        if (this.isSoftware) this.requestRender();
-      }
-    });
-
+    // Camera zoom controls are intentionally not bound in first-person mode.
     document.getElementById("map-reset-view")?.addEventListener("click", () => this.focusFloor("all"));
     document.getElementById("open-royal-scroll-btn")?.addEventListener("click", () => this.openRoyalScroll());
     document.getElementById("close-royal-scroll-btn")?.addEventListener("click", () => {
@@ -920,7 +1298,7 @@ class InteractiveCastleWorld {
       if (e.key === "o" || e.key === "O") this.focusFloor("outer");
     });
 
-    this.focusFloor(this.activeFloor);
+    this.focusFloor("f1");
   }
 
   async initEntranceGate() {
@@ -943,6 +1321,8 @@ class InteractiveCastleWorld {
           gate.hidden = true;
           this.viewport.dataset.bound = "true";
           this.focusFloor(this.activeFloor);
+          this.loadCastleStaff();
+           this.loadImperialAccess();
           return;
         }
       }
@@ -1029,6 +1409,8 @@ class InteractiveCastleWorld {
           gate.hidden = true;
           this.viewport.dataset.bound = "true";
           this.focusFloor("f1");
+          this.loadCastleStaff();
+           this.loadImperialAccess();
         }
       } catch (err) {
         if (statusEl) statusEl.textContent = err.message || "Unable to open the castle gate.";
@@ -1048,6 +1430,8 @@ class InteractiveCastleWorld {
       gate.hidden = true;
       this.viewport.dataset.bound = "true";
       this.focusFloor("f1");
+      this.loadCastleStaff();
+           this.loadImperialAccess();
     });
 
     nameInput?.addEventListener("keydown", (e) => { if (e.key === "Enter") submitBtn?.click(); });
@@ -1058,7 +1442,6 @@ class InteractiveCastleWorld {
     if (this._renderRaf) return;
     this._renderRaf = requestAnimationFrame(() => {
       this._renderRaf = 0;
-      this.controls.update();
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -1070,23 +1453,25 @@ class InteractiveCastleWorld {
     this._lastTime = now;
     const t = now * 0.001;
 
-    for (const prop of this.animatedProps) {
-      prop.mesh.rotation.y += 0.72 * dt * prop.speed;
-      prop.mesh.position.y = prop.baseY + Math.sin(t * 1.6 * prop.speed) * 0.08;
+    if (!this.reducedMotion) {
+      for (const prop of this.animatedProps) {
+        prop.mesh.rotation.y += 0.72 * dt * prop.speed;
+        prop.mesh.position.y = prop.baseY + Math.sin(t * 1.6 * prop.speed) * 0.08;
+      }
     }
 
     if (this.isTweening && this.desiredCameraPos && this.desiredTargetPos) {
       const alpha = 1 - Math.exp(-5.5 * dt);
       this.camera.position.lerp(this.desiredCameraPos, alpha);
-      this.controls.target.lerp(this.desiredTargetPos, alpha);
+      this.camera.lookAt(this.desiredTargetPos);
       if (this.camera.position.distanceTo(this.desiredCameraPos) < 0.04) {
         this.camera.position.copy(this.desiredCameraPos);
-        this.controls.target.copy(this.desiredTargetPos);
+        this.camera.lookAt(this.desiredTargetPos);
         this.isTweening = false;
       }
     }
 
-    this.controls.update();
+    this.firstPerson?.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }

@@ -30,7 +30,7 @@
       <h1 id="main-title" data-text="FLOOR 2 · TEN ARCHIVE VAULTS">FLOOR 2 · TEN ARCHIVE VAULTS</h1>
       <p id="lore-subtitle" class="gallery-subtitle">Each corridor bears its own sovereign color seal. Enter any vault to inspect plates or prepare for direct uploads.</p>
       <div class="gallery-header-actions">
-        <button id="enter-3d-gallery-btn" class="interactive enter-3d-vault-btn" type="button">🌌 ENTER 3D VAULT STAGE</button>
+        <button id="enter-3d-gallery-btn" class="interactive enter-3d-vault-btn" type="button">🌌 ENTER 3D GALLERY CORRIDOR</button>
       </div>
     </header>
 
@@ -38,9 +38,9 @@
 
     <section id="open-archive-container" class="hidden" aria-label="Open archive">
       <div class="archive-toolbar">
-        <button id="close-archive" class="interactive" type="button">← ALL 10 VAULTS</button>
+        <button id="close-archive" class="interactive" type="button">← ALL 10 CORRIDORS</button>
         <span id="current-folder-name">CORRIDOR I · OTM</span>
-        <button id="enter-3d-vault-btn" class="interactive enter-3d-vault-btn" type="button">🌌 3D VAULT WALK</button>
+        <button id="enter-3d-vault-btn" class="interactive enter-3d-vault-btn" type="button">🌌 WALK GALLERY CORRIDOR</button>
         <input type="search" id="archive-search" placeholder="Search plate ID..." autocomplete="off">
       </div>
       <div id="archive-grid" class="archive-grid"></div>
@@ -109,12 +109,13 @@
         </div>
       </div>
       <button id="theater-next" class="theater-nav interactive" type="button" aria-label="Next plate">⟩</button>
-      <span id="swipe-hint">SWIPE / ARROW KEYS TO TRAVERSE</span>
+      <span id="swipe-hint">SWIPE TO TRAVERSE</span>
     </div>
   </div>
 
-  <div id="gallery-3d-stage" class="gallery-3d-stage" hidden role="region" aria-label="3D Interactive Vault Stage">
+  <div id="gallery-3d-stage" class="gallery-3d-stage" hidden role="region" aria-label="First-person 3D Gallery Corridor">
     <canvas id="gallery-3d-canvas" data-testid="gallery-3d-canvas"></canvas>
+    <div class="g3d-first-person-guide" aria-label="Gallery movement controls">W A S D · WALK &nbsp; MOUSE · LOOK &nbsp; E · INSPECT &nbsp; SHIFT · FASTER &nbsp; F · LANTERN &nbsp; ESC · CLOSE / PAUSE</div>
     <div id="g3d-hover-tip" class="g3d-hover-tip" hidden></div>
     <article id="g3d-inspect-card" class="g3d-inspect-card" hidden>
       <img id="g3d-inspect-thumb" alt="Selected gallery plate">
@@ -130,7 +131,7 @@
     <div id="gallery-3d-dock" class="gallery-3d-dock">
       <button id="g3d-dock-toggle" class="g3d-dock-btn" type="button" aria-expanded="true">▾ HIDE CONTROLS</button>
       <div class="g3d-dock-controls">
-        <select id="g3d-vault-select" aria-label="Select 3D vault corridor"></select>
+        <select id="g3d-vault-select" aria-label="Select Gallery Wing corridor"></select>
         <button id="g3d-prev-set" class="g3d-dock-btn" type="button">◀ PREV SET</button>
         <span id="g3d-page-label" class="g3d-page-label">CORRIDOR I · SET 1</span>
         <button id="g3d-next-set" class="g3d-dock-btn" type="button">NEXT SET ▶</button>
@@ -147,7 +148,6 @@
   <script src="/JS/castle-announcements.js"></script>
   <script type="module" src="/JS/gallery.js"></script>
   <script type="module" src="/JS/gallery-3d.js"></script>
-  <script src="/JS/shrine-gallery-cards.js"></script>
   <script src="/JS/gallery-portal.js"></script>
   <script src="/JS/pwa.js"></script>
 </body>

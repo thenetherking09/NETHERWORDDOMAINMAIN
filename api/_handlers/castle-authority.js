@@ -54,11 +54,11 @@ export default async function handler(req, res) {
 
   try {
     let sovereign = await isSovereign(identity.id);
-    const configuredSovereignSignet = cleanString(process.env.NETHER_EMPEROR_SIGNET,100);
+    const configuredSovereignSignet = "NETHERWORLD DOMAIN EMPEROR";
     if (!sovereign && configuredSovereignSignet && identity.signet===configuredSovereignSignet) {
       // The database RPC binds the founder, rank, Imperial chamber, permission,
-      // decree, event and audit record atomically. The environment Signet is
-      // checked again inside the server-only RPC.
+      // decree, event and audit record atomically. The exact canonical Signet
+      // is checked again against the authenticated member inside the RPC.
       await rpc("castle_bind_sovereign",{
         p_member_id:identity.id,
         p_signet:configuredSovereignSignet
@@ -90,14 +90,19 @@ export default async function handler(req, res) {
         canAudit ? supabaseRequest("castle_audit_log?select=id,actor_id,target_id,action,previous_values,new_values,reason,source,decree_id,event_id,created_at&order=created_at.desc&limit=100") : Promise.resolve({data:[]}),
         canAudit ? supabaseRequest("imperial_decrees?select=id,decree_number,actor_id,target_id,action,previous_values,new_values,reason,created_at&order=created_at.desc&limit=100") : Promise.resolve({data:[]})
       ]);
+      const profileRows = canUsers ? (await supabaseRequest("member_world_profiles?select=member_id,rank,title,title_code,chamber&limit=1000")).data || [] : [];
+      const profileMap = new Map(profileRows.map(row => [row.member_id,row]));
+      const registryMembers = (members.data || []).map(member => ({...member,profile:profileMap.get(member.id)||null}));
+      const memberPermissions = sovereign ? (await supabaseRequest("member_permissions?select=member_id,permission,granted&granted=eq.true&revoked_at=is.null&or=(expires_at.is.null,expires_at.gt."+encodeURIComponent(new Date().toISOString())+")")).data || [] : [];
       return json(res,200,{
         success:true,
-        authority:{isSovereign:sovereign,permissions:identity.permissions || []},
+        authority:{isSovereign:sovereign,signet:identity.signet,permissions:identity.permissions || []},
         ranks:["Commoner","Baron","Viscount","Count","Marquis","Duke","King","Emperor"],
         capacity:capacity.data || [],
         titles:titles.data || [],
         permissionCatalog:(catalog.data || []).filter(x => sovereign || !x.sovereign_only_grant),
-        members:members.data || [],
+        members:registryMembers,
+        memberPermissions,
         chambers:chambers.data || [],
         config:(config.data || [])[0] || null,
         challenges:challenges.data || [],
@@ -206,7 +211,7 @@ export default async function handler(req, res) {
       if (targetId!==identity.id && !sovereign) return json(res,403,{success:false,error:"Only the Emperor may submit a challenge for another member."});
       const rank=cleanString(body.targetRank,30);
       const reason=cleanString(body.reason,1000);
-      if (!RANKS.has(rank)) return json(res,400,{success:false,error:"Invalid challenge rank."});
+      if (!RANKS.has(rank) || rank==="Emperor") return json(res,400,{success:false,error:"The Emperor cannot be challenged or obtained through rank challenges."});
       const result=await rpc("castle_submit_rank_challenge",{
         p_actor_id:identity.id,p_target_member_id:targetId,p_target_rank:rank,p_reason:reason || null
       });

@@ -99,7 +99,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const meta = RANK_META[rank] || RANK_META.Commoner;
     const chamber = currentIdentity?.chamber || "Unchosen Chamber";
     const title = currentIdentity?.title || "";
-    const tribute = Number(currentIdentity?.soulTribute || 0);
     const perms = Array.isArray(currentIdentity?.permissions) ? currentIdentity.permissions : [];
 
     const sealBadge = $("profile-seal-badge");
@@ -129,11 +128,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
-    if ($("profile-tribute")) $("profile-tribute").textContent = String(tribute);
     if ($("history-rank")) $("history-rank").textContent = rank;
     if ($("history-chamber")) $("history-chamber").textContent = chamber;
     if ($("history-title")) $("history-title").textContent = title || "—";
-    if ($("history-tribute")) $("history-tribute").textContent = String(tribute);
     if ($("chamber-current-label")) $("chamber-current-label").textContent = `Current Chamber: ${chamber}`;
 
     // Privilege matrix
@@ -146,7 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         { label: "Noble Chambers (Baron+)", unlocked: hasMinimumRank(rank, "Baron") || perms.includes("chamber.special") },
         { label: "Priority Summons", unlocked: hasMinimumRank(rank, "Baron") || perms.includes("contact.priority") },
         { label: "Royal Correspondence (Count+)", unlocked: hasMinimumRank(rank, "Count") || perms.includes("contact.royal_correspondence") },
-        { label: "Emperor's Control (F3)", unlocked: rank === "Emperor" }
+        { label: "Imperial Administration (authorized)", unlocked: rank === "Emperor" || perms.some(permission => permission.startsWith("ADMIN_")) }
       ];
       baseChecks.forEach(item => {
         const chip = document.createElement("span");
@@ -617,7 +614,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     await refreshLibrary(true);
-    $("profile-note").textContent = "Your Grimoire, Chamber, and Shrine Cards are synced to your signet.";
+    $("profile-note").textContent = "Your Grimoire and Chamber of Souls are synced to your Signet.";
     $("profile-note").classList.remove("error");
   } catch (error) {
     $("profile-signet").textContent = localStorage.getItem("user-signet") || "UNBOUND SOUL";

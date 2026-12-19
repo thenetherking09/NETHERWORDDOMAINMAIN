@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/CSS/gothic-theme.css">
     <link rel="stylesheet" href="/CSS/castle-hud.css">
     <link rel="stylesheet" href="/CSS/admin.css">
+    <link rel="stylesheet" href="/CSS/imperial-authority.css">
     <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body class="admin-body">
@@ -30,110 +31,19 @@
         <header class="admin-header">
             <div class="admin-header-actions">
                 <a href="/HTML/index.html" id="back-to-nexus">← RETURN TO 3D CASTLE</a>
-                <a href="/HTML/contact.html" id="admin-community-link">✉ COMMUNITY HALL</a>
+                <a href="/admin/authority.html">OPEN SIGNET AUTHORITY</a>
+                <a href="/HTML/contact.html" id="admin-community-link">✉ ENVOY WALKWAY</a>
                 <button id="admin-logout-btn" class="admin-logout-btn interactive" type="button">LOG OUT</button>
             </div>
             <h1>FLOOR 3 · EMPEROR'S CONTROL</h1>
-            <p>Govern the Royal Registry (Commoner → King), broadcast voice decrees, moderate souls, and curate all 10 Gallery vaults.</p>
+            <p>Govern the castle's member registry, imperial decrees, ten Gallery Wing corridors, chamber access, staff, community and realm systems.</p>
         </header>
 
-        <section class="admin-section" id="royal-registry">
-            <h2>ROYAL REGISTRY — RANK, CHAMBER &amp; PRIVILEGES</h2>
-            <p class="config-help">All visitors begin as Commoner. Promotions via Control Room rise through Baron → Viscount → Count → Marquise → King. Every decree posts to the Community Room Decrees feed and triggers the castle-wide voice-over.</p>
-            <div class="registry-grid">
-                <label>SELECT SOUL
-                    <select id="registry-member"><option value="">Loading souls...</option></select>
-                </label>
-                <label>RANK (CAPPED AT KING)
-                    <select id="registry-rank">
-                        <option value="Commoner">Commoner</option>
-                        <option value="Baron">Baron</option>
-                        <option value="Viscount">Viscount</option>
-                        <option value="Count">Count</option>
-                        <option value="Marquise">Marquise</option>
-                        <option value="King">King (Highest Noble Promotion)</option>
-                    </select>
-                    <span class="registry-cap-note">Emperor rank is locked solely to the configured sovereign signet.</span>
-                </label>
-                <label>CHAMBER
-                    <input id="registry-chamber" list="chamber-suggestions" maxlength="80" placeholder="War Chamber / Royal Library / Ashen Alcove...">
-                    <datalist id="chamber-suggestions">
-                        <option value="Unchosen Chamber">
-                        <option value="Ashen Alcove">
-                        <option value="Candlelit Study">
-                        <option value="Obsidian Cell">
-                        <option value="Velvet Bower">
-                        <option value="Moonlit Cloister">
-                        <option value="War Chamber">
-                        <option value="Royal Library">
-                        <option value="Treasury">
-                        <option value="Council Chamber">
-                    </datalist>
-                </label>
-                <label>HONORARY TITLE <input id="registry-title" maxlength="80" placeholder="Optional title"></label>
-                <div class="registry-permissions">
-                    <strong>SPECIAL PRIVILEGES</strong>
-                    <label><input type="checkbox" value="oracle.deep_archive"> Oracle Deep Archive</label>
-                    <label><input type="checkbox" value="oracle.memory_vault"> Oracle Memory Vault</label>
-                    <label><input type="checkbox" value="oracle.vision_chamber"> Oracle Vision Chamber</label>
-                    <label><input type="checkbox" value="oracle.creation_chamber"> Oracle Creation Chamber</label>
-                    <label><input type="checkbox" value="contact.priority"> Priority Summons</label>
-                    <label><input type="checkbox" value="contact.royal_correspondence"> Royal Correspondence</label>
-                    <label><input type="checkbox" value="contact.direct_royal_channel"> Direct Royal Channel</label>
-                    <label><input type="checkbox" value="gallery.special_download"> Special Gallery Downloads</label>
-                    <label><input type="checkbox" value="gallery.hall_of_fame"> Hall of Fame Access</label>
-                    <label><input type="checkbox" value="gallery.bind_relic"> Bind Special Relics</label>
-                    <label><input type="checkbox" value="shrine.tier_1"> Shrine Tier I</label>
-                    <label><input type="checkbox" value="shrine.tier_2"> Shrine Tier II</label>
-                    <label><input type="checkbox" value="shrine.tier_3"> Shrine Tier III</label>
-                    <label><input type="checkbox" value="shrine.forbidden_offerings"> Forbidden Offerings</label>
-                    <label><input type="checkbox" value="village.noble_market"> Noble Village Market</label>
-                    <label><input type="checkbox" value="village.trade_license"> Trade License</label>
-                    <label><input type="checkbox" value="forest.hidden_paths"> Hidden Forest Paths</label>
-                    <label><input type="checkbox" value="community.council"> Council Chamber</label>
-                    <label><input type="checkbox" value="archive.forbidden"> Forbidden Archive</label>
-                    <label><input type="checkbox" value="chamber.special"> Special Chamber Access</label>
-                </div>
-                <label style="grid-column:1/-1;">DECREE REASON <textarea id="registry-reason" rows="2" maxlength="500" placeholder="Why is this registry change being made?"></textarea></label>
-                <p class="registry-announce">EVERY REGISTRY CHANGE TRIGGERS CASTLE BROADCAST, COMMUNITY DECREE &amp; VOICE-OVER.</p>
-                <button id="registry-save" class="interactive" type="button" style="grid-column:1/-1;">SEAL ROYAL REGISTRY DECREE</button>
-                <span id="registry-status" role="status" aria-live="polite"></span>
-            </div>
-        </section>
-
-        <section class="admin-section" id="gallery-reward-pool">
-            <h2>SHRINE — GALLERY CARD REWARD POOL (&lt;30s VIDEOS)</h2>
-            <p class="config-help">Configure verified local gallery clips (bucket: <code>local</code>) or Supabase Storage videos shorter than 30 seconds. Members earn these cards by sacrificing Soul Tribute at the Shrine.</p>
-            <div class="registry-grid">
-                <div class="reward-preset-row">
-                    <button id="reward-fill-local" class="moderation-btn" type="button">PREFILL LOCAL OTM CLIP (&lt;30s)</button>
-                </div>
-                <label>CARD TITLE <input id="reward-title" maxlength="100" placeholder="Ashen Vision"></label>
-                <label>RARITY <select id="reward-rarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="epic">Epic</option><option value="legendary">Legendary</option></select></label>
-                <label>MEDIA BUCKET ('local' or Storage Bucket) <input id="reward-bucket" maxlength="63" placeholder="local or gallery-rewards"></label>
-                <label>MEDIA OBJECT PATH <input id="reward-path" maxlength="500" placeholder="Otm/Clips/349-352 Kkusum - Episode 776-777.mp4"></label>
-                <label>VIDEO DURATION (SECONDS &lt;30) <input id="reward-duration" type="number" min="0" max="29.999" step="0.001" placeholder="18.5"></label>
-                <label>TRIBUTE COST <input id="reward-cost" type="number" min="1" max="1000000" step="1" value="25"></label>
-                <label>DROP WEIGHT <input id="reward-weight" type="number" min="1" max="10000" step="1" value="1"></label>
-                <label><span>REWARD ACTIVE</span><select id="reward-active"><option value="true">Active</option><option value="false">Inactive</option></select></label>
-                <button id="reward-save" class="interactive" type="button" style="grid-column:1/-1;">SEAL GALLERY CARD REWARD</button>
-                <span id="reward-status" role="status" aria-live="polite"></span>
-            </div>
-            <div id="reward-list" class="reward-list" aria-live="polite"></div>
-        </section>
-
-        <section class="admin-section" id="world-command">
-            <h2>LIVING NETHERWORLD COMMAND</h2>
-            <p class="config-help">Monitor and steer world-state signals across the castle and outer grounds.</p>
-            <div class="config-box realm-command-grid">
-                <div><strong id="admin-discovery-count">0</strong><span> DISCOVERIES</span></div>
-                <div><strong id="admin-sigil-count">0</strong><span> SIGILS</span></div>
-                <div><strong id="admin-event-count">0</strong><span> EVENTS</span></div>
-                <label>REALM MOOD <select id="admin-realm-mood"><option>WATCHFUL</option><option>ATTENTIVE</option><option>UNSTABLE</option><option>HOSTILE</option><option>VEILED</option><option>TRIUMPHANT</option></select></label>
-                <button id="admin-seal-shrine" class="interactive" type="button">TOGGLE SHRINE SEAL</button>
-                <button id="admin-reset-realm" class="interactive" type="button">RESET LOCAL WORLD STATE</button>
-            </div>
-            <span id="admin-world-status"></span>
+        <section class="admin-section" id="imperial-authority-panel">
+            <h2>IMPERIAL SANCTUM · AUTHORITY REGISTRY</h2>
+            <p class="config-help">Rank, title, chamber access and administrative permissions remain separate. Every privileged operation is validated by the server against the current Signet.</p>
+            <span data-authority-status role="status" aria-live="polite">Awaiting authority registry…</span>
+            <div id="imperial-authority-body" data-authority-body></div>
         </section>
 
         <section class="admin-section" id="realm-analytics">
@@ -151,12 +61,12 @@
         </section>
 
         <section class="admin-section">
-            <h2>ALL 10 GALLERY VAULTS · VISITOR ENGAGEMENT</h2>
+            <h2>ALL 10 GALLERY CORRIDORS · VISITOR ENGAGEMENT</h2>
             <div id="metrics-container" class="metrics-grid"></div>
         </section>
 
         <section class="admin-section" id="gallery-control">
-            <h2>HALL OF FAME &amp; GALLERY PORTAL (ALL 10 CORRIDORS)</h2>
+            <h2>GALLERY WING · HALL OF FAME &amp; TEN CORRIDORS</h2>
             <p class="config-help">Choose images across all 10 vaults that appear in Hall of Fame (X) and clips used by the Gallery portal.</p>
 
             <div class="selection-group">
@@ -188,7 +98,7 @@
         </section>
 
         <section class="admin-section" id="atmosphere">
-            <h2>SPECIAL EFFECTS &amp; REALM ATMOSPHERE</h2>
+            <h2>CASTLE ATMOSPHERE &amp; ACCESSIBILITY</h2>
             <div id="effects-panel" class="config-box">
                 <label for="special-effect-select">Active Special Effect:</label>
                 <select id="special-effect-select">
@@ -207,17 +117,14 @@
             <div id="community-ledger"></div>
         </section>
 
-        <section class="admin-section" id="soul-ledger">
-            <h2>SOUL LEDGER MODERATION</h2>
-            <div id="admin-ledger-list"></div>
-        </section>
-    </div>
+        </div>
 
     <script src="/JS/global.js"></script>
     <script src="/gallery/clips.js"></script>
     <script src="/JS/netherworld-state.js"></script>
     <script type="module" src="/JS/castle-hud.js"></script>
     <script type="module" src="/JS/admin.js"></script>
+    <script type="module" src="/JS/imperial-authority.js"></script>
     <script src="/JS/pwa.js"></script>
     <script src="/JS/castle-announcements.js"></script>
 </body>
