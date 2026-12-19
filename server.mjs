@@ -16,6 +16,8 @@ const ROUTES = new Map([
   ["/map.html", "/HTML/map.html"],
   ["/gallery", "/HTML/gallery.html"],
   ["/gallery.html", "/HTML/gallery.html"],
+  ["/upper-floors", "/HTML/gallery-and-sanctum.html"],
+  ["/upper-floors.html", "/HTML/gallery-and-sanctum.html"],
   ["/gallery/otm", "/HTML/gallery-otm.html"],
   ["/gallery/otm.html", "/HTML/gallery-otm.html"],
   ["/gallery/otn", "/HTML/gallery.html"],
