@@ -979,6 +979,11 @@ class InteractiveCastleWorld {
 
   openPreview(meta) {
     if (!meta) return;
+    if (meta.rankRequirement && !this.currentIdentity) {
+      const tip = document.getElementById("castle-hover-tip");
+      if (tip) { tip.textContent = "BIND YOUR SIGNET BEFORE ENTERING A PRIVATE CHAMBER."; tip.hidden = false; }
+      return;
+    }
     if (meta.rankRequirement && getRankIndex(this.currentIdentity?.rank) < getRankIndex(meta.rankRequirement)) {
       const tip = document.getElementById("castle-hover-tip");
       if (tip) { tip.textContent = "THIS CHAMBER REQUIRES " + meta.rankRequirement.toUpperCase() + " RANK."; tip.hidden = false; }
