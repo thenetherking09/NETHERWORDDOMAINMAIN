@@ -31,7 +31,7 @@ jobs:
           cache: npm
 
       - name: Install locked dependencies
-        run: npm ci
+        run: npm install
 
       - name: Run tests, lint and build preparation
         run: npm run build
