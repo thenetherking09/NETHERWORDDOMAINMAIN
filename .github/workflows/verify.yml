@@ -40,19 +40,43 @@ jobs:
 
       - name: Validate consolidated database SQL
         run: |
-          python -m pip install --disable-pip-version-check pglast
+          python -m pip install --disable-pip-version-check "pglast==7.25"
           python - <<'PY'
+          import re
           from pathlib import Path
-          from pglast import parse_sql
+          from pglast import parse_sql, parse_plpgsql
 
           migration = Path("database/netherworld_castle_completion.sql")
           source = migration.read_text(encoding="utf-8")
           parse_sql(source)
-          if "NETHERWORLD DOMAIN EMPEROR" not in source:
-              raise SystemExit("Canonical Emperor Signet invariant is missing.")
-          if "castle_private_messages" not in source or "castle_member_encryption_keys" not in source:
-              raise SystemExit("Private correspondence schema is incomplete.")
-          print(f"Validated PostgreSQL SQL syntax: {migration}")
+
+          function_pattern = re.compile(
+              r"create\\s+(?:or\\s+replace\\s+)?function\\s+public\\.[a-z_][a-z0-9_]*"
+              r"\\s*\\(.*?\\)\\s*returns\\b.*?\\blanguage\\s+plpgsql\\b"
+              r".*?\\bas\\s+(\\$\\$|\\$[a-z_][a-z0-9_]*\\$).*?\\1\\s*;",
+              re.IGNORECASE | re.DOTALL,
+          )
+          functions = list(function_pattern.finditer(source))
+          if not functions:
+              raise SystemExit("No PL/pgSQL functions were found to validate.")
+          for function in functions:
+              parse_plpgsql(function.group(0))
+
+          do_pattern = re.compile(r"\\bdo\\s+(\\$\\$|\\$[a-z_][a-z0-9_]*\\$).*?\\1\\s*;", re.IGNORECASE | re.DOTALL)
+          for block in do_pattern.finditer(source):
+              parse_plpgsql(block.group(0))
+
+          required = (
+              "NETHERWORLD DOMAIN EMPEROR",
+              "castle_can_route_to_access_point",
+              "world_npcs_active_identity_uidx",
+              "castle_private_messages",
+              "castle_member_encryption_keys",
+          )
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit(f"Required castle migration elements are missing: {missing}")
+          print(f"Validated PostgreSQL SQL and {len(functions)} PL/pgSQL functions: {migration}")
           PY
 
       - name: Run tests, lint and build preparation
