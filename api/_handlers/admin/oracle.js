@@ -15,7 +15,7 @@ export default async function handler(req,res) {
       return json(res,200,{
         success:true,
         settings:settings.data?.[0] || null,
-        recentMemory:(memory.data||[]).map(row=>({memberSignet:row.member_signet,updatedAt:row.updated_at,hasMember:!!row.member_signet})),
+        recentMemory:(memory.data||[]).map(row=>({updatedAt:row.updated_at,hasMember:!!row.member_signet})),
         storyProgress:progress.data||[]
       });
     }
