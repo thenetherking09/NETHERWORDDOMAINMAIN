@@ -27,3 +27,26 @@ test("castle registry uses membership and noble-title language", async () => {
   assert.match(client, /BASEMENT · CHAMBER OF SOULS/);
   assert.match(client, /this\.focusFloor\(this\.activeFloor\)/);
 });
+
+test("Gallery Wing keeps exactly ten corridors and presents saved content without RPG rewards", async () => {
+  const [rules, html, otm, cleave, tape, client] = await Promise.all([
+    read("../lib/realm-rules.mjs"),
+    read("../HTML/gallery.html"),
+    read("../HTML/gallery-otm.html"),
+    read("../HTML/gallery-cleave.html"),
+    read("../HTML/gallery-tape.html"),
+    read("../JS/gallery.js")
+  ]);
+  assert.match(rules, /galleryRows = \[/);
+  assert.match(rules, /Hall of Fame/);
+  assert.match(html, /SECOND FLOOR · GALLERY WING/);
+  assert.match(html, /CORRIDOR X · HIGHEST HONOURS/);
+  for (const page of [html, otm, cleave, tape]) {
+    assert.match(page, /SAVE IMAGE/);
+    assert.match(page, /SAVE CLIP/);
+    assert.doesNotMatch(page, /BIND IMAGE|BIND CLIP|BOUND SOULS GRIMOIRE|THE EMPEROR'S CHOSEN/i);
+  }
+  assert.match(client, /gallery_item_saved/);
+  assert.match(client, /Curse-scan gameplay was retired/);
+  assert.doesNotMatch(client, /CURSE SCAN|curse_scan|HIGH OMEN|ACTIVE CURSE DETECTED/);
+});
