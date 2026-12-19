@@ -359,7 +359,7 @@ class InteractiveCastleWorld {
       id: "grand-hall-great-doors",
       floor: "FLOOR 1 · GRAND HALL",
       title: "The Great Castle Doors",
-      description: "The monumental entrance to the Netherworld Castle. The outer threshold and gate passage will be connected during the entrance-wing build.",
+      description: "The monumental entrance to the Netherworld Castle. The monumental Dark Castle Gate opens directly onto the Grand Hall, the first public chamber of the domain.",
       meta: "Grand Hall · Main Entrance",
       action: "door",
       accent: "#d6b46a"
@@ -718,7 +718,7 @@ class InteractiveCastleWorld {
     b1Group.add(basementStair);
 
     // ======================================================================
-    // FLOOR 1 (Y = 0): GRAND GUEST HALL + ROYAL SCROLL + LEFT/RIGHT CORRIDORS
+    // FLOOR 1 (Y = 0): GRAND GUEST HALL + FLOOR DIRECTORY + LEFT/RIGHT CORRIDORS
     // ======================================================================
     const f1Group = new THREE.Group();
     const f1Floor = makeBox(14.2, 0.36, 11.2, stoneMat);
