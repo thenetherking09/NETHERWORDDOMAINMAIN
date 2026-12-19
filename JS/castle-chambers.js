@@ -95,7 +95,24 @@ async function load() {
       if (!data.ownAccessList?.length) registryRoot.append(el("p", "No members currently have explicit chamber access."));
       data.ownAccessList?.forEach(access => {
         const row = el("article", undefined, "castle-family-link");
-        row.append(el("strong", (access.member?.displayName || access.member?.signet || "Member") + " · " + access.access_level));
+        row.append(el("strong", access.member?.displayName || access.member?.signet || "Member"));
+        const level = document.createElement("select");
+        ["VISITOR","EDITOR","STEWARD"].forEach(value => {
+          const option = document.createElement("option");
+          option.value = value; option.textContent = value; level.append(option);
+        });
+        level.value = access.access_level;
+        const saveLevel = el("button", "SAVE ROLE");
+        saveLevel.type = "button";
+        saveLevel.addEventListener("click", async () => {
+          saveLevel.disabled = true;
+          try {
+            await request("POST", {action:"set_access_level",chamberId:own.id,memberId:access.member_id,accessLevel:level.value});
+            saveLevel.textContent = "SAVED";
+          } catch (error) {
+            saveLevel.textContent = error.message;
+          } finally { saveLevel.disabled = false; }
+        });
         const revoke = el("button", "REVOKE ACCESS");
         revoke.type = "button";
         revoke.addEventListener("click", async () => {
@@ -108,7 +125,7 @@ async function load() {
             revoke.disabled = false;
           }
         });
-        row.append(revoke);
+        row.append(level, saveLevel, revoke);
         registryRoot.append(row);
       });
 
