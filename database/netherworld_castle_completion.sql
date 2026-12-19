@@ -23,7 +23,7 @@ begin
   ) then
     raise exception 'Cannot add case-insensitive Signet uniqueness: duplicate normalized Signets exist. Resolve duplicates first.';
   end if;
-end
+end;
 $$;
 
 create unique index if not exists members_signet_case_insensitive_uidx
@@ -63,7 +63,7 @@ begin
   end if;
 
   return new;
-end
+end;
 $$;
 
 drop trigger if exists castle_enforce_configured_emperor_profile on public.member_world_profiles;
@@ -115,7 +115,7 @@ begin
   end if;
 
   return new;
-end
+end;
 $$;
 
 drop trigger if exists castle_validate_sovereign_config on public.castle_authority_config;
@@ -143,7 +143,7 @@ begin
     end if;
   end if;
   return new;
-end
+end;
 $$;
 
 drop trigger if exists protect_canonical_emperor_signet_trigger on public.members;
@@ -212,7 +212,7 @@ begin
   on conflict (chamber_key) do nothing;
 
   return new;
-end
+end;
 $$;
 
 drop trigger if exists members_create_personal_castle_chamber on public.members;
@@ -555,7 +555,7 @@ begin
     'memberId',p_target_id,'rank',p_rank,'title',title_row.display_title,
     'floor',target_floor,'personalChamberFloor',0,'eventId',event_id,'decreeId',decree_id
   );
-end
+end;
 $function$;
 
 revoke all on function public.castle_assign_rank(uuid,uuid,text,text,text) from public, anon, authenticated;
@@ -636,7 +636,7 @@ begin
   end if;
 
   return coalesce(v_allowed,false);
-end
+end;
 $$;
 
 -- Check whether a member may be directed to a destination. Unlike passage
@@ -855,7 +855,7 @@ begin
     'location',p_location,'destination',v_destination,'directions',v_directions,
     'visitorRank',v_profile.rank,'visitorTitle',v_profile.title
   );
-end
+end;
 $$;
 
 revoke all on function public.castle_can_route_to_access_point(uuid,text) from public, anon, authenticated;
@@ -970,7 +970,7 @@ begin
   if to_regclass('public.world_quests') is not null then
     execute 'update public.world_quests set active = false where active = true';
   end if;
-end
+end;
 $$;
 
 -- The old Soul Tribute balances, inventories, quests, and reward records are
