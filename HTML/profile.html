@@ -54,6 +54,17 @@
   </section>
 
   <section class="profile-privileges" id="profile-privileges" aria-label="Granted Privileges"></section>
+  <section id="emperor-bootstrap-panel" class="emperor-bootstrap-panel" hidden aria-labelledby="emperor-bootstrap-title">
+    <div class="panel-heading">
+      <span class="eyebrow">FOUNDER IDENTITY VERIFICATION</span>
+      <h2 id="emperor-bootstrap-title">IMPERIAL SIGNET BINDING</h2>
+    </div>
+    <p>This exact Signet is reserved for the sole Emperor. Binding requires the separate one-time bootstrap key configured by the owner in Vercel. The Signet text alone never grants authority.</p>
+    <label for="emperor-bootstrap-key">One-time founder verification key</label>
+    <input id="emperor-bootstrap-key" type="password" autocomplete="off" placeholder="Enter the server-configured bootstrap key">
+    <button id="emperor-bootstrap-submit" type="button">VERIFY &amp; BIND THE EMPEROR SIGNET</button>
+    <p id="emperor-bootstrap-status" role="status" aria-live="polite"></p>
+  </section>
 
   <section class="profile-stats">
     
@@ -215,6 +226,7 @@
 <script type="module" src="/JS/castle-hud.js"></script>
 <script type="module" src="/JS/profile.js"></script>
 <script type="module" src="/JS/private-messages.js"></script>
+<script type="module" src="/JS/emperor-bootstrap.js"></script>
 <script type="module" src="/JS/castle-notifications.js"></script>
 <script type="module" src="/JS/castle-family.js"></script>
 <script type="module" src="/JS/castle-chambers.js"></script>
