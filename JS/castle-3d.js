@@ -1088,7 +1088,7 @@ class InteractiveCastleWorld {
       const identity = data?.identity;
       this.currentIdentity = identity || null;
       const permissions = Array.isArray(identity?.permissions) ? identity.permissions : [];
-      this.canAccessImperial = identity?.rank === "Emperor" || permissions.some(permission => String(permission).startsWith("ADMIN_"));
+      this.canAccessImperial = identity?.rank === "Emperor" || permissions.includes("chamber.imperial");
       this.viewport.dataset.imperialAccess = String(this.canAccessImperial);
     } catch {
       this.canAccessImperial = false;
