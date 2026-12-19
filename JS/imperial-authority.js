@@ -55,8 +55,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const canUsers = isSovereign || permissions.has("ADMIN_USERS");
       const canChambers = isSovereign || permissions.has("ADMIN_CHAMBERS");
       const canSystem = isSovereign || permissions.has("ADMIN_SYSTEM");
-      const heading = el("p", isSovereign ? "SOVEREIGN SIGNET VERIFIED · EMPEROR" : "DELEGATED CASTLE AUTHORITY · PERMISSION-BOUND");
+      const heading = el("p", isSovereign
+        ? "SOVEREIGN SIGNET VERIFIED · NETHERWORLD DOMAIN EMPEROR"
+        : "DELEGATED CASTLE AUTHORITY · PERMISSION-BOUND");
       body.append(heading);
+      const signetLine = el("p", "AUTHENTICATED SIGNET · " + (authority.signet || "UNAVAILABLE"));
+      signetLine.className = "imperial-signet-identity";
+      body.append(signetLine);
       const memberOptions = (data.members || []).map(member => ({
         id: member.id,
         label: (member.display_name || member.signet || member.id) + " · " + (member.status || "member")
@@ -64,7 +69,25 @@ document.addEventListener("DOMContentLoaded", () => {
       if (canUsers && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
         const rankSelect = select(data.ranks || [], "", "");
-        const titleSelect = select(data.titles || [], "title_code", "display_title");
+        const titleSelect = select([], "title_code", "display_title");
+        const refreshTitles = () => {
+          const matching = (data.titles || []).filter(item => item.rank_code === rankSelect.value);
+          titleSelect.replaceChildren();
+          matching.forEach(item => {
+            const option = document.createElement("option");
+            option.value = item.title_code;
+            option.textContent = item.display_title + " · " + item.title_gender;
+            titleSelect.append(option);
+          });
+          titleSelect.disabled = matching.length === 0;
+        };
+        rankSelect.addEventListener("change", refreshTitles);
+        refreshTitles();
+        memberSelect.addEventListener("change", () => {
+          const member = selectedMember();
+          rankBox.querySelector("[data-current-member]")?.remove();
+          if (member) rankBox.append(el("p", "Selected Signet: " + (member.signet || member.id), "imperial-current-member"));
+        });
         const reason = document.createElement("textarea");
         reason.placeholder = "Reason recorded in the Imperial decree ledger";
         reason.maxLength = 1000;
@@ -83,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (isSovereign && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
         const permissionChecks = el("div", undefined, "imperial-permission-grid");
+        const selectedMember = () => memberOptions.find(member => member.id === memberSelect.value);
         (data.permissionCatalog || []).forEach(item => {
           const label = el("label", item.description || item.permission_code);
           const input = document.createElement("input");
