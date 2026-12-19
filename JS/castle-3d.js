@@ -844,24 +844,7 @@ class InteractiveCastleWorld {
       dockToggle.textContent = collapsed ? "▴ SHOW CONTROLS" : "▾ HIDE CONTROLS";
     });
 
-    document.getElementById("map-zoom-in")?.addEventListener("click", () => {
-      _scratchDir.copy(this.camera.position).sub(this.controls.target).multiplyScalar(0.8);
-      if (_scratchDir.length() >= 7) {
-        this.camera.position.copy(this.controls.target).add(_scratchDir);
-        this.controls.update();
-        if (this.isSoftware) this.requestRender();
-      }
-    });
-
-    document.getElementById("map-zoom-out")?.addEventListener("click", () => {
-      _scratchDir.copy(this.camera.position).sub(this.controls.target).multiplyScalar(1.22);
-      if (_scratchDir.length() <= 54) {
-        this.camera.position.copy(this.controls.target).add(_scratchDir);
-        this.controls.update();
-        if (this.isSoftware) this.requestRender();
-      }
-    });
-
+    // Camera zoom controls are intentionally not bound in first-person mode.
     document.getElementById("map-reset-view")?.addEventListener("click", () => this.focusFloor("all"));
     document.getElementById("open-royal-scroll-btn")?.addEventListener("click", () => this.openRoyalScroll());
     document.getElementById("close-royal-scroll-btn")?.addEventListener("click", () => {
