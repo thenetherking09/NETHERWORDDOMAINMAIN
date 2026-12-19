@@ -33,5 +33,27 @@ jobs:
       - name: Install locked dependencies
         run: npm install
 
+      - name: Set up Python for SQL validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate consolidated database SQL
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+
+          migration = Path("database/netherworld_castle_completion.sql")
+          source = migration.read_text(encoding="utf-8")
+          parse_sql(source)
+          if "NETHERWORLD DOMAIN EMPEROR" not in source:
+              raise SystemExit("Canonical Emperor Signet invariant is missing.")
+          if "castle_private_messages" not in source or "castle_member_encryption_keys" not in source:
+              raise SystemExit("Private correspondence schema is incomplete.")
+          print(f"Validated PostgreSQL SQL syntax: {migration}")
+          PY
+
       - name: Run tests, lint and build preparation
         run: npm run build
