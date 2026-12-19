@@ -1456,6 +1456,7 @@ class InteractiveCastleWorld {
 
     const nameInput = document.getElementById("name-input");
     const recInput = document.getElementById("recovery-key-input");
+    const emperorBootstrapInput = document.getElementById("emperor-bootstrap-key-input");
     const submitBtn = document.getElementById("submit-name-btn");
     const toggleBtn = document.getElementById("toggle-recovery-mode");
     const statusEl = document.getElementById("account-status");
@@ -1468,20 +1469,37 @@ class InteractiveCastleWorld {
 
     const syncMode = (isRestore) => {
       restoreMode = isRestore;
+      const isCanonicalEmperor = nameInput?.value.trim() === "NETHERWORLD DOMAIN EMPEROR";
       if (titleEl) titleEl.textContent = isRestore ? "RESTORE EXISTING SIGNET" : "THE CASTLE GATE";
       if (recInput) recInput.hidden = !isRestore;
-      if (submitBtn) submitBtn.textContent = isRestore ? "ENTER WITH KEY" : "BIND SOUL & ENTER CASTLE";
+      if (emperorBootstrapInput) {
+        emperorBootstrapInput.hidden = isRestore || !isCanonicalEmperor;
+        if (emperorBootstrapInput.hidden) emperorBootstrapInput.value = "";
+      }
+      if (submitBtn) submitBtn.textContent = isRestore ? "ENTER WITH KEY" : "BIND SIGNET & ENTER CASTLE";
       if (toggleBtn) toggleBtn.textContent = isRestore ? "BIND A NEW SIGNET" : "RESTORE AN EXISTING SIGNET";
       if (statusEl) statusEl.textContent = "";
     };
 
+    nameInput?.addEventListener("input", () => syncMode(restoreMode));
     toggleBtn?.addEventListener("click", () => syncMode(!restoreMode));
 
     submitBtn?.addEventListener("click", async () => {
       const signet = nameInput?.value.trim() || "";
       const recoveryKey = recInput?.value.trim() || "";
+      const bootstrapKey = emperorBootstrapInput?.value.trim() || "";
+      const isCanonicalEmperor = signet === "NETHERWORLD DOMAIN EMPEROR";
       if (!signet) {
         if (statusEl) statusEl.textContent = "Speak a signet of 1–100 characters to enter.";
+        return;
+      }
+      if (!restoreMode && signet.toUpperCase() === "NETHERWORLD DOMAIN EMPEROR" && !isCanonicalEmperor) {
+        if (statusEl) statusEl.textContent = "The reserved Emperor Signet must use its exact canonical spelling.";
+        return;
+      }
+      if (!restoreMode && isCanonicalEmperor && !bootstrapKey) {
+        if (statusEl) statusEl.textContent = "The reserved Emperor Signet requires its one-time Founder verification key.";
+        emperorBootstrapInput?.focus();
         return;
       }
       if (restoreMode && !recoveryKey) {
@@ -1498,7 +1516,8 @@ class InteractiveCastleWorld {
           body: JSON.stringify({
             mode: restoreMode ? "recover" : "register",
             signet,
-            ...(restoreMode ? { recoveryKey } : {})
+            ...(restoreMode ? { recoveryKey } : {}),
+            ...(!restoreMode && isCanonicalEmperor ? { bootstrapKey } : {})
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -1520,7 +1539,9 @@ class InteractiveCastleWorld {
           recPanel.hidden = false;
           submitBtn.hidden = true;
           toggleBtn.hidden = true;
-          if (statusEl) statusEl.textContent = "Save your private recovery key, then cross the threshold.";
+          if (statusEl) statusEl.textContent = data.bootstrapWarning || (data.sovereignBound
+            ? "The sole Emperor Signet is bound. Save your private recovery key, then cross the threshold."
+            : "Save your private recovery key, then cross the threshold.");
         } else {
           gate.hidden = true;
           this.viewport.dataset.bound = "true";
