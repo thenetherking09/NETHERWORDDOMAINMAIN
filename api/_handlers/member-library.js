@@ -143,7 +143,7 @@ export default async function handler(req, res) {
 
         if (action === "save") {
             const item = validItem(body);
-            if (!item) return json(res, 400, { success: false, error: "Invalid relic details." });
+            if (!item) return json(res, 400, { success: false, error: "Invalid saved-item details." });
             const result = await supabaseRequest("member_saved_items?on_conflict=member_id,item_type,item_key", {
                 method: "POST",
                 headers: { Prefer: "resolution=merge-duplicates,return=representation" },
@@ -156,7 +156,7 @@ export default async function handler(req, res) {
         if (action === "unsave") {
             const type = cleanString(body.itemType, 30);
             const key = cleanString(body.itemKey, 180);
-            if (!ITEM_TYPES.has(type) || !key) return json(res, 400, { success: false, error: "Invalid relic reference." });
+            if (!ITEM_TYPES.has(type) || !key) return json(res, 400, { success: false, error: "Invalid saved-item reference." });
             await supabaseRequest(`member_saved_items?member_id=eq.${memberId}&item_type=eq.${encodeURIComponent(type)}&item_key=eq.${encodeURIComponent(key)}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
             await recordActivity(member.id, "unsaved", { type, key });
             return json(res, 200, { success: true });
@@ -200,7 +200,7 @@ export default async function handler(req, res) {
             if (!/^[0-9a-f-]{36}$/i.test(collectionId) || !/^[0-9a-f-]{36}$/i.test(itemId)) return json(res, 400, { success: false, error: "Invalid collection item." });
             const { data: owned } = await supabaseRequest(`member_collections?select=id&id=eq.${encodeURIComponent(collectionId)}&member_id=eq.${memberId}&limit=1`);
             const { data: saved } = await supabaseRequest(`member_saved_items?select=id&id=eq.${encodeURIComponent(itemId)}&member_id=eq.${memberId}&limit=1`);
-            if (!owned?.length || !saved?.length) return json(res, 404, { success: false, error: "Collection or relic not found." });
+            if (!owned?.length || !saved?.length) return json(res, 404, { success: false, error: "Collection or saved item not found." });
             if (action === "add_to_collection") {
                 await supabaseRequest("member_collection_items?on_conflict=collection_id,saved_item_id", {
                     method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
