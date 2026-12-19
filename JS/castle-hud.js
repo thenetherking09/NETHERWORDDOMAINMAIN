@@ -22,9 +22,6 @@ function detectWingLabel() {
   if (path.includes("oracle")) return "F1 · ORACLE WING";
   if (path.includes("contact")) return "F1 · SUMMONS & COMMUNITY";
   if (path.includes("profile")) return "B1 · CHAMBER OF SOULS";
-  if (path.includes("village")) return "OUTER · VILLAGE OF THE DAMNED";
-  if (path.includes("forest")) return "OUTER · WAILING FOREST";
-  if (path.includes("shrine")) return "OUTER · EMPEROR'S SHRINE";
   if (path.includes("map")) return "3D REALM CARTOGRAPHY";
   return "F1 · GRAND CASTLE";
 }
@@ -293,7 +290,6 @@ function buildHud() {
         <a class="hud-btn" href="/HTML/gallery.html" data-wing="gallery">10 VAULTS</a>
         <a class="hud-btn" href="/HTML/oracle.html" data-wing="oracle">ORACLE</a>
         <a class="hud-btn" href="/HTML/contact.html" data-wing="contact">COMMUNITY</a>
-        <a class="hud-btn" href="/HTML/village.html" data-wing="village">OUTER REALM</a>
       </nav>
       <div class="hud-group">
         <a id="hud-identity-crest" href="/HTML/profile.html" title="Enter Basement Chamber of Souls">
@@ -315,7 +311,7 @@ function buildHud() {
       (w === "gallery" && p.includes("gallery")) ||
       (w === "oracle" && p.includes("oracle")) ||
       (w === "contact" && (p.includes("contact") || p.includes("community"))) ||
-      (w === "village" && (p.includes("village") || p.includes("forest") || p.includes("shrine")));
+      false;
     if (active) a.setAttribute("aria-current", "page");
   });
 
@@ -363,15 +359,6 @@ function buildHud() {
         <div class="realm-drawer-links">
           <a class="realm-drawer-link" href="/HTML/profile.html"><span>✥ Chamber of Souls (Profile)</span><span>B1</span></a>
           <a id="hud-drawer-admin-link" class="realm-drawer-link" href="/admin/admin.html"><span>♛ Emperor's Control Room</span><span class="drawer-link-note">F3</span></a>
-        </div>
-      </div>
-
-      <div class="realm-drawer-section">
-        <h3>OUTER REALM GROUNDS</h3>
-        <div class="realm-drawer-links">
-          <a class="realm-drawer-link" href="/HTML/village.html"><span>🏘 Village of the Damned</span><span>NPCs</span></a>
-          <a class="realm-drawer-link" href="/HTML/blackthorn-forest.html"><span>🌲 Forest of Wailing Souls</span><span>LOOT</span></a>
-          <a class="realm-drawer-link" href="/HTML/sealed-shrine.html"><span>✦ Shrine of the Nether Emperor</span><span>CARDS</span></a>
         </div>
       </div>
 
