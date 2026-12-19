@@ -266,3 +266,25 @@
     max-width: 96%;
   }
 }
+
+.private-message-fingerprint {
+  padding: 10px 12px;
+  border: 1px solid rgba(190, 158, 104, .22);
+  background: rgba(8, 7, 12, .55);
+  color: #d7c39c;
+  font: .68rem/1.7 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.private-message-verify {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #d8c9a8;
+  font-size: .78rem;
+  line-height: 1.55;
+}
+.private-message-verify input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: #b18b51;
+}
