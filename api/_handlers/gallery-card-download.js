@@ -1,4 +1,4 @@
-import { json, methodNotAllowed } from "../../_lib/supabase.js";
+import { json, methodNotAllowed } from "../_lib/supabase.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
