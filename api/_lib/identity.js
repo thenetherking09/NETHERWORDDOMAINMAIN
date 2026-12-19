@@ -36,9 +36,7 @@ export async function loadWorldIdentity(req) {
   let profile = {};
   let reputations = {};
   let permissions = [];
-  let achievements = [];
-  let inventory = [];
-  try {
+   try {
     const r = await supabaseRequest("member_world_profiles?select=rank,chamber,title,soul_tribute,oracle_trust,created_at,updated_at&member_id=eq." +
       encodeURIComponent(member.id) + "&limit=1");
     profile = Array.isArray(r.data) ? (r.data[0] || {}) : {};
@@ -54,17 +52,6 @@ export async function loadWorldIdentity(req) {
       encodeURIComponent(member.id) + "&granted=eq.true&revoked_at=is.null&or=(expires_at.is.null,expires_at.gt." + now + ")");
     permissions = (Array.isArray(r.data) ? r.data : []).map(x => x.permission);
   } catch {}
-  try {
-    const r = await supabaseRequest("world_inventory?select=item_key,quantity,metadata&member_id=eq." +
-      encodeURIComponent(member.id) + "&quantity=gt.0&order=updated_at.desc");
-    inventory = Array.isArray(r.data) ? r.data : [];
-  } catch {}
-  try {
-    const r = await supabaseRequest("member_achievements?select=achievement_key,title,earned_at&member_id=eq." +
-      encodeURIComponent(member.id) + "&order=earned_at.desc&limit=30");
-    achievements = Array.isArray(r.data) ? r.data : [];
-  } catch {}
-
   return {
     id: member.id,
     signet: member.signet,
@@ -73,12 +60,9 @@ export async function loadWorldIdentity(req) {
     rank: profile.rank || "Commoner",
     chamber: profile.chamber || "Unchosen Chamber",
     title: profile.title || "",
-    soulTribute: Math.max(0, Number(profile.soul_tribute) || 0),
     oracleTrust: Number(profile.oracle_trust) || 0,
     reputations,
     permissions,
-    achievements,
-    inventory,
     joinedAt: member.joined_at
   };
 }
