@@ -56,4 +56,6 @@ jobs:
           PY
 
       - name: Run tests, lint and build preparation
-        run: npm run build
+        run: |
+          npm test
+          npm run build
