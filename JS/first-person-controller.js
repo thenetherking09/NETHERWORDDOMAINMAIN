@@ -10,6 +10,8 @@
  *
  * F is intentionally not implemented yet; the lantern is a later feature.
  */
+import * as THREE from "three";
+
 export class FirstPersonCastleController {
   constructor({
     camera,
@@ -43,11 +45,11 @@ export class FirstPersonCastleController {
     this.sensitivity = sensitivity;
 
     this.keys = new Set();
-    this.raycaster = new (window.THREE?.Raycaster || Object)();
-    this.direction = new (window.THREE?.Vector3 || Object)();
-    this.forward = new (window.THREE?.Vector3 || Object)();
-    this.right = new (window.THREE?.Vector3 || Object)();
-    this.nextPosition = new (window.THREE?.Vector3 || Object)();
+    this.raycaster = new THREE.Raycaster();
+    this.direction = new THREE.Vector3();
+    this.forward = new THREE.Vector3();
+    this.right = new THREE.Vector3();
+    this.nextPosition = new THREE.Vector3();
     this.pitch = 0;
     this.isPaused = false;
     this.isDisposed = false;
@@ -167,7 +169,7 @@ export class FirstPersonCastleController {
       return;
     }
 
-    this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera);
+    this.raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
     const targets = (this.getTargets() || []).filter((target) => {
       let current = target;
       while (current) {
