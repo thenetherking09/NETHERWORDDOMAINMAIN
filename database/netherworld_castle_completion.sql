@@ -324,6 +324,46 @@ update public.castle_titles
 set rank_code = 'Emperor', title_gender = 'female', display_title = 'Empress', enabled = true
 where title_code = 'empress';
 
+do $$
+declare
+  v_sovereign uuid;
+begin
+  select sovereign_member_id into v_sovereign
+  from public.castle_authority_config
+  where id = 1;
+
+  if v_sovereign is null and exists (
+    select 1 from public.member_world_profiles
+    where title_code = 'empress' and rank <> 'Emperor'
+  ) then
+    raise exception 'A legacy Empress cannot precede the configured Emperor. Resolve the appointment before continuing.';
+  end if;
+
+  update public.member_world_profiles
+  set rank = 'Emperor', floor_number = 3, updated_at = now()
+  where title_code = 'empress' and rank <> 'Emperor';
+
+  insert into public.member_permissions (
+    member_id, permission, granted, metadata, granted_by,
+    granted_by_member_id, revoked_at, expires_at, updated_at
+  )
+  select member_id, 'chamber.imperial', true,
+         jsonb_build_object('reason','Empress appointment; Third Floor residence only'),
+         'emperor', v_sovereign, null, null, now()
+  from public.member_world_profiles
+  where title_code = 'empress'
+  on conflict (member_id, permission) do update set
+    granted = true,
+    metadata = excluded.metadata,
+    granted_by = excluded.granted_by,
+    granted_by_member_id = excluded.granted_by_member_id,
+    revoked_at = null,
+    expires_at = null,
+    updated_at = now();
+end;
+$$;
+
+
 -- The Gallery Wing is available to signed-in members; upper noble chambers
 -- remain protected by their own chamber/rank policies. The Third Floor is
 -- restricted by the explicit chamber.imperial permission, never generic admin.
