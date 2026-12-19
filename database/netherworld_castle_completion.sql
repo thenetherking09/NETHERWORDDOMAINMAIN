@@ -690,6 +690,7 @@ begin
   v_access_key := nullif(v_npc.metadata->>'destination_access_key', '');
 
   v_address := case
+    when v_profile.title = 'Empress' then 'Your Imperial Majesty'
     when v_profile.rank = 'Emperor' then 'Your Imperial Majesty'
     when v_profile.title in ('Queen','King') then 'Your Majesty'
     when v_profile.title in ('Duchess','Duke') then 'Your Grace'
