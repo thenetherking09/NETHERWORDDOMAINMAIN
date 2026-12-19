@@ -27,6 +27,7 @@ import castleStaff from "./_handlers/castle-staff.js";
 import castleChambers from "./_handlers/castle-chambers.js";
 import castleFamily from "./_handlers/castle-family.js";
 import castleNotifications from "./_handlers/castle-notifications.js";
+import privateMessages from "./_handlers/private-messages.js";
 
 // One Vercel catch-all function preserves the existing public API URLs while
 // keeping implementation modules private under api/_handlers.
@@ -66,7 +67,8 @@ const routes = new Map([
     ["/api/castle-staff", castleStaff],
     ["/api/castle-chambers", castleChambers],
     ["/api/castle-family", castleFamily],
-    ["/api/castle-notifications", castleNotifications]
+    ["/api/castle-notifications", castleNotifications],
+    ["/api/private-messages", privateMessages]
 ]);
 
 export default async function handler(req, res) {
