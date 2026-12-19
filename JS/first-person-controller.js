@@ -162,7 +162,7 @@ export class FirstPersonCastleController {
 
     const speed = this.keys.has("shift") ? this.runSpeed : this.walkSpeed;
     this.nextPosition.copy(this.camera.position).addScaledVector(this.direction, speed * dt);
-    this.nextPosition.y = this.getGroundHeight(this.nextPosition.x, this.nextPosition.z) + this.eyeHeight;
+    this.nextPosition.y = this.getGroundHeight(this.nextPosition.x, this.nextPosition.z, this.camera.position.y) + this.eyeHeight;
 
     if (this.canMoveTo(this.nextPosition, this.camera.position)) {
       this.camera.position.copy(this.nextPosition);
