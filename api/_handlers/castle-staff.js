@@ -1,6 +1,6 @@
 import { supabaseRequest, json, methodNotAllowed, cleanString, consumeRateLimit, getClientIp } from "../_lib/supabase.js";
 import { loadWorldIdentity } from "../_lib/identity.js";
-import { getRankIndex } from "../../lib/realm-rules.mjs";
+import { getRankIndex, hasRequiredAccessPermission } from "../../lib/realm-rules.mjs";
 
 const LOCATIONS = new Set([
   "castle_gate","grand_hall","oracle_walkway","envoy_walkway",
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
       const npcs = (result.data || []).filter(npc => {
         if (!LOCATIONS.has(npc.location)) return false;
         if (npc.rank_requirement && rank < getRankIndex(npc.rank_requirement)) return false;
-        if (npc.required_permission && !identity.permissions.includes(npc.required_permission)) return false;
+        if (npc.required_permission && !hasRequiredAccessPermission(identity, npc.required_permission)) return false;
         const role = String(npc.metadata?.role || npc.name || "castle_staff");
         const key = [npc.location, role, npc.name].join(":").toLowerCase();
         if (seenStaff.has(key)) return false;
