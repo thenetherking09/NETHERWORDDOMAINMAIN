@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { FirstPersonCastleController } from "/JS/first-person-controller.js";
 import { GALLERY_VAULTS, normalizeVaultKey } from "/lib/realm-rules.mjs";
 import { buildGallery3DPage, computeExhibitionSlotTransform, GALLERY_3D_PAGE_SIZE } from "/lib/gallery-3d-layout.mjs";
 import {
@@ -153,7 +153,8 @@ class Gallery3DStage {
     this.scene.fog = new THREE.FogExp2("#05040a", 0.022);
 
     this.camera = new THREE.PerspectiveCamera(48, width / height, 0.2, 120);
-    this.camera.position.set(0, 3.8, 14.5);
+    this.camera.position.set(0, 1.7, 13);
+    this.camera.lookAt(0, 1.7, -1);
 
     const { renderer, isSoftwareGl } = setupCraftRenderer({
       canvas: this.canvas,
@@ -165,15 +166,28 @@ class Gallery3DStage {
     this.renderer = renderer;
     this.isSoftware = isSoftwareGl;
 
-    this.controls = new OrbitControls(this.camera, this.canvas);
-    this.controls.target.set(0, 2.0, -3.5);
-    this.controls.enableDamping = !this.isSoftware;
-    this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 2.5;
-    this.controls.maxDistance = 30;
-    this.controls.maxPolarAngle = Math.PI * 0.49;
-    this.controls.addEventListener("change", () => {
-      if (this.isSoftware) this.requestRender();
+    this.firstPerson = new FirstPersonCastleController({
+      camera: this.camera,
+      canvas: this.canvas,
+      getTargets: () => this.interactiveTargets,
+      onInteract: meta => this.inspectExhibit(meta),
+      onCloseInteraction: () => {
+        const card = document.getElementById("g3d-inspect-card");
+        if (card) card.hidden = true;
+      },
+      onPause: paused => { this.stageEl.dataset.paused = String(paused); },
+      onTargetChange: target => {
+        const tip = document.getElementById("g3d-hover-tip");
+        if (!tip) return;
+        tip.textContent = target?.meta?.title ? "E · " + target.meta.title : "";
+        tip.hidden = !target?.meta;
+      },
+      canMoveTo: next => next.x >= -9.2 && next.x <= 9.2 && next.z >= -17.5 && next.z <= 13.5,
+      getGroundHeight: () => 0,
+      eyeHeight: 1.7,
+      walkSpeed: 3.1,
+      runSpeed: 5.0,
+      interactionDistance: 4.2
     });
 
     this.hemiLight = new THREE.HemisphereLight("#93c5fd", "#1b1420", 1.1);
@@ -233,45 +247,6 @@ class Gallery3DStage {
       if (this.isSoftware) this.requestRender();
     });
 
-    // Raycast selection & hover
-    const hoverTip = document.getElementById("g3d-hover-tip");
-    let downPos = { x: 0, y: 0 };
-    const cast = (clientX, clientY) => {
-      const rect = this.canvas.getBoundingClientRect();
-      _pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      _pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-      _raycaster.setFromCamera(_pointer, this.camera);
-      return _raycaster.intersectObjects(this.interactiveTargets, false);
-    };
-
-    this.canvas.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
-    this.canvas.addEventListener("pointermove", (e) => {
-      const hits = cast(e.clientX, e.clientY);
-      const hitMeta = hits[0]?.object?.userData?.exhibitMeta;
-      if (hitMeta && hoverTip) {
-        hoverTip.textContent = hitMeta.title + (hitMeta.clipUrl ? " · ▶ CLIP" : "");
-        hoverTip.style.left = `${Math.min(window.innerWidth - 210, e.clientX + 12)}px`;
-        hoverTip.style.top = `${Math.max(54, e.clientY - 30)}px`;
-        hoverTip.hidden = false;
-        this.canvas.style.cursor = "pointer";
-      } else if (hoverTip) {
-        hoverTip.hidden = true;
-        this.canvas.style.cursor = "grab";
-      }
-    });
-    this.canvas.addEventListener("pointerup", (e) => {
-      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
-      const hits = cast(e.clientX, e.clientY);
-      const hitMeta = hits[0]?.object?.userData?.exhibitMeta;
-      if (hitMeta) this.inspectExhibit(hitMeta);
-    });
-
-    window.addEventListener("keydown", (e) => {
-      if (!this.isOpen || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-      this.keysDown.add(e.code);
-      if (e.code === "Escape") this.close();
-    });
-    window.addEventListener("keyup", (e) => this.keysDown.delete(e.code));
   }
 
   clearExhibits() {
@@ -525,9 +500,7 @@ class Gallery3DStage {
       this.loadVaultPage(vault, 0);
     });
 
-    if (this.isSoftware) {
-      this.requestRender();
-    } else if (!this._rafId) {
+    if (!this._rafId) {
       this._lastTime = performance.now();
       this.animate();
     }
@@ -536,6 +509,9 @@ class Gallery3DStage {
   close() {
     this.isOpen = false;
     this.stageEl.hidden = true;
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock?.();
+    const inspectCard = document.getElementById("g3d-inspect-card");
+    if (inspectCard) inspectCard.hidden = true;
     document.body.classList.remove("has-3d-gallery-open");
     if (this._rafId) {
       cancelAnimationFrame(this._rafId);
@@ -551,7 +527,6 @@ class Gallery3DStage {
     this._renderRaf = requestAnimationFrame(() => {
       this._renderRaf = 0;
       if (!this.isOpen) return;
-      this.controls.update();
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -585,7 +560,7 @@ class Gallery3DStage {
       }
     }
 
-    this.controls.update();
+    this.firstPerson?.update(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }
