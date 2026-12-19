@@ -57,8 +57,8 @@ export default async function handler(req, res) {
     const configuredSovereignSignet = "NETHERWORLD DOMAIN EMPEROR";
     if (!sovereign && configuredSovereignSignet && identity.signet===configuredSovereignSignet) {
       // The database RPC binds the founder, rank, Imperial chamber, permission,
-      // decree, event and audit record atomically. The environment Signet is
-      // checked again inside the server-only RPC.
+      // decree, event and audit record atomically. The exact canonical Signet
+      // is checked again against the authenticated member inside the RPC.
       await rpc("castle_bind_sovereign",{
         p_member_id:identity.id,
         p_signet:configuredSovereignSignet
