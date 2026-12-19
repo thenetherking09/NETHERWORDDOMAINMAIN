@@ -65,10 +65,10 @@ document.addEventListener("DOMContentLoaded", () => {
       body.append(signetLine);
       const memberOptions = (data.members || []).map(member => ({
         id: member.id,
-        signet: member.signet,
+        signet: member.display_name,
         rank: member.profile?.rank || "Commoner",
         titleCode: member.profile?.title_code || "",
-        label: (member.display_name || member.signet || member.id) + " · " + (member.profile?.title || member.profile?.rank || "Commoner")
+        label: (member.display_name || member.display_name || member.id) + " · " + (member.profile?.title || member.profile?.rank || "Commoner")
       }));
       if (canUsers && memberOptions.length) {
         const memberSelect = select(memberOptions, "id", "label");
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
         memberSelect.addEventListener("change", () => {
           const member = selectedMember();
           rankBox.querySelector("[data-current-member]")?.remove();
-          if (member) rankBox.append(el("p", "Selected Signet: " + (member.signet || member.id), "imperial-current-member"));
+          if (member) rankBox.append(el("p", "Selected Signet: " + (member.display_name || member.id), "imperial-current-member"));
         });
         const reason = document.createElement("textarea");
         reason.placeholder = "Reason recorded in the Imperial decree ledger";
