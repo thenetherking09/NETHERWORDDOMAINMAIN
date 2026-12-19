@@ -1,4 +1,4 @@
-import { requireAdmin } from "../../_lib/admin-auth.js";
+import { requireCastlePermission } from "../../_lib/castle-auth.js";
 import { supabaseRequest, json, methodNotAllowed, cleanString } from "../../_lib/supabase.js";
 
 const MAX_TELEGRAM_MESSAGE_LENGTH = 4096;
@@ -14,7 +14,7 @@ function escapeHtml(value) {
 }
 
 export default async function handler(req, res) {
-    const admin = await requireAdmin(req, res);
+    const admin = await requireCastlePermission(req, res, "ADMIN_BROADCAST");
     if (!admin) return;
     if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
 
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
         const pending = await supabaseRequest("broadcasts", {
             method: "POST",
             headers: { Prefer: "return=representation" },
-            body: JSON.stringify({ message, created_by: "admin", status: "pending" })
+            body: JSON.stringify({ message, created_by: admin.id, status: "pending" })
         });
         broadcastId = pending.data?.[0]?.id || null;
 
