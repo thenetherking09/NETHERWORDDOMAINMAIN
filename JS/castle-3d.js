@@ -76,6 +76,7 @@ class InteractiveCastleWorld {
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || false;
     this.residents = [];
     this.animatedProps = [];
+    this.flickeringLights = [];
     this.floorGroups = {};
     this.vaultStatsMap = new Map();
     this.activeFloor = this.viewport.dataset.initialFloor || "all";
@@ -275,11 +276,12 @@ class InteractiveCastleWorld {
    * ceiling ribs, banners and a usable entrance door share one coordinate space.
    */
   buildGrandHallInterior() {
-    const stone = new THREE.MeshStandardMaterial({ color: "#282331", roughness: 0.9, metalness: 0.08 });
-    const edge = new THREE.MeshStandardMaterial({ color: "#51404a", roughness: 0.62, metalness: 0.32 });
-    const darkWood = new THREE.MeshStandardMaterial({ color: "#24150f", roughness: 0.78, metalness: 0.08 });
+    // Reuse the procedural PBR stone and timber surfaces across the hall so its interior matches the surrounding castle architecture.
+    const stone = this.castleMaterials?.stone || new THREE.MeshStandardMaterial({ color: "#282331", roughness: 0.9, metalness: 0.08 });
+    const edge = this.castleMaterials?.trim || new THREE.MeshStandardMaterial({ color: "#51404a", roughness: 0.62, metalness: 0.32 });
+    const darkWood = this.castleMaterials?.wood || new THREE.MeshStandardMaterial({ color: "#24150f", roughness: 0.78, metalness: 0.08 });
     const iron = new THREE.MeshStandardMaterial({ color: "#17151c", roughness: 0.38, metalness: 0.78 });
-    const gold = new THREE.MeshStandardMaterial({ color: "#b8944e", roughness: 0.3, metalness: 0.82 });
+    const gold = this.castleMaterials?.gold || new THREE.MeshStandardMaterial({ color: "#b8944e", roughness: 0.3, metalness: 0.82 });
     const candle = new THREE.MeshStandardMaterial({
       color: "#ffd99a", emissive: "#ff9d42", emissiveIntensity: 1.45, roughness: 0.22
     });
@@ -288,7 +290,7 @@ class InteractiveCastleWorld {
 
     // The existing first-floor slab remains the structural floor; these inset
     // tiles and border make the playable interior legible at eye level.
-    const tileMat = new THREE.MeshStandardMaterial({ color: "#37313a", roughness: 0.88, metalness: 0.12 });
+    const tileMat = stone;
     for (let x = -5; x <= 5; x += 2) {
       for (let z = -4; z <= 4; z += 2) {
         const tile = makeBox(1.92, 0.035, 1.92, tileMat);
@@ -404,6 +406,7 @@ class InteractiveCastleWorld {
       const light = new THREE.PointLight("#ffad62", 1.25, 7, 2);
       light.position.copy(flame.position);
       hall.add(bracket, flame, light);
+      this.flickeringLights.push({ light, flame, baseIntensity: 1.25, phase: this.flickeringLights.length * 1.71 });
     }
 
     // Central chandelier suspended above the hall's central aisle.
@@ -420,6 +423,7 @@ class InteractiveCastleWorld {
       const light = new THREE.PointLight("#ffbd78", 0.55, 4.5, 2);
       light.position.copy(flame.position);
       hall.add(flame, light);
+      this.flickeringLights.push({ light, flame, baseIntensity: 0.55, phase: this.flickeringLights.length * 1.37 });
     }
 
     // The Grand Hall contains two distinct, physically mounted public records.
@@ -554,6 +558,7 @@ class InteractiveCastleWorld {
       roughness: 0.82,
       metalness: 0.08
     });
+    this.castleMaterials = { stone: stoneMat, trim: stoneTrim, wood: woodMat, gold: goldMat, crimson: crimsonMat };
     const lanternMat = new THREE.MeshStandardMaterial({
       color: "#fde68a",
       emissive: "#f59e0b",
@@ -582,6 +587,7 @@ class InteractiveCastleWorld {
       const glow = new THREE.PointLight("#ffad62", 1.1, 6, 2);
       glow.position.copy(lantern.position);
       entranceForecourt.add(pier, crown, lantern, glow);
+      this.flickeringLights.push({ light: glow, flame: lantern, baseIntensity: 1.1, phase: this.flickeringLights.length * 1.93 });
     }
     // Monumental open iron gate: the two leaves are swung back against the
     // gate piers so the visitor can physically walk through the threshold.
@@ -1536,6 +1542,15 @@ class InteractiveCastleWorld {
         this.camera.position.copy(this.desiredCameraPos);
         this.camera.lookAt(this.desiredTargetPos);
         this.isTweening = false;
+      }
+    }
+
+    for (const fixture of this.flickeringLights) {
+      const variation = this.reducedMotion ? 0 : Math.sin(t * 8.2 + fixture.phase) * 0.085 + Math.cos(t * 13.4 + fixture.phase) * 0.04;
+      fixture.light.intensity = fixture.baseIntensity + variation;
+      if (fixture.flame && !this.reducedMotion) {
+        const scale = 1 + variation * 0.22;
+        fixture.flame.scale.set(scale, scale * 1.08, scale);
       }
     }
 
