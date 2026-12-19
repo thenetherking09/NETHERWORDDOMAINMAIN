@@ -97,9 +97,10 @@ function renderStaff(npc){
           body:JSON.stringify({action:"interact",location:npc.location,npcId:npc.id,interaction:action})
         });
         const result=data.result||{};
-        const firstMeeting=!sessionStorage.getItem("castle.staff.met."+npc.id);
+        const meetingKey="castle.staff.met."+String(identity?.id||"guest")+"."+npc.id;
+        const firstMeeting=!sessionStorage.getItem(meetingKey);
         dialogue.textContent=composeDialogue(npc,action,identity,firstMeeting,result);
-        sessionStorage.setItem("castle.staff.met."+npc.id,"1");
+        sessionStorage.setItem(meetingKey,"1");
       }catch(error){dialogue.textContent=error.message;}
       finally{actions.querySelectorAll("button").forEach(b=>b.disabled=false);}
     });
