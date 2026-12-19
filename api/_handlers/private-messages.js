@@ -60,13 +60,13 @@ export default async function handler(req, res) {
 
       if (mode === "directory") {
         const result = await supabaseRequest(
-          "members?select=id,display_name,signet&status=eq.active&is_banned=eq.false&order=display_name.asc&limit=1000"
+          "members?select=id,display_name&status=eq.active&is_banned=eq.false&order=display_name.asc&limit=1000"
         );
         const directory = (result.data || [])
           .filter(member => member.id !== identity.id)
           .map(member => ({
             id: member.id,
-            displayName: member.display_name || member.signet || "Castle Member"
+            displayName: member.display_name || "Castle Member"
           }));
         return json(res, 200, { success:true, memberId:identity.id, directory });
       }
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       }
 
       const recipientResult = await supabaseRequest(
-        "members?select=id,display_name,signet,status,is_banned&id=eq." +
+        "members?select=id,display_name,status,is_banned&id=eq." +
         encodeURIComponent(recipientId) + "&status=eq.active&is_banned=eq.false&limit=1"
       );
       const recipient = recipientResult.data?.[0];
@@ -109,7 +109,7 @@ export default async function handler(req, res) {
         memberId:identity.id,
         recipient:{
           id:recipient.id,
-          displayName:recipient.display_name || recipient.signet || "Castle Member"
+          displayName:recipient.display_name || "Castle Member"
         },
         ownKeyReady:Boolean(ownKey),
         peerKey:peerKey ? {
