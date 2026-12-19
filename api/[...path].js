@@ -25,6 +25,11 @@ import realmState from "./_handlers/realm-state.js";
 import stats from "./_handlers/stats.js";
 import leaderboard from "./_handlers/leaderboard.js";
 import telegram from "./_handlers/telegram.js";
+import castleAuthority from "./_handlers/castle-authority.js";
+import castleStaff from "./_handlers/castle-staff.js";
+import castleChambers from "./_handlers/castle-chambers.js";
+import castleFamily from "./_handlers/castle-family.js";
+import castleNotifications from "./_handlers/castle-notifications.js";
 
 // One Vercel catch-all function preserves the existing public API URLs while
 // keeping implementation modules private under api/_handlers.
@@ -62,7 +67,12 @@ const routes = new Map([
     ["/api/realm-state", realmState],
     ["/api/stats", stats],
     ["/api/leaderboard", leaderboard],
-    ["/api/telegram", telegram]
+    ["/api/telegram", telegram],
+    ["/api/castle-authority", castleAuthority],
+    ["/api/castle-staff", castleStaff],
+    ["/api/castle-chambers", castleChambers],
+    ["/api/castle-family", castleFamily],
+    ["/api/castle-notifications", castleNotifications]
 ]);
 
 export default async function handler(req, res) {
