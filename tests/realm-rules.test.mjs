@@ -40,7 +40,7 @@ test("Empress is an Emperor-tier title without sovereign authority", () => {
   assert.deepEqual(getAssignableTitles(titles, "Duke").map(item => item.title_code), ["duke"]);
 });
 
-test("Imperial Sanctum access recognizes Emperor and explicit Empress permission", () => {
+test("Imperial Sanctum access includes the appointed Empress without admin authority", () => {
   assert.equal(hasRequiredAccessPermission({ rank:"Emperor", permissions:[] }, "chamber.imperial"), true);
   assert.equal(hasRequiredAccessPermission({ rank:"Emperor", title:"Empress", permissions:[] }, "chamber.imperial"), true);
   assert.equal(hasRequiredAccessPermission({ rank:"King", permissions:[] }, "chamber.imperial"), false);
