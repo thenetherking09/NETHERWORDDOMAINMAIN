@@ -42,7 +42,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if new.rank = 'Emperor'
      and not exists (
@@ -64,7 +64,7 @@ begin
 
   return new;
 end
-$;
+$$;
 
 drop trigger if exists castle_enforce_configured_emperor_profile on public.member_world_profiles;
 create constraint trigger castle_enforce_configured_emperor_profile
@@ -881,72 +881,11 @@ create table if not exists public.castle_private_messages (
   constraint castle_private_messages_conversation_key_matches
     check (conversation_key = participant_low::text || ':' || participant_high::text),
   constraint castle_private_messages_iv_format
-    check (iv ~ '^[A-Za-z0-9+/]{16}
+    check (iv ~ '^[A-Za-z0-9+/]{16}$'),
   constraint castle_private_messages_ciphertext_format
     check (
       length(ciphertext) between 24 and 90000
-      and ciphertext ~ '^[A-Za-z0-9+/]+={0,2}    )
-);
-
-create index if not exists castle_private_messages_conversation_idx
-  on public.castle_private_messages (conversation_key, created_at asc);
-create index if not exists castle_private_messages_inbox_idx
-  on public.castle_private_messages (recipient_id, read_at, created_at desc);
-
-alter table public.castle_member_encryption_keys enable row level security;
-alter table public.castle_private_messages enable row level security;
-
-revoke all on public.castle_member_encryption_keys from public, anon, authenticated;
-revoke all on public.castle_private_messages from public, anon, authenticated;
-grant select, insert, update on public.castle_member_encryption_keys to service_role;
-grant select, insert, update on public.castle_private_messages to service_role;
-
-commit;
-),
-  constraint castle_private_messages_ciphertext_format
-    check (
-      length(ciphertext) between 24 and 90000
-      and ciphertext ~ '^[A-Za-z0-9+/]+={0,2}
-    )
-);
-
-create index if not exists castle_private_messages_conversation_idx
-  on public.castle_private_messages (conversation_key, created_at asc);
-create index if not exists castle_private_messages_inbox_idx
-  on public.castle_private_messages (recipient_id, read_at, created_at desc);
-
-alter table public.castle_member_encryption_keys enable row level security;
-alter table public.castle_private_messages enable row level security;
-
-revoke all on public.castle_member_encryption_keys from public, anon, authenticated;
-revoke all on public.castle_private_messages from public, anon, authenticated;
-grant select, insert, update on public.castle_member_encryption_keys to service_role;
-grant select, insert, update on public.castle_private_messages to service_role;
-
-commit;
-
-    )
-);
-
-create index if not exists castle_private_messages_conversation_idx
-  on public.castle_private_messages (conversation_key, created_at asc);
-create index if not exists castle_private_messages_inbox_idx
-  on public.castle_private_messages (recipient_id, read_at, created_at desc);
-
-alter table public.castle_member_encryption_keys enable row level security;
-alter table public.castle_private_messages enable row level security;
-
-revoke all on public.castle_member_encryption_keys from public, anon, authenticated;
-revoke all on public.castle_private_messages from public, anon, authenticated;
-grant select, insert, update on public.castle_member_encryption_keys to service_role;
-grant select, insert, update on public.castle_private_messages to service_role;
-
-commit;
-),
-  constraint castle_private_messages_ciphertext_format
-    check (
-      length(ciphertext) between 24 and 90000
-      and ciphertext ~ '^[A-Za-z0-9+/]+={0,2}
+      and ciphertext ~ '^[A-Za-z0-9+/]+={0,2}$'
     )
 );
 
