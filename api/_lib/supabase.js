@@ -335,7 +335,7 @@ function createMockStore() {
             let profile = tables.member_world_profiles.find(item => item.member_id === member.id);
             if (!profile) {
                 profile = {
-                    member_id: member.id, rank: "Commoner", chamber: "Chamber of Souls",
+                    member_id: member.id, rank: "Commoner", chamber: "Commons",
                     title: "Commoner", title_code: "commoner", title_gender: "neutral",
                     floor_number: 1, created_at: now(), updated_at: now()
                 };
@@ -468,7 +468,14 @@ function createMockStore() {
             profile.title_code = titleCode;
             profile.title_gender = title.title_gender;
             profile.floor_number = rank === "Emperor" ? 3 : ["King","Duke","Marquis"].includes(rank) ? 2 : 1;
+            profile.chamber = ({
+                Emperor:"Imperial Sanctum", King:"Royal Chambers", Duke:"Ducal Chambers",
+                Marquis:"Marquisate Chambers", Count:"Count's Chamber",
+                Viscount:"Viscount's Chamber", Baron:"Baron's Chamber", Commoner:"Commons"
+            })[rank];
             profile.updated_at = now();
+            const personalChamber = tables.castle_chambers.find(item => item.owner_id === targetId);
+            if (personalChamber) personalChamber.theme_tier = rank.toLowerCase();
             const chamberPermission = tables.member_permissions.find(item => item.member_id === targetId && item.permission === "chamber.imperial");
             if (titleCode === "empress") {
                 if (chamberPermission) Object.assign(chamberPermission, { granted: true, revoked_at: null, updated_at: now() });
