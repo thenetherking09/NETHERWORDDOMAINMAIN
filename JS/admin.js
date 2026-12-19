@@ -1,15 +1,9 @@
-import { VAULT_KEYS, GALLERY_VAULTS, ADMIN_ASSIGNABLE_RANKS } from "/lib/realm-rules.mjs";
+import { VAULT_KEYS, GALLERY_VAULTS } from "/lib/realm-rules.mjs";
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("admin-logout-btn")?.addEventListener("click", async () => {
-    try {
-      await fetch("/api/admin/auth", { method: "DELETE", credentials: "same-origin" });
-    } finally {
-      window.location.href = "/HTML/index.html";
-    }
-  });
-
-
+  const controlRoom = document.getElementById("control-room");
+  const authGate = document.getElementById("admin-auth-gate");
+  const authStatus = document.getElementById("admin-auth-status");
   const metricsContainer = document.getElementById("metrics-container");
   const healthStatus = document.getElementById("bot-health-status");
   const broadcastInput = document.getElementById("broadcast-input");
@@ -19,6 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const effectSelect = document.getElementById("special-effect-select");
   const effectBtn = document.getElementById("apply-effect-btn");
   const effectStatus = document.getElementById("effect-status");
+  const timeCycleEnabled = document.getElementById("time-cycle-enabled");
+  const timeCycleBtn = document.getElementById("save-time-cycle-btn");
+  const timeCycleStatus = document.getElementById("time-cycle-status");
   const hallOfFameFields = document.getElementById("hall-of-fame-fields");
   const portalClipFields = document.getElementById("portal-clip-fields");
   const gallerySelectionBtn = document.getElementById("save-gallery-selection-btn");
@@ -27,32 +24,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const saveFeaturedCollectionsBtn = document.getElementById("save-featured-collections-btn");
   const featuredCollectionsStatus = document.getElementById("featured-collections-status");
   const communityLedger = document.getElementById("community-ledger");
-  const authGate = document.getElementById("admin-auth-gate");
-  const authForm = document.getElementById("admin-auth-form");
-  const authCode = document.getElementById("admin-auth-code");
-  const authSubmit = document.getElementById("admin-auth-submit");
-  const authStatus = document.getElementById("admin-auth-status");
-  const previewEnterBtn = document.getElementById("admin-preview-enter-btn");
-
-  function showAuthGate(message = "") {
-    if (authGate) authGate.hidden = false;
-    if (authStatus) {
-      authStatus.textContent = message;
-      authStatus.classList.remove("success");
-    }
-    authCode?.focus();
-  }
-
-  function hideAuthGate() {
-    if (authGate) authGate.hidden = true;
-    if (authStatus) {
-      authStatus.textContent = "";
-      authStatus.classList.add("success");
-    }
-  }
+  const oracleEnabled = document.getElementById("oracle-enabled");
+  const oracleVoiceEnabled = document.getElementById("oracle-voice-enabled");
+  const oracleMaxHistory = document.getElementById("oracle-max-history");
+  const oracleMemoryLimit = document.getElementById("oracle-memory-limit");
+  const oracleMaintenanceMessage = document.getElementById("oracle-maintenance-message");
+  const oracleMemorySummary = document.getElementById("oracle-memory-summary");
+  const oracleSaveBtn = document.getElementById("save-oracle-settings-btn");
+  const oracleStatus = document.getElementById("oracle-admin-status");
 
   const folders = [...VAULT_KEYS];
   let latestMetrics = null;
+  let currentAdmin = { isSovereign: false, permissions: new Set() };
+
+  function hasPermission(permission) {
+    return currentAdmin.isSovereign || currentAdmin.permissions.has(permission);
+  }
+
+  function applyPermissionVisibility() {
+    document.querySelectorAll("[data-admin-permission]").forEach(section => {
+      section.hidden = !hasPermission(section.dataset.adminPermission);
+    });
+    document.querySelectorAll("[data-admin-any-permission]").forEach(section => {
+      const permissions = String(section.dataset.adminAnyPermission || "")
+        .split(",").map(value => value.trim()).filter(Boolean);
+      section.hidden = !currentAdmin.isSovereign && !permissions.some(hasPermission);
+    });
+  }
 
   function setStatus(element, message, success = true) {
     if (!element) return;
@@ -67,67 +65,51 @@ document.addEventListener("DOMContentLoaded", () => {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {})
       },
-      credentials: "same-origin"
+      credentials: "same-origin",
+      cache: options.cache || "no-store"
     });
     const data = await response.json().catch(() => ({}));
-    if (response.status === 401) {
-      showAuthGate("SESSION EXPIRED OR NOT AUTHENTICATED.");
-      throw new Error("Admin session expired.");
+    if (!response.ok) {
+      const error = new Error(data.error || "The castle rejected this operation.");
+      error.status = response.status;
+      throw error;
     }
-    if (!response.ok) throw new Error(data.error || "Request failed.");
     return data;
   }
 
-  async function verifyAdmin() {
+  async function verifyCastleAccess() {
+    if (authStatus) authStatus.textContent = "VERIFYING YOUR SIGNET AUTHORITY…";
+    if (authGate) authGate.hidden = false;
+    if (controlRoom) controlRoom.hidden = true;
     try {
-      const response = await fetch("/api/admin/auth", { method: "GET", credentials: "same-origin", cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
-      if (previewEnterBtn) previewEnterBtn.hidden = !Boolean(data.previewMode);
-      if (!response.ok) return false;
-      return Boolean(data.authenticated);
-    } catch {
-      return false;
-    }
-  }
-
-  async function authenticateAdmin(previewEnter = false) {
-    const code = authCode?.value || "";
-    if (!previewEnter && !code) {
-      if (authStatus) authStatus.textContent = "ENTER THE SECRET INCANTATION.";
-      return false;
-    }
-    if (authSubmit) authSubmit.disabled = true;
-    if (previewEnterBtn) previewEnterBtn.disabled = true;
-    if (authStatus) authStatus.textContent = "VERIFYING EMPEROR SESSION...";
-    try {
-      const response = await fetch("/api/admin/auth", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(previewEnter ? { previewEnter: true } : { code })
+      const response = await fetch("/api/castle-authority", {
+        method: "GET", credentials: "same-origin", cache: "no-store"
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.success) throw new Error(data.error || "ACCESS DENIED.");
-      if (authCode) authCode.value = "";
-      hideAuthGate();
+      if (!response.ok || !data.success) {
+        if (authStatus) {
+          authStatus.textContent = response.status === 401
+            ? "BIND YOUR SIGNET IN THE CHAMBER OF SOULS BEFORE ENTERING REALM CONTROL."
+            : response.status === 403
+              ? "THIS SIGNET HAS NO DELEGATED CASTLE ADMINISTRATION PERMISSIONS."
+              : data.error || "THE AUTHORITY REGISTRY IS TEMPORARILY UNAVAILABLE.";
+        }
+        return false;
+      }
+      currentAdmin.isSovereign = Boolean(data.authority?.isSovereign);
+      currentAdmin.permissions = new Set(Array.isArray(data.authority?.permissions) ? data.authority.permissions : []);
+      applyPermissionVisibility();
+      if (authGate) authGate.hidden = true;
+      if (controlRoom) controlRoom.hidden = false;
       return true;
     } catch (error) {
-      if (authStatus) authStatus.textContent = error.message || "ACCESS DENIED.";
-      if (authCode) authCode.value = "";
+      if (authStatus) authStatus.textContent = error.message || "THE AUTHORITY REGISTRY IS TEMPORARILY UNAVAILABLE.";
       return false;
-    } finally {
-      if (authSubmit) authSubmit.disabled = false;
-      if (previewEnterBtn) previewEnterBtn.disabled = false;
     }
   }
 
-  authForm?.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (await authenticateAdmin(false)) await startDashboard();
-  });
-
-  previewEnterBtn?.addEventListener("click", async () => {
-    if (await authenticateAdmin(true)) await startDashboard();
+  document.getElementById("admin-logout-btn")?.addEventListener("click", () => {
+    window.location.href = "/HTML/index.html";
   });
 
   function renderMetrics(data) {
@@ -300,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadConfig() {
-    const data = await api("/api/admin/config", { cache: "no-store" });
+    const data = await api("/api/admin/config?scope=gallery", { cache: "no-store" });
     const config = data.config || {};
     renderGallerySelections(config, latestMetrics);
     if (featuredCollectionsInput) featuredCollectionsInput.value = JSON.stringify(config.featured_collections || [], null, 2);
@@ -389,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const info = document.createElement("div");
       info.className = "moderation-info";
       const name = document.createElement("strong");
-      name.textContent = String(member.display_name || member.signet || "SOUL").toUpperCase();
+      name.textContent = String(member.display_name || "CASTLE MEMBER").toUpperCase();
       const state = document.createElement("span");
       state.textContent = [member.status || "active", member.is_flagged ? "FLAGGED" : "", member.is_banned ? "BANNED" : ""].filter(Boolean).join(" · ");
       const joined = document.createElement("span");
@@ -451,7 +433,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadEffectConfig() {
     if (!effectSelect) return;
-    const data = await api("/api/admin/config", { cache: "no-store" });
+    const data = await api("/api/admin/config?scope=system", { cache: "no-store" });
     effectSelect.value = data.config?.special_effects?.active || "none";
   }
 
@@ -506,32 +488,81 @@ document.addEventListener("DOMContentLoaded", () => {
     whispers.forEach(item => communityLedger.appendChild(renderItem(item, "whisper")));
   }
 
+  async function loadOracleConfig() {
+    if (!oracleEnabled) return;
+    const data = await api("/api/admin/oracle", { cache: "no-store" });
+    const settings = data.settings || {};
+    oracleEnabled.checked = settings.enabled !== false;
+    if (oracleVoiceEnabled) oracleVoiceEnabled.checked = settings.voice_enabled !== false;
+    if (oracleMaxHistory) oracleMaxHistory.value = String(settings.max_history ?? 12);
+    if (oracleMemoryLimit) oracleMemoryLimit.value = String(settings.memory_limit ?? 12);
+    if (oracleMaintenanceMessage) oracleMaintenanceMessage.value = settings.maintenance_message || "";
+    if (oracleMemorySummary) {
+      const memories = Array.isArray(data.recentMemory) ? data.recentMemory.length : 0;
+      const stories = Array.isArray(data.storyProgress) ? data.storyProgress.length : 0;
+      oracleMemorySummary.textContent = memories + " recent memory records · " + stories + " story records";
+    }
+  }
+
+  oracleSaveBtn?.addEventListener("click", async () => {
+    oracleSaveBtn.disabled = true;
+    setStatus(oracleStatus, "SAVING ORACLE SETTINGS…");
+    try {
+      await api("/api/admin/oracle", {
+        method: "PATCH",
+        body: JSON.stringify({
+          enabled: Boolean(oracleEnabled?.checked),
+          voiceEnabled: Boolean(oracleVoiceEnabled?.checked),
+          maxHistory: Number(oracleMaxHistory?.value || 12),
+          memoryLimit: Number(oracleMemoryLimit?.value || 12),
+          maintenanceMessage: oracleMaintenanceMessage?.value || ""
+        })
+      });
+      setStatus(oracleStatus, "ORACLE SETTINGS SAVED.");
+    } catch (error) {
+      setStatus(oracleStatus, error.message || "ORACLE SETTINGS COULD NOT BE SAVED.", false);
+    } finally {
+      oracleSaveBtn.disabled = false;
+    }
+  });
+
+  timeCycleBtn?.addEventListener("click", async () => {
+    timeCycleBtn.disabled = true;
+    setStatus(timeCycleStatus, "UPDATING CASTLE ATMOSPHERE…");
+    try {
+      await api("/api/admin/config", {
+        method: "PATCH",
+        body: JSON.stringify({ timeCycleEnabled: Boolean(timeCycleEnabled?.checked) })
+      });
+      setStatus(timeCycleStatus, "TIME CYCLE SETTING SAVED.");
+    } catch (error) {
+      setStatus(timeCycleStatus, error.message || "TIME CYCLE SETTING FAILED.", false);
+    } finally {
+      timeCycleBtn.disabled = false;
+    }
+  });
+
   let dashboardStarted = false;
   async function startDashboard() {
     if (dashboardStarted) return;
     dashboardStarted = true;
     try {
-      const [, config] = await Promise.all([
-        loadMetrics(),
-        loadConfig(),
-        loadLedger(),
-        loadEffectConfig(),
-        checkBotHealth(),
-        loadCommunity()
-      ]);
-      renderGallerySelections(config, latestMetrics);
+      const tasks = [];
+      if (hasPermission("ADMIN_STATISTICS")) tasks.push(loadMetrics());
+      if (hasPermission("ADMIN_GALLERY")) tasks.push(loadConfig());
+      if (hasPermission("ADMIN_MODERATION")) tasks.push(loadLedger());
+      if (hasPermission("ADMIN_SYSTEM")) tasks.push(loadEffectConfig(), checkBotHealth());
+      if (hasPermission("ADMIN_COMMUNITY")) tasks.push(loadCommunity());
+      if (hasPermission("ADMIN_ORACLE")) tasks.push(loadOracleConfig());
+      await Promise.all(tasks);
     } catch (error) {
       console.error(error);
+      window.NetherUI?.toast(error.message || "Realm Control could not load every authorized section.", "error");
       dashboardStarted = false;
     }
   }
 
   (async () => {
-    if (await verifyAdmin()) {
-      hideAuthGate();
-      await startDashboard();
-    } else {
-      showAuthGate("AUTHENTICATION REQUIRED.");
-    }
+    if (await verifyCastleAccess()) await startDashboard();
   })();
 });
