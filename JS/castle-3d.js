@@ -810,10 +810,10 @@ class InteractiveCastleWorld {
     });
 
     f2Group.add(
-      createResident("The Stag-Keeper", "Gallery Attendant", -11.8, 3.98, 0.0, "#283b37",
+      createResident("The Stag-Keeper", "Gallery Attendant", [-11.8, 3.98, 0.0], "#283b37",
         "“Welcome to the Gallery Wing. The ten archive corridors are arranged along this floor. The Hall of Fame is the gold-trimmed final collection; I can help you find a corridor or understand its collection rules.”",
         "Gallery Wing"),
-      createResident("Keeper of Ashes", "Archive Attendant", 11.8, 3.98, 0.0, "#40352a",
+      createResident("Keeper of Ashes", "Archive Attendant", [11.8, 3.98, 0.0], "#40352a",
         "“I maintain the archive records and collection order. The Hall of Fame preserves distinguished works and their records. Please ask if you need help locating an archive.”",
         "Hall of Fame")
     );
@@ -863,7 +863,7 @@ class InteractiveCastleWorld {
       accent: "#f5d061"
     });
     f3Group.add(
-      createResident("The Veiled Imperial Attendant", "Imperial Attendant", 0, 7.78, 1.5, "#33263d",
+      createResident("The Veiled Imperial Attendant", "Imperial Attendant", [0, 7.78, 1.5], "#33263d",
         "“You stand before the Imperial Sanctum. This floor is reserved for the Emperor and those explicitly authorized to enter. I cannot grant access; only the castle’s sovereign authority may do so.”",
         "Imperial Sanctum · Restricted")
     );
