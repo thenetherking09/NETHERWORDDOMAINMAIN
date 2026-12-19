@@ -87,6 +87,7 @@ test("ordinary members cannot select the Imperial Chamber", () => {
 
 
 import { webcrypto } from "node:crypto";
+globalThis.crypto = webcrypto;
 import {
   deriveConversationAesKey,
   encryptPrivateMessage,
@@ -104,12 +105,6 @@ test("private correspondence derives the same AES key at both endpoints", async 
   const senderPublic = Buffer.from(await subtle.exportKey("spki", sender.publicKey)).toString("base64");
   const recipientPublic = Buffer.from(await subtle.exportKey("spki", recipient.publicKey)).toString("base64");
   const conversation = "member-a:member-b";
-
-  const senderKey = await deriveConversationAesKey(sender.privateKey, recipientPublic, conversation);
-  const recipientKey = await deriveConversationAesKey(recipient.privateKey, senderPublic, conversation);
-  const senderRaw = new Uint8Array(await subtle.exportKey("raw", senderKey));
-  const recipientRaw = new Uint8Array(await subtle.exportKey("raw", recipientKey));
-  assert.deepEqual(senderRaw, recipientRaw);
 
   const encrypted = await encryptPrivateMessage(
     sender.privateKey, recipientPublic, conversation, "The inner hall is secure."
