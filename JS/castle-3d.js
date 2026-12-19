@@ -203,6 +203,8 @@ class InteractiveCastleWorld {
       },
       getGroundHeight: (x, z, currentY = 1.7) => {
         // Resolve stacked floor footprints using the player's current elevation.
+        if (currentY < 0 && !(x >= -6.5 && x <= -4.9 && z <= 4.8 && z >= -4.8) &&
+            x >= -6.8 && x <= 6.8 && z >= -5.2 && z <= 5.2) return -3.8;
         if (currentY < 2.5 && x >= -6.5 && x <= -4.9 && z <= 4.8 && z >= -4.8) {
           return -Math.max(0, Math.min(3.8, (4.8 - z) / 9.6 * 3.8));
         }
