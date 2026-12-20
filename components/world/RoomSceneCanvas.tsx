@@ -60,6 +60,9 @@ export function RoomSceneCanvas({
   navigationMode,
   reducedMotion,
   lightingProfile,
+  galleryPrimaryAccent,
+  gallerySecondaryAccent,
+  isHallOfFame,
   weatherProfile,
   timeOfDay,
   fogDensity,
@@ -70,6 +73,9 @@ export function RoomSceneCanvas({
   navigationMode: "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
   reducedMotion: boolean;
   lightingProfile: "MOONLIT" | "TORCHLIT" | "CANDLELIT" | "IMPERIAL" | "CUSTOM";
+  galleryPrimaryAccent?: string;
+  gallerySecondaryAccent?: string;
+  isHallOfFame?: boolean;
   weatherProfile: "CLEAR" | "MIST" | "FOG" | "RAIN";
   timeOfDay: "DAWN" | "DAY" | "DUSK" | "NIGHT";
   fogDensity: number;
@@ -88,6 +94,9 @@ export function RoomSceneCanvas({
             navigationMode={navigationMode}
             reducedMotion={reducedMotion}
             lightingProfile={lightingProfile}
+            galleryPrimaryAccent={galleryPrimaryAccent}
+            gallerySecondaryAccent={gallerySecondaryAccent}
+            isHallOfFame={isHallOfFame}
             weatherProfile={weatherProfile}
             timeOfDay={timeOfDay}
             fogDensity={fogDensity}
