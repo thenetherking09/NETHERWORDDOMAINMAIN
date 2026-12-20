@@ -34,9 +34,9 @@ const RANK_ROOM_REQUIREMENTS: Record<string, RankCode | "EMPRESS_TITLE"> = {
 
 const PERMISSION_ROOM_REQUIREMENTS: Record<string, string> = {
   FIRST_ORACLE_ARCHIVE: "ADMIN_ORACLE",
-  THIRD_STAIR_LANDING: "ANY_ADMIN",
-  THIRD_IMPERIAL_ANTECHAMBER: "ANY_ADMIN",
-  THIRD_IMPERIAL_CORRIDOR: "ANY_ADMIN",
+  THIRD_STAIR_LANDING: "IMPERIAL_ACCESS",
+  THIRD_IMPERIAL_ANTECHAMBER: "IMPERIAL_ACCESS",
+  THIRD_IMPERIAL_CORRIDOR: "IMPERIAL_ACCESS",
   THIRD_DECREES: "SOVEREIGN",
   THIRD_REALM_CONTROL: "ADMIN_SYSTEM",
   THIRD_USER_REGISTRY: "ADMIN_USERS",
@@ -165,8 +165,12 @@ export function canEnterStaticLocation(
       const requirement = PERMISSION_ROOM_REQUIREMENTS[locationId];
       if (!requirement) return false;
       if (requirement === "SOVEREIGN") return member.sovereign;
-      if (requirement === "ANY_ADMIN") {
-        return member.sovereign || member.permissions.size > 0;
+      if (requirement === "IMPERIAL_ACCESS") {
+        return (
+          member.sovereign ||
+          member.titleCode === "empress" ||
+          member.permissions.size > 0
+        );
       }
       return member.sovereign || member.permissions.has(requirement);
     }
@@ -178,6 +182,8 @@ export function canEnterStaticLocation(
     case "RESTRICTED":
       return false;
   }
+
+  return false;
 }
 
 export async function canEnterLocation(
