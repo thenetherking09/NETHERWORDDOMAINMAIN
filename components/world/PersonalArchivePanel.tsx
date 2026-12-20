@@ -24,7 +24,7 @@ export async function PersonalArchivePanel({
         <div><p className="eyebrow">BASEMENT · PRIVATE RECORDS</p><h2 id="personal-archive-title">Personal Archive</h2></div>
         <span className="directory-count">OWNER ONLY</span>
       </div>
-      <p className="archive-introduction">A quiet index of the records you have chosen to preserve. Each archive remains private to your signet unless you explicitly change a collection's visibility.</p>
+      <p className="archive-introduction">A quiet index of the records you have chosen to preserve. Each archive remains private to your signet unless you explicitly change a collection&apos;s visibility.</p>
 
       <div className="archive-destinations">
         <Link href="/castle/locations/BASEMENT_COLLECTION_CHAMBER"><span>COLLECTIONS</span><strong>{collections?.length ?? 0}</strong><small>Saved collections and media shelves</small></Link>
