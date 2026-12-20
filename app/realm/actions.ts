@@ -6,7 +6,11 @@ import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 
 function readField(formData: FormData, key: string): string {
   const value = formData.get(key);
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value : "";
+}
+
+function readTrimmedField(formData: FormData, key: string): string {
+  return readField(formData, key).trim();
 }
 
 export async function signInAction(formData: FormData) {
@@ -14,7 +18,7 @@ export async function signInAction(formData: FormData) {
     redirect("/realm?error=portal-not-configured");
   }
 
-  const email = readField(formData, "email").toLowerCase();
+  const email = readTrimmedField(formData, "email").toLowerCase();
   const password = readField(formData, "password");
 
   if (!email || !password) {
@@ -36,7 +40,7 @@ export async function signUpAction(formData: FormData) {
     redirect("/realm?error=portal-not-configured");
   }
 
-  const displayName = readField(formData, "displayName").slice(0, 60);
+  const displayName = readTrimmedField(formData, "displayName").slice(0, 60);
   const email = readField(formData, "email").toLowerCase();
   const password = readField(formData, "password");
 
