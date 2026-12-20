@@ -38,7 +38,7 @@ export async function RealmControlPanel({
       ? supabase.from("profiles").select("id, display_name, account_status").eq("account_status", "ACTIVE").order("display_name").limit(500)
       : Promise.resolve({ data: [] }),
     sovereign
-      ? supabase.from("permission_catalog").select("permission_code, description, category").eq("enabled", true).order("permission_code")
+      ? supabase.from("permission_catalog").select("permission_code, description, permission_group").eq("enabled", true).order("permission_code")
       : Promise.resolve({ data: [] }),
     sovereign
       ? supabase.from("member_permissions").select("id, member_id, permission_code, reason, expires_at").eq("granted", true).is("revoked_at", null).order("granted_at", { ascending: false })
