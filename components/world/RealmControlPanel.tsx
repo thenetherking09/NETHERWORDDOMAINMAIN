@@ -47,7 +47,7 @@ export async function RealmControlPanel({
   ]);
 
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
-  const activeGrants = getActivePermissionGrants(grants);
+  const activeGrants = getActivePermissionGrants<{ id: string; member_id: string; permission_code: string; reason: string | null; expires_at: string | null }>(grants);
 
   return (
     <section className="administration-panel realm-control-panel" aria-labelledby="realm-control-title">
