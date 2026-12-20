@@ -42,6 +42,10 @@ Before deployment, configure environment variables using the names in `.env.exam
 
 The Signet Portal preview does not authenticate users or grant access. Authorization must be implemented and verified on the server before protected areas are enabled.
 
+## Database bootstrap
+
+The consolidated SQL installation is at `database/netherworld_castle_completion.sql`. Review it and run it manually in the intended Supabase project's SQL Editor only after confirming the project reference. It creates the application schema, RLS policies, static castle registry, and new-member provisioning trigger. It does **not** create an Emperor, assign sovereign authority, create a Storage bucket, or create Auth users. The CI-only PostgreSQL test harness is under `database/tests/`.
+
 ## Architecture rules
 
 - Canonical world location IDs are permanent.
