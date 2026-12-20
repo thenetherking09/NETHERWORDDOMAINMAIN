@@ -132,6 +132,8 @@ create table if not exists public.member_titles (
 
 create unique index if not exists member_titles_one_current_uidx
   on public.member_titles(member_id) where is_current = true;
+create unique index if not exists member_titles_one_emperor_uidx
+  on public.member_titles(rank_code) where is_current = true and rank_code = 'emperor';
 
 create table if not exists public.permission_catalog (
   permission_code text primary key,
@@ -270,7 +272,8 @@ create table if not exists public.member_chambers (
   customization jsonb not null default '{}'::jsonb,
   status text not null default 'ACTIVE' check (status in ('ACTIVE','LOCKED','ARCHIVED')),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  check (access_policy <> 'CONFIGURED_RANK' or rank_requirement is not null)
 );
 
 create table if not exists public.chamber_access (
@@ -1222,7 +1225,10 @@ using (visibility_state = 'PUBLIC' or (select private.has_permission('ADMIN_GALL
 drop policy if exists gallery_items_admin_insert on public.gallery_items;
 create policy gallery_items_admin_insert on public.gallery_items
 for insert to authenticated
-with check ((select private.has_permission('ADMIN_GALLERY')) or (select private.is_sovereign()));
+with check (
+  created_by = (select auth.uid())
+  and ((select private.has_permission('ADMIN_GALLERY')) or (select private.is_sovereign()))
+);
 
 drop policy if exists gallery_items_admin_update on public.gallery_items;
 create policy gallery_items_admin_update on public.gallery_items
@@ -1270,7 +1276,10 @@ drop policy if exists chamber_access_owner_insert on public.chamber_access;
 create policy chamber_access_owner_insert on public.chamber_access
 for insert to authenticated
 with check (
-  (select private.owns_chamber(chamber_id))
+  (
+    (select private.owns_chamber(chamber_id))
+    and granted_by = (select auth.uid())
+  )
   or (select private.has_permission('ADMIN_CHAMBERS'))
   or (select private.is_sovereign())
 );
@@ -1550,7 +1559,10 @@ using (
 drop policy if exists announcements_admin_insert on public.announcements;
 create policy announcements_admin_insert on public.announcements
 for insert to authenticated
-with check ((select private.has_permission('ADMIN_BROADCAST')) or (select private.is_sovereign()));
+with check (
+  created_by = (select auth.uid())
+  and ((select private.has_permission('ADMIN_BROADCAST')) or (select private.is_sovereign()))
+);
 
 drop policy if exists announcements_admin_update on public.announcements;
 create policy announcements_admin_update on public.announcements
@@ -1712,6 +1724,7 @@ grant select on
   public.authority_assignments,
   public.realm_settings,
   public.rank_challenges,
+  public.permission_catalog,
   public.member_chambers,
   public.chamber_access,
   public.chamber_invitations,
@@ -1742,13 +1755,16 @@ grant update (theme_tier, visibility_state, customization)
 grant insert, delete on public.chamber_access to authenticated;
 grant insert on public.chamber_invitations to authenticated;
 grant update (status, responded_at) on public.chamber_invitations to authenticated;
-grant insert, update on public.media_assets to authenticated;
+grant insert on public.media_assets to authenticated;
+grant update (title, visibility_state, processing_state, metadata) on public.media_assets to authenticated;
 grant insert, update, delete on public.saved_collections to authenticated;
 grant insert, delete on public.collection_items to authenticated;
 grant insert, update, delete on public.oracle_entries to authenticated;
 grant insert on public.community_memberships to authenticated;
-grant insert, update on public.community_posts to authenticated;
-grant insert, update on public.community_comments to authenticated;
+grant insert on public.community_posts to authenticated;
+grant update (body) on public.community_posts to authenticated;
+grant insert on public.community_comments to authenticated;
+grant update (body) on public.community_comments to authenticated;
 grant insert on public.family_connections to authenticated;
 grant update (status) on public.family_connections to authenticated;
 grant insert on public.activity_events to authenticated;
@@ -1756,8 +1772,10 @@ grant insert, update, delete on public.member_chronicles to authenticated;
 
 grant insert, update, delete on public.gallery_items to authenticated;
 grant insert, update, delete on public.npc_definitions, public.npc_dialogue to authenticated;
-grant insert, update on public.announcements to authenticated;
-grant insert, update on public.imperial_decrees to authenticated;
+grant insert on public.announcements to authenticated;
+grant update (title, body, audience, status, published_at) on public.announcements to authenticated;
+grant insert on public.imperial_decrees to authenticated;
+grant update (title, body, action_code, target_member_id, previous_values, new_values, status, published_at) on public.imperial_decrees to authenticated;
 grant insert on public.moderation_records to authenticated;
 grant update on public.realm_settings to authenticated;
 
