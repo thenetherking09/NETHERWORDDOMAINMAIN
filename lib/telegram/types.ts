@@ -51,7 +51,7 @@ export type TelegramEvent = {
   actorName: string;
   actorUsername: string | null;
   messageId: number;
-  eventType: "direct_message" | "contact" | "purchase_submission" | "group_mention" | "channel_submission";
+  eventType: "direct_message" | "contact" | "purchase_submission" | "group_mention" | "channel_submission" | "group_message";
   mediaType: TelegramMedia["type"] | null;
   fileId: string | null;
   fileName: string | null;
