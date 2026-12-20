@@ -41,10 +41,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Request origin rejected." }, { status: 403 });
   }
 
-  const supabase = await createClient();
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const memberId = claimsData?.claims?.sub;
-  if (claimsError || !memberId) return NextResponse.json({ error: "Sign in before linking Telegram." }, { status: 401 });
+  let memberId: string | undefined;
+  try {
+    const supabase = await createClient();
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+    memberId = claimsError ? undefined : claimsData?.claims?.sub;
+  } catch (error) {
+    // Fail closed when the session cannot be verified (for example, an
+    // unavailable auth backend); never continue with Telegram linking.
+    console.error("Telegram link session verification failed:", error);
+    return NextResponse.json({ error: "Your Signet session could not be verified. Please sign in again." }, { status: 503 });
+  }
+  if (!memberId) return NextResponse.json({ error: "Sign in before linking Telegram." }, { status: 401 });
 
   const token = process.env.TELEGRAM_TOKEN;
   if (!token) return NextResponse.json({ error: "Telegram linking is not configured." }, { status: 503 });
