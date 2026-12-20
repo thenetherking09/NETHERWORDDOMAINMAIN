@@ -15,7 +15,8 @@ function readValue(formData: FormData, key: string): string {
 
 export async function updateMemberPreferencesAction(formData: FormData) {
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
 
   if (!claims?.sub) redirect("/realm");
 
