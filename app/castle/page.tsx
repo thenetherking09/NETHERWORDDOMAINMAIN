@@ -134,7 +134,7 @@ export default async function CastleDirectoryPage() {
   };
 
   return (
-    <main className="castle-shell">
+    <main className={`castle-shell ${member.colorContrast === "HIGH" ? "contrast-high" : ""} text-scale-${member.textScale.toLowerCase()}`}>
       <header className="castle-topbar">
         <Link className="castle-wordmark" href="/">NETHERWORLD DOMAIN</Link>
         <div className="castle-member-strip">
