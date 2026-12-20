@@ -2493,7 +2493,7 @@ grant insert on public.announcements to authenticated;
 grant update (title, body, audience, status, published_at) on public.announcements to authenticated;
 grant insert on public.imperial_decrees to authenticated;
 grant update (title, body, action_code, target_member_id, previous_values, new_values, status, published_at) on public.imperial_decrees to authenticated;
-grant insert on public.moderation_records to authenticated;
+grant insert on public.moderation_records, public.audit_logs to authenticated;
 grant update on public.realm_settings to authenticated;
 grant update on public.atmosphere_settings to authenticated;
 
