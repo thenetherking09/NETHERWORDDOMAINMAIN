@@ -188,6 +188,26 @@ insert into public.realm_settings(singleton, rank_challenge_mode)
 values (true, 'OFF')
 on conflict (singleton) do nothing;
 
+create table if not exists public.atmosphere_settings (
+  singleton boolean primary key default true check (singleton = true),
+  lighting_profile text not null default 'MOONLIT'
+    check (lighting_profile in ('MOONLIT','TORCHLIT','CANDLELIT','IMPERIAL','CUSTOM')),
+  weather_profile text not null default 'FOG'
+    check (weather_profile in ('CLEAR','MIST','FOG','RAIN')),
+  time_of_day text not null default 'NIGHT'
+    check (time_of_day in ('DAWN','DAY','DUSK','NIGHT')),
+  fog_density numeric(4,3) not null default 0.250
+    check (fog_density between 0 and 1),
+  global_audio_enabled boolean not null default false,
+  audio_mix jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.atmosphere_settings(singleton)
+values (true)
+on conflict (singleton) do nothing;
+
+
 create table if not exists public.rank_challenges (
   id uuid primary key default gen_random_uuid(),
   challenger_id uuid not null references auth.users(id) on delete cascade,
@@ -715,6 +735,10 @@ $$;
 
 drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at before update on public.profiles
+for each row execute function private.set_updated_at();
+
+drop trigger if exists atmosphere_settings_set_updated_at on public.atmosphere_settings;
+create trigger atmosphere_settings_set_updated_at before update on public.atmosphere_settings
 for each row execute function private.set_updated_at();
 
 drop trigger if exists preferences_set_updated_at on public.member_preferences;
@@ -1257,6 +1281,16 @@ using (
 drop policy if exists realm_settings_read on public.realm_settings;
 create policy realm_settings_read on public.realm_settings
 for select to authenticated using (true);
+
+drop policy if exists atmosphere_settings_read on public.atmosphere_settings;
+create policy atmosphere_settings_read on public.atmosphere_settings
+for select to authenticated using (true);
+
+drop policy if exists atmosphere_settings_admin_update on public.atmosphere_settings;
+create policy atmosphere_settings_admin_update on public.atmosphere_settings
+for update to authenticated
+using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
 
 drop policy if exists realm_settings_sovereign_update on public.realm_settings;
 create policy realm_settings_sovereign_update on public.realm_settings
@@ -1900,6 +1934,7 @@ grant select on
   public.member_permissions,
   public.authority_assignments,
   public.realm_settings,
+  public.atmosphere_settings,
   public.rank_challenges,
   public.permission_catalog,
   public.member_chambers,
@@ -1961,6 +1996,7 @@ grant insert on public.imperial_decrees to authenticated;
 grant update (title, body, action_code, target_member_id, previous_values, new_values, status, published_at) on public.imperial_decrees to authenticated;
 grant insert on public.moderation_records to authenticated;
 grant update on public.realm_settings to authenticated;
+grant update on public.atmosphere_settings to authenticated;
 
 grant all privileges on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
