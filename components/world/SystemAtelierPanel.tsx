@@ -22,7 +22,7 @@ export async function SystemAtelierPanel({
         <div><p className="eyebrow">THIRD FLOOR · ADMIN_SYSTEM</p><h2 id="system-atelier-title">System Atelier</h2></div>
         <span className="directory-count">AUTHORIZED OFFICE</span>
       </div>
-      <p className="administration-introduction">Configure the castle's shared visual atmosphere. Member audio preferences remain independent; a global audio setting never overrides a member's explicit opt-in.</p>
+      <p className="administration-introduction">Configure the castle&apos;s shared visual atmosphere. Member audio preferences remain independent; a global audio setting never overrides a member&apos;s explicit opt-in.</p>
       {message === "atmosphere-saved" ? <p className="auth-message" role="status">The castle atmosphere has been updated.</p> : null}
       {error === "invalid-atmosphere" ? <p className="auth-error" role="alert">One or more atmosphere values are invalid.</p> : null}
       {error === "atmosphere-save-denied" ? <p className="auth-error" role="alert">The atmosphere could not be updated. Confirm ADMIN_SYSTEM.</p> : null}
