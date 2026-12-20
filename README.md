@@ -38,7 +38,8 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Initial database schema, RLS policies and Commoner-only account provisioning
 - [x] One-time secret-protected sovereign bootstrap endpoint
 - [ ] Protected administrative operations and permission-management interface
-- [ ] World navigation and spatial renderer
+- [x] Protected castle directory and server-checked room quick travel
+- [ ] Physical movement controls and spatial renderer
 - [ ] Floor, chamber, gallery and administration features
 - [ ] Asset inventory and mapping
 - [ ] Automated tests and production deployment
