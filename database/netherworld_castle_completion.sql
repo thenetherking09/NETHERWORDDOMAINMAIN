@@ -947,6 +947,16 @@ begin
     raise exception using errcode = 'P0001', message = 'The Emperor capacity must remain enabled and permanently equal to one.';
   end if;
 
+  if p_rank_code = 'emperor' and p_title_gender = 'female'
+     and p_capacity_mode not in ('LIMITED','UNCONFIGURED') then
+    raise exception using errcode = 'P0001', message = 'The Empress title may be configured as one appointment or left unconfigured.';
+  end if;
+
+  if p_rank_code = 'emperor' and p_title_gender = 'female'
+     and p_capacity_mode = 'LIMITED' and p_capacity <> 1 then
+    raise exception using errcode = 'P0001', message = 'The Empress title capacity may be one appointment.';
+  end if;
+
   update public.rank_capacities
   set capacity_mode = p_capacity_mode,
       capacity = p_capacity,
