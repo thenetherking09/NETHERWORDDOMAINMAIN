@@ -675,8 +675,24 @@ as $$
         and mc.rank_requirement is not null
         and mc.status = 'ACTIVE'
         and current_rank.hierarchy_order <= required_rank.hierarchy_order
-    );
-$$;
+    )
+    or (select private.has_permission('ADMIN_CHAMBERS'))
+    or (select private.is_sovereign());
+$;
+
+create or replace function public.can_access_chamber(p_chamber_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $
+  select (select private.is_active_member())
+    and (select private.can_access_chamber(p_chamber_id));
+$;
+
+revoke all on function public.can_access_chamber(uuid) from public, anon;
+grant execute on function public.can_access_chamber(uuid) to authenticated;
 
 create or replace function private.set_updated_at()
 returns trigger
