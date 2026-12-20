@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 
 for (const file of [".env.local", ".env"]) {
@@ -12,6 +13,7 @@ for (const file of [".env.local", ".env"]) {
 }
 
 const APPLY = process.argv.includes("--apply");
+const INCLUDE_CLIPS = process.argv.includes("--include-clips");
 const REPOSITORY = process.env.LEGACY_MEDIA_REPOSITORY ?? "thenetherking09/NETHERWORDDOMAINMAIN";
 const REF = process.env.LEGACY_MEDIA_REF ?? "main";
 const CORRIDOR_ID = "SECOND_GALLERY_OTM";
@@ -77,8 +79,12 @@ async function readAllRows(client, table, columns, configure = (query) => query)
 }
 
 function safeStorageName(sourcePath) {
-  const fileName = sourcePath.split("/").at(-1) ?? "legacy-image.jpg";
-  return `${PREFIX}/${fileName.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+  const relativePath = sourcePath.replace(/^gallery\/Otm\//, "");
+  const safePath = relativePath
+    .split("/")
+    .map((part) => part.replace(/[^a-zA-Z0-9._-]/g, "_"))
+    .join("/");
+  return `${PREFIX}/${safePath}`;
 }
 
 async function main() {
@@ -100,11 +106,15 @@ async function main() {
   const clipEntries = tree.tree.filter(
     (entry) => entry.type === "blob" && entry.path.startsWith(legacyRoot) && /\.mp4$/i.test(entry.path),
   );
-  const totalBytes = imageEntries.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
+  const importEntries = INCLUDE_CLIPS
+    ? [...imageEntries, ...clipEntries].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))
+    : imageEntries;
+  const totalBytes = importEntries.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
 
   log(`Legacy repository: ${REPOSITORY}@${REF}`);
-  log(`OTM JPEG archive: ${imageEntries.length} files · ${(totalBytes / 1024 / 1024).toFixed(2)} MiB`);
-  log(`Legacy MP4 entries not included: ${clipEntries.length} (inspect Git LFS availability separately)`);
+  log(`OTM JPEG archive: ${imageEntries.length} files`);
+  log(`Legacy MP4 entries: ${clipEntries.length} (Git LFS-backed; use --include-clips after git lfs pull)`);
+  log(`Selected for import: ${importEntries.length} entries · Git tree size estimate ${(totalBytes / 1024 / 1024).toFixed(2)} MiB`);
   log("Imported images will be PRIVATE media assets and ARCHIVED exhibits; nothing is published automatically.");
 
   if (!APPLY) {
@@ -138,6 +148,7 @@ async function main() {
       .filter((asset) => typeof asset.metadata?.source_path === "string")
       .map((asset) => [asset.metadata.source_path, asset]),
   );
+  const assetByStoragePath = new Map(existingAssets.map((asset) => [asset.storage_path, asset]));
   const existingItems = await readAllRows(
     supabase,
     "gallery_items",
@@ -150,25 +161,37 @@ async function main() {
   let alreadyPresent = 0;
   let failed = 0;
 
-  await mapLimit(imageEntries, CONCURRENCY, async (entry, index) => {
+  await mapLimit(importEntries, CONCURRENCY, async (entry, index) => {
     try {
-      let asset = assetBySource.get(entry.path);
+      const storagePath = safeStorageName(entry.path);
+      let asset = assetBySource.get(entry.path) ?? assetByStoragePath.get(storagePath);
       if (!asset) {
-        const encodedPath = entry.path.split("/").map(encodeURIComponent).join("/");
-        const rawUrl = `https://raw.githubusercontent.com/${REPOSITORY}/${encodeURIComponent(REF)}/${encodedPath}`;
-        const response = await fetchWithRetry(rawUrl, { headers: { "user-agent": "netherworld-castle-media-archive" } });
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const pointerText = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 200)));
-        if (pointerText.startsWith("version https://git-lfs.github.com/spec/v1")) {
-          throw new Error("Git LFS pointer encountered instead of image bytes.");
-        }
-        if (bytes.byteLength < 4 || bytes.byteLength > 50 * 1024 * 1024) {
-          throw new Error(`Unexpected image size: ${bytes.byteLength} bytes.`);
+        let bytes;
+        const isVideo = /\.mp4$/i.test(entry.path);
+        if (isVideo) {
+          if (!existsSync(entry.path)) {
+            throw new Error("Local MP4 bytes are missing. Clone the repository and run git lfs pull first.");
+          }
+          bytes = new Uint8Array(await readFile(entry.path));
+        } else {
+          const encodedPath = entry.path.split("/").map(encodeURIComponent).join("/");
+          const rawUrl = `https://raw.githubusercontent.com/${REPOSITORY}/${encodeURIComponent(REF)}/${encodedPath}`;
+          const response = await fetchWithRetry(rawUrl, { headers: { "user-agent": "netherworld-castle-media-archive" } });
+          bytes = new Uint8Array(await response.arrayBuffer());
         }
 
-        const storagePath = safeStorageName(entry.path);
+        const pointerText = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 200)));
+        if (pointerText.startsWith("version https://git-lfs.github.com/spec/v1")) {
+          throw new Error("Git LFS pointer encountered instead of media bytes. Run git lfs pull.");
+        }
+        if (bytes.byteLength < 4 || bytes.byteLength > 50 * 1024 * 1024) {
+          throw new Error(`Unexpected media size: ${bytes.byteLength} bytes.`);
+        }
+
+        const contentType = isVideo ? "video/mp4" : "image/jpeg";
+        const mediaType = isVideo ? "VIDEO" : "IMAGE";
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
-          contentType: "image/jpeg",
+          contentType,
           cacheControl: "31536000",
           upsert: true,
         });
@@ -180,7 +203,7 @@ async function main() {
             owner_id: null,
             storage_bucket: BUCKET,
             storage_path: storagePath,
-            media_type: "IMAGE",
+            media_type: mediaType,
             title: `Legacy OTM Archive ${String(index + 1).padStart(4, "0")}`,
             visibility_state: "PRIVATE",
             processing_state: "READY",
@@ -202,6 +225,7 @@ async function main() {
         }
         asset = insertedAsset;
         assetBySource.set(entry.path, asset);
+        assetByStoragePath.set(storagePath, asset);
       }
 
       if (!itemAssetIds.has(asset.id)) {
