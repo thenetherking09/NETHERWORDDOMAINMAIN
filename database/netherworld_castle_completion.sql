@@ -219,7 +219,7 @@ create table if not exists public.rank_challenges (
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
-  check (target_rank <> 'emperor'),
+  check (target_rank <> 'emperor')
 );
 
 -- ---------------------------------------------------------------------------
