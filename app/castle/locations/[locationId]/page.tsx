@@ -13,6 +13,8 @@ import { PersonalCollectionsPanel } from "@/components/world/PersonalCollections
 import { PersonalChroniclePanel } from "@/components/world/PersonalChroniclePanel";
 import { ConnectionChamberPanel } from "@/components/world/ConnectionChamberPanel";
 import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
+import { BroadcastOfficePanel } from "@/components/world/BroadcastOfficePanel";
+import { DecreeChamberPanel } from "@/components/world/DecreeChamberPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -144,6 +146,23 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "THIRD_BROADCAST_OFFICE" ? (
+        <BroadcastOfficePanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "THIRD_DECREES" ? (
+        <DecreeChamberPanel
+          supabase={supabase}
+          sovereign={member.sovereign}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       {locationId === "BASEMENT_SECURITY_CHAMBER" ? (
         <SecurityChamberPanel
