@@ -2,6 +2,7 @@ import Link from "next/link";
 import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { DoorwayLink } from "@/components/world/DoorwayLink";
 import { PreferencesPanel } from "@/components/world/PreferencesPanel";
+import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -132,6 +133,10 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
           message={query.message}
           error={query.error}
         />
+      ) : null}
+
+      {locationId.startsWith("SECOND_GALLERY_") ? (
+        <GalleryCorridorPanel supabase={supabase} locationId={locationId} />
       ) : null}
 
       <section className="room-navigation">
