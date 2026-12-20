@@ -49,3 +49,16 @@ immutable
 as $fn$
   select string_to_array(name, '/')[1:array_length(string_to_array(name, '/'), 1) - 1];
 $fn$;
+
+
+create or replace function auth.role()
+returns text
+language sql
+stable
+as $fn$
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    current_user
+  );
+$fn$;
+grant execute on function auth.role() to anon, authenticated, service_role;
