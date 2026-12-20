@@ -24,7 +24,7 @@ export async function CommunityOfficePanel({
         </div>
         <span className="directory-count">AUTHORIZED OFFICE</span>
       </div>
-      <p className="administration-introduction">Manage community space availability and visibility. These controls do not change a member's title, rank or personal chamber access.</p>
+      <p className="administration-introduction">Manage community space availability and visibility. These controls do not change a member&apos;s title, rank or personal chamber access.</p>
       {message === "community-config-saved" ? <p className="auth-message" role="status">Community space settings saved.</p> : null}
       {error === "invalid-community-config" ? <p className="auth-error" role="alert">The space settings are invalid.</p> : null}
       {error === "community-config-denied" ? <p className="auth-error" role="alert">The community configuration could not be saved. Confirm ADMIN_COMMUNITY.</p> : null}
