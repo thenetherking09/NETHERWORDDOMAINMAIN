@@ -1,0 +1,368 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Sparkles } from "@react-three/drei";
+import * as THREE from "three";
+
+export interface MovementVector {
+  x: number;
+  z: number;
+}
+
+interface SceneProps {
+  floor: string;
+  movement: MovementVector;
+}
+
+function Pillar({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 2.85, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.48, 0.68, 5.7, 12]} />
+        <meshStandardMaterial color="#29272a" roughness={0.92} metalness={0.12} />
+      </mesh>
+      <mesh position={[0, 5.75, 0]} castShadow>
+        <boxGeometry args={[1.5, 0.32, 1.5]} />
+        <meshStandardMaterial color="#3b3535" roughness={0.84} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} castShadow>
+        <boxGeometry args={[1.55, 0.36, 1.55]} />
+        <meshStandardMaterial color="#171619" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.43, 0]} castShadow>
+        <cylinderGeometry args={[0.72, 0.72, 0.18, 12]} />
+        <meshStandardMaterial color="#51463d" roughness={0.8} metalness={0.18} />
+      </mesh>
+    </group>
+  );
+}
+
+function Torch({ x, z, accent }: { x: number; z: number; accent: string }) {
+  const lightRef = useRef<THREE.PointLight>(null);
+  const flameRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const time = clock.getElapsedTime();
+    if (lightRef.current) {
+      lightRef.current.intensity = 1.25 + Math.sin(time * 8 + x) * 0.16 + Math.sin(time * 13) * 0.08;
+    }
+    if (flameRef.current) {
+      flameRef.current.scale.y = 0.9 + Math.sin(time * 11 + z) * 0.12;
+    }
+  });
+
+  return (
+    <group position={[x, 2.55, z]}>
+      <mesh position={[0, -0.48, 0]} castShadow>
+        <cylinderGeometry args={[0.07, 0.12, 0.85, 8]} />
+        <meshStandardMaterial color="#29201b" metalness={0.65} roughness={0.55} />
+      </mesh>
+      <mesh ref={flameRef} position={[0, 0.08, 0]}>
+        <coneGeometry args={[0.13, 0.48, 7]} />
+        <meshBasicMaterial color={accent} />
+      </mesh>
+      <pointLight ref={lightRef} position={[0, 0.25, 0.12]} color={accent} intensity={1.3} distance={7} decay={2} />
+    </group>
+  );
+}
+
+function Architecture({ floor }: { floor: string }) {
+  const accent =
+    floor === "THIRD" ? "#e2b96e" :
+    floor === "SECOND" ? "#b39ad5" :
+    floor === "BASEMENT" ? "#8b9aa6" :
+    "#d89a55";
+
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, 0]} receiveShadow>
+        <planeGeometry args={[18, 30]} />
+        <meshStandardMaterial color="#1c1a1d" roughness={0.9} metalness={0.08} />
+      </mesh>
+
+      {Array.from({ length: 13 }).map((_, index) => (
+        <mesh key={`floor-line-${index}`} position={[0, -0.065, -13.5 + index * 2.25]}>
+          <boxGeometry args={[17.8, 0.018, 0.018]} />
+          <meshStandardMaterial color="#55483b" roughness={1} />
+        </mesh>
+      ))}
+      {Array.from({ length: 9 }).map((_, index) => (
+        <mesh key={`floor-cross-${index}`} position={[-8 + index * 2, -0.065, 0]}>
+          <boxGeometry args={[0.018, 0.018, 29.5]} />
+          <meshStandardMaterial color="#51463d" roughness={1} />
+        </mesh>
+      ))}
+
+      <mesh position={[0, 3, -15]} receiveShadow>
+        <boxGeometry args={[18, 6.4, 0.55]} />
+        <meshStandardMaterial color="#171619" roughness={0.95} />
+      </mesh>
+      <mesh position={[-9, 3, 0]} receiveShadow>
+        <boxGeometry args={[0.55, 6.4, 30]} />
+        <meshStandardMaterial color="#171619" roughness={0.95} />
+      </mesh>
+      <mesh position={[9, 3, 0]} receiveShadow>
+        <boxGeometry args={[0.55, 6.4, 30]} />
+        <meshStandardMaterial color="#171619" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 6.25, 0]}>
+        <boxGeometry args={[18, 0.5, 30]} />
+        <meshStandardMaterial color="#100f12" roughness={0.98} />
+      </mesh>
+
+      {[-7, -2.5, 2.5, 7].flatMap((x) =>
+        [-10.5, -3.5, 3.5, 10.5].map((z) => (
+          <Pillar key={`pillar-${x}-${z}`} x={x} z={z} />
+        )),
+      )}
+
+      {/* A pointed central arch and the heavy inner door. */}
+      <mesh position={[0, 3.15, -14.55]} rotation={[0, 0, 0]}>
+        <torusGeometry args={[2.35, 0.2, 10, 32, Math.PI]} />
+        <meshStandardMaterial color="#574b42" roughness={0.72} metalness={0.22} />
+      </mesh>
+      <mesh position={[0, 1.65, -14.5]} castShadow>
+        <boxGeometry args={[3.9, 3.3, 0.34]} />
+        <meshStandardMaterial color="#100d0e" roughness={0.82} metalness={0.28} />
+      </mesh>
+      {[-1.25, -0.65, 0, 0.65, 1.25].map((x) => (
+        <mesh key={`door-rivet-${x}`} position={[x, 1.6, -14.29]}>
+          <sphereGeometry args={[0.055, 8, 8]} />
+          <meshStandardMaterial color="#a48a5d" metalness={0.8} roughness={0.35} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.65, -14.28]}>
+        <boxGeometry args={[0.12, 3.1, 0.08]} />
+        <meshStandardMaterial color="#65543e" metalness={0.8} roughness={0.4} />
+      </mesh>
+
+      {/* Tall, restrained stained-glass panels. */}
+      {[-5.1, 5.1].map((x) => (
+        <group key={`window-${x}`} position={[x, 3.4, -14.58]}>
+          <mesh>
+            <boxGeometry args={[1.45, 3.2, 0.08]} />
+            <meshStandardMaterial color={floor === "THIRD" ? "#6b5837" : "#303b4b"} emissive={floor === "THIRD" ? "#382816" : "#172437"} emissiveIntensity={0.55} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0, 0.06]}>
+            <boxGeometry args={[0.055, 3.25, 0.06]} />
+            <meshStandardMaterial color="#8a7654" metalness={0.75} roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0, 0.06]}>
+            <boxGeometry args={[1.5, 0.055, 0.06]} />
+            <meshStandardMaterial color="#8a7654" metalness={0.75} roughness={0.4} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Banners, ironwork and the suspended chandelier. */}
+      {[-4.1, 4.1].map((x) => (
+        <group key={`banner-${x}`} position={[x, 4.45, -13.8]}>
+          <mesh>
+            <planeGeometry args={[1.25, 2.25]} />
+            <meshStandardMaterial color={floor === "THIRD" ? "#5a4325" : "#431b22"} roughness={0.95} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, 1.17, 0]}>
+            <boxGeometry args={[1.38, 0.09, 0.09]} />
+            <meshStandardMaterial color="#9a7c4e" metalness={0.65} roughness={0.42} />
+          </mesh>
+        </group>
+      ))}
+      <group position={[0, 5.55, -1.5]}>
+        <mesh>
+          <cylinderGeometry args={[0.045, 0.045, 1.3, 8]} />
+          <meshStandardMaterial color="#6e5a3c" metalness={0.75} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, -0.72, 0]}>
+          <torusGeometry args={[1.1, 0.055, 8, 24]} />
+          <meshStandardMaterial color="#796342" metalness={0.8} roughness={0.4} />
+        </mesh>
+        {Array.from({ length: 8 }).map((_, index) => {
+          const angle = (index / 8) * Math.PI * 2;
+          return (
+            <group key={index} position={[Math.cos(angle) * 1.1, -0.72, Math.sin(angle) * 1.1]}>
+              <mesh position={[0, -0.18, 0]}>
+                <cylinderGeometry args={[0.035, 0.035, 0.35, 6]} />
+                <meshStandardMaterial color="#6e5a3c" metalness={0.7} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, -0.35, 0]}>
+                <coneGeometry args={[0.07, 0.22, 6]} />
+                <meshBasicMaterial color={accent} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+
+      <Torch x={-5.7} z={-4.4} accent={accent} />
+      <Torch x={5.7} z={-4.4} accent={accent} />
+      <Torch x={-5.7} z={5.5} accent={accent} />
+      <Torch x={5.7} z={5.5} accent={accent} />
+
+      <Sparkles
+        count={36}
+        scale={[14, 5, 24]}
+        size={1.1}
+        speed={0.12}
+        opacity={0.22}
+        color={accent}
+        position={[0, 2.7, -1]}
+      />
+    </group>
+  );
+}
+
+function PlayerController({ movement }: { movement: MovementVector }) {
+  const playerRef = useRef<THREE.Group>(null);
+  const targetRef = useRef<THREE.Vector3 | null>(null);
+  const keysRef = useRef(new Set<string>());
+  const directionRef = useRef(new THREE.Vector3());
+  const cameraGoalRef = useRef(new THREE.Vector3());
+
+  useEffect(() => {
+    const supportedKeys = new Set([
+      "w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright",
+    ]);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!supportedKeys.has(key)) return;
+      event.preventDefault();
+      keysRef.current.add(key);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      keysRef.current.delete(event.key.toLowerCase());
+    };
+    const onBlur = () => keysRef.current.clear();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  const moveToPoint = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    targetRef.current = new THREE.Vector3(
+      THREE.MathUtils.clamp(event.point.x, -6.4, 6.4),
+      0,
+      THREE.MathUtils.clamp(event.point.z, -11.5, 11.5),
+    );
+  };
+
+  useFrame(({ camera }, delta) => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    const keys = keysRef.current;
+    const keyboardX =
+      Number(keys.has("d") || keys.has("arrowright")) -
+      Number(keys.has("a") || keys.has("arrowleft"));
+    const keyboardZ =
+      Number(keys.has("s") || keys.has("arrowdown")) -
+      Number(keys.has("w") || keys.has("arrowup"));
+
+    const direction = directionRef.current.set(
+      movement.x + keyboardX,
+      0,
+      movement.z + keyboardZ,
+    );
+
+    if (direction.lengthSq() > 0.001) {
+      targetRef.current = null;
+      direction.normalize();
+      player.position.addScaledVector(direction, Math.min(delta, 0.05) * 3.4);
+    } else if (targetRef.current) {
+      direction.copy(targetRef.current).sub(player.position);
+      direction.y = 0;
+      const distance = direction.length();
+      if (distance < 0.16) {
+        targetRef.current = null;
+      } else {
+        direction.normalize();
+        player.position.addScaledVector(direction, Math.min(delta, 0.05) * 3.4);
+      }
+    }
+
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -6.4, 6.4);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, -11.5, 11.5);
+
+    if (direction.lengthSq() > 0.001) {
+      player.rotation.y = Math.atan2(direction.x, direction.z);
+    }
+
+    cameraGoalRef.current.set(
+      player.position.x,
+      player.position.y + 2.75,
+      player.position.z + 6.2,
+    );
+    camera.position.lerp(
+      cameraGoalRef.current,
+      1 - Math.exp(-Math.min(delta, 0.05) * 3.8),
+    );
+    camera.lookAt(
+      player.position.x,
+      player.position.y + 1.05,
+      player.position.z - 0.6,
+    );
+  });
+
+  return (
+    <>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.035, 0]}
+        onPointerDown={moveToPoint}
+      >
+        <planeGeometry args={[17.5, 29.5]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <group ref={playerRef} position={[0, 0, 8]}>
+        <mesh position={[0, 0.98, 0]} castShadow>
+          <capsuleGeometry args={[0.3, 0.85, 5, 8]} />
+          <meshStandardMaterial color="#151316" roughness={0.86} />
+        </mesh>
+        <mesh position={[0, 1.72, 0]}>
+          <sphereGeometry args={[0.2, 12, 12]} />
+          <meshStandardMaterial color="#262126" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 1.75, -0.18]}>
+          <sphereGeometry args={[0.045, 8, 8]} />
+          <meshBasicMaterial color="#c7a36a" />
+        </mesh>
+        <pointLight position={[0, 1.6, 0]} color="#bd9860" intensity={0.12} distance={2.5} />
+      </group>
+    </>
+  );
+}
+
+export function Scene3D({
+  floor,
+  movement,
+}: SceneProps) {
+  return (
+    <Canvas
+      camera={{ position: [0, 3, 14], fov: 56, near: 0.1, far: 70 }}
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, powerPreference: "low-power" }}
+    >
+      <color attach="background" args={["#09090d"]} />
+      <fog attach="fog" args={["#09090d", 13, 36]} />
+      <ambientLight intensity={0.56} color="#aaa6a0" />
+      <hemisphereLight args={["#9aa4b1", "#211915", 0.34]} />
+      <directionalLight
+        position={[-5, 10, 6]}
+        intensity={floor === "THIRD" ? 0.85 : 0.58}
+        color="#aab5c4"
+      />
+      <pointLight position={[0, 5.5, -7]} intensity={0.42} color="#c4b49a" distance={18} />
+      <Architecture floor={floor} />
+      <PlayerController movement={movement} />
+    </Canvas>
+  );
+}
