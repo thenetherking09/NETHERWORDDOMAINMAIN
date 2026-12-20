@@ -15,6 +15,7 @@ const server = spawn(
       ...process.env,
       PORT: String(port),
       HOSTNAME: host,
+      NEXT_PUBLIC_SITE_URL: baseUrl,
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
