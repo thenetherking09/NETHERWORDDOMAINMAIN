@@ -22,6 +22,7 @@ export async function updateProfileAction(formData: FormData) {
   if (
     displayName.length < 1 ||
     displayName.length > 60 ||
+    (signet.length > 0 && signet.length < 2) ||
     signet.length > 80 ||
     bio.length > 1200 ||
     !["PRIVATE", "PUBLIC"].includes(visibilityState)
