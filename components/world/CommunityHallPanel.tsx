@@ -60,31 +60,23 @@ export async function CommunityHallPanel({
   ]);
 
   const postIds = (posts ?? []).map((post) => post.id);
-  const [{ data: comments }, { data: authors }] = await Promise.all([
-    postIds.length
-      ? supabase
-          .from("community_comments")
-          .select("id, post_id, author_id, body, created_at")
-          .in("post_id", postIds)
-          .eq("status", "PUBLISHED")
-          .order("created_at", { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
-    supabase
-      .from("profiles")
-      .select("id, display_name")
-      .in(
-        "id",
-        [...new Set([
-          ...(posts ?? []).map((post) => post.author_id),
-          ...(comments ?? []).map((comment) => comment.author_id),
-        ])].length
-          ? [...new Set([
-              ...(posts ?? []).map((post) => post.author_id),
-              ...(comments ?? []).map((comment) => comment.author_id),
-            ])]
-          : [memberId],
-      ),
-  ]);
+  const { data: comments } = postIds.length
+    ? await supabase
+        .from("community_comments")
+        .select("id, post_id, author_id, body, created_at")
+        .in("post_id", postIds)
+        .eq("status", "PUBLISHED")
+        .order("created_at", { ascending: true })
+    : { data: [] };
+
+  const authorIds = [...new Set([
+    ...(posts ?? []).map((post) => post.author_id),
+    ...(comments ?? []).map((comment) => comment.author_id),
+  ])];
+  const { data: authors } = await supabase
+    .from("profiles")
+    .select("id, display_name")
+    .in("id", authorIds.length ? authorIds : [memberId]);
 
   const membershipBySpace = new Map((memberships ?? []).map((item) => [item.space_id, item]));
   const authorById = new Map((authors ?? []).map((author) => [author.id, author.display_name]));
