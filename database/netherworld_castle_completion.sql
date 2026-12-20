@@ -957,6 +957,18 @@ begin
     raise exception using errcode = 'P0001', message = 'The Empress title capacity may be one appointment.';
   end if;
 
+  if p_capacity_mode = 'LIMITED' then
+    select count(*)::integer into v_current_count
+    from public.member_titles mt
+    where mt.rank_code = p_rank_code
+      and mt.title_gender = p_title_gender
+      and mt.is_current = true;
+
+    if p_capacity < v_current_count then
+      raise exception using errcode = 'P0001', message = 'Capacity cannot be reduced below the number of current title holders.';
+    end if;
+  end if;
+
   update public.rank_capacities
   set capacity_mode = p_capacity_mode,
       capacity = p_capacity,
@@ -1015,6 +1027,76 @@ for each row execute function private.set_updated_at();
 drop trigger if exists preferences_set_updated_at on public.member_preferences;
 create trigger preferences_set_updated_at before update on public.member_preferences
 for each row execute function private.set_updated_at();
+create or replace function private.enforce_member_title_integrity()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $title_guard$
+declare
+  v_capacity_mode text;
+  v_capacity integer;
+  v_current_count integer;
+begin
+  if tg_op = 'UPDATE'
+     and old.rank_code = 'emperor'
+     and old.title_gender = 'male'
+     and old.is_current then
+    raise exception using errcode = '42501', message = 'The permanent Emperor title cannot be modified or revoked.';
+  end if;
+
+  if tg_op = 'DELETE'
+     and old.rank_code = 'emperor'
+     and old.title_gender = 'male'
+     and old.is_current then
+    raise exception using errcode = '42501', message = 'The permanent Emperor title cannot be deleted.';
+  end if;
+
+  if tg_op = 'INSERT'
+     and new.rank_code = 'emperor'
+     and new.title_gender = 'male'
+     and coalesce(auth.role(), '') <> 'service_role' then
+    raise exception using errcode = '42501', message = 'The Emperor title may only be established by the one-time server bootstrap.';
+  end if;
+
+  if tg_op <> 'DELETE' and new.is_current then
+    select rc.capacity_mode, rc.capacity
+      into v_capacity_mode, v_capacity
+    from public.rank_capacities rc
+    where rc.rank_code = new.rank_code
+      and rc.title_gender = new.title_gender
+      and rc.enabled = true;
+
+    if not found or v_capacity_mode = 'UNCONFIGURED' then
+      raise exception using errcode = 'P0001', message = 'This title variant is not configured for appointment.';
+    end if;
+
+    if v_capacity_mode = 'LIMITED' then
+      select count(*)::integer into v_current_count
+      from public.member_titles mt
+      where mt.rank_code = new.rank_code
+        and mt.title_gender = new.title_gender
+        and mt.is_current = true
+        and mt.member_id <> new.member_id;
+
+      if v_current_count >= v_capacity then
+        raise exception using errcode = 'P0001', message = 'The configured title capacity has been reached.';
+      end if;
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$title_guard$;
+
+revoke all on function private.enforce_member_title_integrity() from public, anon, authenticated;
+
+drop trigger if exists member_titles_integrity_guard on public.member_titles;
+create trigger member_titles_integrity_guard
+before insert or update or delete on public.member_titles
+for each row execute function private.enforce_member_title_integrity();
+
 
 drop trigger if exists chambers_set_updated_at on public.member_chambers;
 create trigger chambers_set_updated_at before update on public.member_chambers
