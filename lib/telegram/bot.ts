@@ -30,7 +30,11 @@ function mentionsOwner(message: NonNullable<TelegramUpdate["message"]>): boolean
   if (!owner) return false;
   const text = message.text ?? message.caption ?? "";
   if (text.toLowerCase().includes(`@${owner}`)) return true;
-  return Boolean(message.reply_to_message?.from?.username?.toLowerCase() === owner);
+  const ownerId = Number(process.env.TELEGRAM_OWNER_USER_ID);
+  return Boolean(
+    message.reply_to_message?.from?.username?.toLowerCase() === owner ||
+    (Number.isSafeInteger(ownerId) && ownerId > 0 && message.reply_to_message?.from?.id === ownerId)
+  );
 }
 
 function relevantEvent(update: TelegramUpdate): TelegramEvent | null {
@@ -110,6 +114,27 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
         text: "Send a message to contact the castle team. Send an image or video with a caption explaining your editing or purchase request. The team will be notified.",
+      });
+      return;
+    }
+    if (command === "/status") {
+      const ownerId = process.env.TELEGRAM_OWNER_USER_ID;
+      if (!ownerId || String(message.from?.id ?? "") !== ownerId) {
+        await telegramCall("sendMessage", {
+          chat_id: message.chat.id,
+          text: "This command is reserved for the Castle operator.",
+        });
+        return;
+      }
+      await telegramCall("sendMessage", {
+        chat_id: message.chat.id,
+        text: [
+          "Netherworld Castle Telegram status",
+          `Webhook: online`,
+          `Monitored chats configured: ${envList("TELEGRAM_MONITORED_CHAT_IDS").size}`,
+          `Owner notifications: ${Boolean(process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID) ? "configured" : "not configured"}`,
+          `Supabase operations log: ${Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) ? "configured" : "not configured"}`,
+        ].join("\\n"),
       });
       return;
     }
