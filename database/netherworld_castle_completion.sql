@@ -1667,22 +1667,19 @@ using (
 );
 
 drop policy if exists profiles_admin_status_update on public.profiles;
-create policy profiles_admin_status_update on public.profiles
+drop policy if exists profiles_member_update on public.profiles;
+create policy profiles_owner_or_admin_update on public.profiles
 for update to authenticated
 using (
-  (select private.is_active_member())
-  and ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
+  id = (select auth.uid())
+  or (select private.has_permission('ADMIN_USERS'))
+  or (select private.is_sovereign())
 )
 with check (
-  (select private.is_active_member())
-  and ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
+  id = (select auth.uid())
+  or (select private.has_permission('ADMIN_USERS'))
+  or (select private.is_sovereign())
 );
-
-drop policy if exists profiles_member_update on public.profiles;
-create policy profiles_member_update on public.profiles
-for update to authenticated
-using (id = (select auth.uid()) and (select private.is_active_member()))
-with check (id = (select auth.uid()) and (select private.is_active_member()));
 
 drop policy if exists preferences_member_all on public.member_preferences;
 create policy preferences_member_all on public.member_preferences
@@ -1851,16 +1848,19 @@ using (
 );
 
 drop policy if exists member_chambers_admin_update on public.member_chambers;
-create policy member_chambers_admin_update on public.member_chambers
-for update to authenticated
-using ((select private.has_permission('ADMIN_CHAMBERS')) or (select private.is_sovereign()))
-with check ((select private.has_permission('ADMIN_CHAMBERS')) or (select private.is_sovereign()));
-
 drop policy if exists member_chambers_owner_update on public.member_chambers;
-create policy member_chambers_owner_update on public.member_chambers
+create policy member_chambers_owner_or_admin_update on public.member_chambers
 for update to authenticated
-using (owner_id = (select auth.uid()))
-with check (owner_id = (select auth.uid()));
+using (
+  owner_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_CHAMBERS'))
+  or (select private.is_sovereign())
+)
+with check (
+  owner_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_CHAMBERS'))
+  or (select private.is_sovereign())
+);
 
 drop policy if exists chamber_access_read on public.chamber_access;
 create policy chamber_access_read on public.chamber_access
@@ -2164,10 +2164,19 @@ with check (
 );
 
 drop policy if exists community_posts_author_update on public.community_posts;
-create policy community_posts_author_update on public.community_posts
+drop policy if exists community_posts_moderator_update on public.community_posts;
+create policy community_posts_author_or_moderator_update on public.community_posts
 for update to authenticated
-using (author_id = (select auth.uid()))
-with check (author_id = (select auth.uid()));
+using (
+  author_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_MODERATION'))
+  or (select private.is_sovereign())
+)
+with check (
+  author_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_MODERATION'))
+  or (select private.is_sovereign())
+);
 
 drop policy if exists community_comments_read on public.community_comments;
 create policy community_comments_read on public.community_comments
@@ -2214,23 +2223,20 @@ with check (
   )
 );
 
-drop policy if exists community_posts_moderator_update on public.community_posts;
-create policy community_posts_moderator_update on public.community_posts
-for update to authenticated
-using ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()))
-with check ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()));
-
 drop policy if exists community_comments_author_update on public.community_comments;
-create policy community_comments_author_update on public.community_comments
-for update to authenticated
-using (author_id = (select auth.uid()))
-with check (author_id = (select auth.uid()));
-
 drop policy if exists community_comments_moderator_update on public.community_comments;
-create policy community_comments_moderator_update on public.community_comments
+create policy community_comments_author_or_moderator_update on public.community_comments
 for update to authenticated
-using ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()))
-with check ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()));
+using (
+  author_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_MODERATION'))
+  or (select private.is_sovereign())
+)
+with check (
+  author_id = (select auth.uid())
+  or (select private.has_permission('ADMIN_MODERATION'))
+  or (select private.is_sovereign())
+);
 
 -- ---------------------------------------------------------------------------
 -- RLS POLICIES: ANNOUNCEMENTS AND IMPERIAL DECREES
@@ -2293,16 +2299,28 @@ with check ((select private.is_sovereign()));
 -- ---------------------------------------------------------------------------
 
 drop policy if exists npc_definitions_admin_manage on public.npc_definitions;
-create policy npc_definitions_admin_manage on public.npc_definitions
-for all to authenticated
+create policy npc_definitions_admin_insert on public.npc_definitions
+for insert to authenticated
+with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+create policy npc_definitions_admin_update on public.npc_definitions
+for update to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+create policy npc_definitions_admin_delete on public.npc_definitions
+for delete to authenticated
+using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
 
 drop policy if exists npc_dialogue_admin_manage on public.npc_dialogue;
-create policy npc_dialogue_admin_manage on public.npc_dialogue
-for all to authenticated
+create policy npc_dialogue_admin_insert on public.npc_dialogue
+for insert to authenticated
+with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+create policy npc_dialogue_admin_update on public.npc_dialogue
+for update to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+create policy npc_dialogue_admin_delete on public.npc_dialogue
+for delete to authenticated
+using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
 
 
 drop policy if exists npc_definitions_read on public.npc_definitions;
