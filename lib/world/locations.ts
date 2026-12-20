@@ -20,7 +20,7 @@ export interface WorldLocation {
 }
 
 export interface MemberChamberLocation extends WorldLocation {
-  id: `MEMBER_CHAMBER:${string}`;
+  id: string;
   floor: "BASEMENT";
   access: "OWNER";
   kind: "chamber";
