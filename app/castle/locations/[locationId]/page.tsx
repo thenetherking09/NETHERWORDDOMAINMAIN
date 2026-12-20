@@ -3,6 +3,7 @@ import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { DoorwayLink } from "@/components/world/DoorwayLink";
 import { PreferencesPanel } from "@/components/world/PreferencesPanel";
 import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
+import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -130,6 +131,16 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
           masterVolume={member.masterVolume}
           colorContrast={member.colorContrast}
           textScale={member.textScale}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "FIRST_COMMUNITY_HALL" || locationId === "FIRST_ENVOY_NOTICE_ROOM" ? (
+        <CommunityHallPanel
+          supabase={supabase}
+          memberId={member.memberId}
+          locationId={locationId}
           message={query.message}
           error={query.error}
         />
