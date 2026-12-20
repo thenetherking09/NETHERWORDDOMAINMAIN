@@ -55,6 +55,10 @@ export async function POST(request: NextRequest) {
     return jsonError("Signet names must be 2–40 characters and use letters, numbers, spaces, dots, underscores or hyphens.");
   }
 
+  if (mode === "register" && signet.toLocaleUpperCase("en-US") === "NETHERWORLD DOMAIN EMPEROR") {
+    return jsonError("The Emperor Signet is reserved for the one-time founder bootstrap.", 403);
+  }
+
   if (mode === "register" && password.length < PASSWORD_MIN) {
     return jsonError(`Choose a password with at least ${PASSWORD_MIN} characters.`);
   }
