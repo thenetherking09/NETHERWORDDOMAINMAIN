@@ -76,7 +76,8 @@ export default async function CastleDirectoryPage() {
   if (!hasSupabasePublicConfig()) redirect("/realm");
 
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
   if (!claims?.sub) redirect("/realm");
 
   const member = await loadMemberContext(supabase, claims.sub);
