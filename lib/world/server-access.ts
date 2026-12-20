@@ -19,6 +19,9 @@ export interface MemberContext {
   hierarchyOrder: number;
   permissions: ReadonlySet<string>;
   sovereign: boolean;
+  navigationMode: "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
+  transitionMode: "CINEMATIC" | "INSTANT" | "BOTH";
+  reducedMotion: boolean;
 }
 
 const RANK_ROOM_REQUIREMENTS: Record<string, RankCode | "EMPRESS_TITLE"> = {
@@ -61,8 +64,13 @@ export async function loadMemberContext(
   supabase: SupabaseClient,
   memberId: string,
 ): Promise<MemberContext | null> {
-  const [profileResult, titleResult, permissionsResult, authorityResult] =
-    await Promise.all([
+  const [
+    profileResult,
+    titleResult,
+    permissionsResult,
+    authorityResult,
+    preferencesResult,
+  ] = await Promise.all([
       supabase
         .from("profiles")
         .select("display_name, signet, account_status")
@@ -86,6 +94,11 @@ export async function loadMemberContext(
         .eq("member_id", memberId)
         .eq("authority_code", "SOVEREIGN")
         .is("revoked_at", null)
+        .maybeSingle(),
+      supabase
+        .from("member_preferences")
+        .select("navigation_mode, transition_mode, reduced_motion")
+        .eq("member_id", memberId)
         .maybeSingle(),
     ]);
 
@@ -127,6 +140,13 @@ export async function loadMemberContext(
     hierarchyOrder,
     permissions,
     sovereign: Boolean(authorityResult.data),
+    navigationMode:
+      (preferencesResult.data?.navigation_mode as MemberContext["navigationMode"]) ??
+      "ADAPTIVE",
+    transitionMode:
+      (preferencesResult.data?.transition_mode as MemberContext["transitionMode"]) ??
+      "BOTH",
+    reducedMotion: preferencesResult.data?.reduced_motion ?? false,
   };
 }
 
