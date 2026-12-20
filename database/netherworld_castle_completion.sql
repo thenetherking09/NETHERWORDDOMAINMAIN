@@ -571,7 +571,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog
-as $$
+as $
   select exists (
     select 1
     from public.authority_assignments aa
@@ -579,7 +579,21 @@ as $$
       and aa.authority_code = 'SOVEREIGN'
       and aa.revoked_at is null
   );
-$$;
+$;
+
+create or replace function private.is_active_member()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.account_status = 'ACTIVE'
+  );
+$;
 
 create or replace function private.owns_chamber(p_chamber_id uuid)
 returns boolean
@@ -1122,6 +1136,7 @@ $$;
 revoke all on all functions in schema private from public, anon;
 grant execute on function private.has_permission(text) to authenticated;
 grant execute on function private.is_sovereign() to authenticated;
+grant execute on function private.is_active_member() to authenticated;
 grant execute on function private.owns_chamber(uuid) to authenticated;
 grant execute on function private.can_access_chamber(uuid) to authenticated;
 
@@ -1155,23 +1170,34 @@ drop policy if exists profiles_member_read on public.profiles;
 create policy profiles_member_read on public.profiles
 for select to authenticated
 using (
-  visibility_state = 'PUBLIC'
-  or id = (select auth.uid())
-  or (select private.has_permission('ADMIN_USERS'))
-  or (select private.is_sovereign())
+  id = (select auth.uid())
+  or (
+    (select private.is_active_member())
+    and (
+      visibility_state = 'PUBLIC'
+      or (select private.has_permission('ADMIN_USERS'))
+      or (select private.is_sovereign())
+    )
+  )
 );
 
 drop policy if exists profiles_admin_status_update on public.profiles;
 create policy profiles_admin_status_update on public.profiles
 for update to authenticated
-using ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
-with check ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()));
+using (
+  (select private.is_active_member())
+  and ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
+)
+with check (
+  (select private.is_active_member())
+  and ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
+);
 
 drop policy if exists profiles_member_update on public.profiles;
 create policy profiles_member_update on public.profiles
 for update to authenticated
-using (id = (select auth.uid()))
-with check (id = (select auth.uid()));
+using (id = (select auth.uid()) and (select private.is_active_member()))
+with check (id = (select auth.uid()) and (select private.is_active_member()));
 
 drop policy if exists preferences_member_all on public.member_preferences;
 create policy preferences_member_all on public.member_preferences
@@ -1820,6 +1846,31 @@ for all to authenticated
 using (owner_id = (select auth.uid()))
 with check (owner_id = (select auth.uid()));
 
+
+-- Restrictive active-account gate: a suspended or banned member can still
+-- inspect their own profile, but cannot use any other authenticated table.
+do $
+declare
+  t record;
+begin
+  for t in
+    select tablename
+    from pg_catalog.pg_tables
+    where schemaname = 'public'
+      and tablename <> 'profiles'
+  loop
+    execute pg_catalog.format(
+      'drop policy if exists active_member_gate on public.%I',
+      t.tablename
+    );
+    execute pg_catalog.format(
+      'create policy active_member_gate on public.%I as restrictive for all to authenticated using ((select private.is_active_member())) with check ((select private.is_active_member()))',
+      t.tablename
+    );
+  end loop;
+end;
+$;
+
 -- ---------------------------------------------------------------------------
 -- DATA API GRANTS: EXPLICIT, MINIMUM REQUIRED ACCESS
 -- ---------------------------------------------------------------------------
@@ -1878,8 +1929,6 @@ grant update (display_name, signet, bio, avatar_asset_id, visibility_state)
 grant update (account_status) on public.profiles to authenticated;
 
 grant insert, update on public.member_preferences to authenticated;
-grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
-  on public.member_chambers to authenticated;
 grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
   on public.member_chambers to authenticated;
 grant insert, delete on public.chamber_access to authenticated;
