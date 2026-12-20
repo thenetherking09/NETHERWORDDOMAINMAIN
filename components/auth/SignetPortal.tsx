@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 type Mode = "login" | "register" | "recover" | "emperor";
 
@@ -14,7 +14,7 @@ export function SignetPortal() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setStatus("");
@@ -29,7 +29,7 @@ export function SignetPortal() {
           ? { bootstrapKey: recoveryKey, password }
           : { mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}) }),
       });
-      const result = await response.json() as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
+      const result = await response.json() as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string; message?: string; signInRequired?: boolean };
       if (!response.ok) throw new Error(result.error || "Signet authentication failed.");
       if (result.recoveryKey) {
         setNewRecoveryKey(result.recoveryKey);
@@ -60,7 +60,7 @@ export function SignetPortal() {
   return (
     <section className="auth-card signet-auth-card" aria-labelledby="signet-auth-title">
       <span className="panel-status">PERSONAL SIGNET · PASSWORD AUTHENTICATION</span>
-      <h2 id="signet-auth-title">{mode === "register" ? "Inscribe a Signet" : mode === "recover" ? "Restore Your Signet" : "Enter the Domain"}</h2>
+      <h2 id="signet-auth-title">{mode === "emperor" ? "Founder Signet" : mode === "register" ? "Inscribe a Signet" : mode === "recover" ? "Restore Your Signet" : "Enter the Domain"}</h2>
       <p className="auth-note">
         {mode === "emperor"
           ? "This one-time founder operation uses the private server bootstrap key to authorize the fixed Emperor Signet. Choose a separate permanent password; a separate recovery key will be generated."
@@ -103,7 +103,7 @@ export function SignetPortal() {
         ) : (
           <>
             <label className="auth-label" htmlFor="signet-password">{mode === "emperor" ? "Choose your Emperor password" : "Password"}</label>
-            <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={mode === "register" ? 12 : 1} autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "At least 12 characters" : "Your password"} required disabled={busy || Boolean(newRecoveryKey)} />
+            <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={mode === "login" ? 1 : 12} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={mode === "login" ? "Your password" : "At least 12 characters"} required disabled={busy || Boolean(newRecoveryKey)} />
           </>
         )}
 
