@@ -1926,13 +1926,34 @@ using (
 drop policy if exists media_assets_owner_insert on public.media_assets;
 create policy media_assets_owner_insert on public.media_assets
 for insert to authenticated
-with check (owner_id = (select auth.uid()));
+with check (
+  owner_id = (select auth.uid())
+  and (
+    storage_bucket <> 'castle-media'
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+);
 
 drop policy if exists media_assets_owner_update on public.media_assets;
 create policy media_assets_owner_update on public.media_assets
 for update to authenticated
-using (owner_id = (select auth.uid()))
-with check (owner_id = (select auth.uid()));
+using (
+  owner_id = (select auth.uid())
+  and (
+    storage_bucket <> 'castle-media'
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+)
+with check (
+  owner_id = (select auth.uid())
+  and (
+    storage_bucket <> 'castle-media'
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+);
 
 -- ---------------------------------------------------------------------------
 -- RLS POLICIES: COLLECTIONS AND ORACLE
@@ -2409,6 +2430,10 @@ with check (
   and owner_id = (select auth.uid()::text)
   and (storage.foldername(name))[1] = (select auth.uid()::text)
   and (select private.is_active_member())
+  and (
+    (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
 );
 
 drop policy if exists castle_media_authorized_read on storage.objects;
@@ -2435,16 +2460,14 @@ for update to authenticated
 using (
   bucket_id = 'castle-media'
   and (
-    owner_id = (select auth.uid()::text)
-    or (select private.has_permission('ADMIN_GALLERY'))
+    (select private.has_permission('ADMIN_GALLERY'))
     or (select private.is_sovereign())
   )
 )
 with check (
   bucket_id = 'castle-media'
   and (
-    owner_id = (select auth.uid()::text)
-    or (select private.has_permission('ADMIN_GALLERY'))
+    (select private.has_permission('ADMIN_GALLERY'))
     or (select private.is_sovereign())
   )
 );
@@ -2455,8 +2478,7 @@ for delete to authenticated
 using (
   bucket_id = 'castle-media'
   and (
-    owner_id = (select auth.uid()::text)
-    or (select private.has_permission('ADMIN_GALLERY'))
+    (select private.has_permission('ADMIN_GALLERY'))
     or (select private.is_sovereign())
   )
 );
