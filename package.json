@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "media:import:legacy": "node scripts/import-legacy-gallery.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
