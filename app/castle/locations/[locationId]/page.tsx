@@ -150,6 +150,10 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         description={description}
         navigationMode={member.navigationMode}
         reducedMotion={member.reducedMotion}
+        lightingProfile={member.lightingProfile}
+        weatherProfile={member.weatherProfile}
+        timeOfDay={member.timeOfDay}
+        fogDensity={member.fogDensity}
       />
 
       <ResidentGuidePanel
