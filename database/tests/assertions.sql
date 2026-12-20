@@ -76,13 +76,15 @@ begin
   ) then
     raise exception 'The imperial title uniqueness index must distinguish Emperor and Empress variants.';
   end if;
-  if has_function_privilege('anon', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
+  if has_function_privilege('anon', 'public.can_manage_gallery_media()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
     or has_function_privilege('anon', 'public.configure_rank_capacity(text,text,text,integer,boolean)', 'EXECUTE')
     or has_function_privilege('anon', 'public.set_member_permission(uuid,text,boolean,text,timestamp with time zone)', 'EXECUTE')
     or has_function_privilege('anon', 'public.set_rank_challenge_mode(text)', 'EXECUTE') then
     raise exception 'Sovereign appointment and permission functions must not be callable by anonymous users.';
   end if;
-  if not has_function_privilege('authenticated', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
+  if not has_function_privilege('authenticated', 'public.can_manage_gallery_media()', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
     or not has_function_privilege('authenticated', 'public.set_member_permission(uuid,text,boolean,text,timestamp with time zone)', 'EXECUTE')
     or not has_function_privilege('authenticated', 'public.set_rank_challenge_mode(text)', 'EXECUTE') then
     raise exception 'Authenticated callers must be able to invoke sovereign-checked procedures.';
