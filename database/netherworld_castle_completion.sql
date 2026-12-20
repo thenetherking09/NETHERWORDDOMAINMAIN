@@ -2452,11 +2452,17 @@ begin
     raise exception using errcode = '42501', message = 'Only the Emperor may delegate administrative permissions.';
   end if;
 
-  if not exists (
+  if p_granted and not exists (
     select 1 from public.profiles p
     where p.id = p_member_id and p.account_status = 'ACTIVE'
   ) then
-    raise exception using errcode = 'P0001', message = 'The target must be an active member.';
+    raise exception using errcode = 'P0001', message = 'New permissions may only be granted to active members.';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p where p.id = p_member_id
+  ) then
+    raise exception using errcode = 'P0001', message = 'The target member does not exist.';
   end if;
 
   if not exists (
