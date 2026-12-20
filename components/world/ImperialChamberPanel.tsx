@@ -18,12 +18,12 @@ export async function ImperialChamberPanel({
         <p className="eyebrow">THIRD FLOOR · IMPERIAL HOUSEHOLD</p>
         <h2>Empress Chamber</h2>
         <p className="imperial-room-lead">
-          The Empress is appointed by the Emperor. The title does not automatically inherit sovereign authority, administrative permissions or the Emperor's final title-granting power.
+          The Empress is appointed by the Emperor. The title does not automatically inherit sovereign authority, administrative permissions or the Emperor&apos;s final title-granting power.
         </p>
         {memberTitle === "Empress" ? (
           <p className="imperial-room-status">Your current title is Empress. Your authority remains limited to permissions explicitly delegated to your member identity.</p>
         ) : (
-          <p className="imperial-room-status">You enter under sovereign or configured imperial access. The Empress's personal chamber records remain private to its owner.</p>
+          <p className="imperial-room-status">You enter under sovereign or configured imperial access. The Empress&apos;s personal chamber records remain private to its owner.</p>
         )}
       </section>
     );
