@@ -27,6 +27,7 @@ const errors: Record<string, string> = {
   "sign-in-failed": "The supplied credentials could not be verified.",
   "invalid-registration": "Enter a display name, a valid email, and a password of at least 12 characters.",
   "registration-failed": "The account could not be created. Check the details or try again later.",
+  "confirmation-failed": "The email confirmation link could not be verified. Request a new confirmation email and try again.",
 };
 
 export default async function RealmThresholdPage({ searchParams }: RealmPageProps) {
