@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function GalleryCorridorPanel({
@@ -26,10 +27,28 @@ export async function GalleryCorridorPanel({
 
   const { data: items, error: itemsError } = await supabase
     .from("gallery_items")
-    .select("id, title, description, visibility_state, display_order, created_at")
+    .select("id, media_asset_id, title, description, visibility_state, display_order, created_at")
     .eq("corridor_id", locationId)
     .order("display_order", { ascending: true })
     .order("created_at", { ascending: false });
+
+  const assetIds = (items ?? []).map((item) => item.media_asset_id);
+  const { data: assets } = assetIds.length
+    ? await supabase
+        .from("media_assets")
+        .select("id, storage_bucket, storage_path, media_type")
+        .in("id", assetIds)
+    : { data: [] };
+  const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+  const signedUrlById = new Map<string, string>();
+  await Promise.all(
+    (assets ?? []).map(async (asset) => {
+      const { data } = await supabase.storage
+        .from(asset.storage_bucket)
+        .createSignedUrl(asset.storage_path, 3600);
+      if (data?.signedUrl) signedUrlById.set(asset.id, data.signedUrl);
+    }),
+  );
 
   const style = {
     "--gallery-primary": corridor.primary_accent,
@@ -65,9 +84,30 @@ export async function GalleryCorridorPanel({
         <div className="gallery-item-grid">
           {items.map((item, index) => (
             <article className="gallery-item-card" key={item.id}>
-              <div className="gallery-item-art" aria-hidden="true">
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <div />
+              <div className="gallery-item-art">
+                {(() => {
+                  const asset = assetById.get(item.media_asset_id);
+                  const signedUrl = signedUrlById.get(item.media_asset_id);
+                  if (!asset || !signedUrl) {
+                    return (
+                      <div className="gallery-item-placeholder" aria-label="Media preview unavailable">
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <span>MEDIA UNAVAILABLE</span>
+                      </div>
+                    );
+                  }
+                  return asset.media_type === "VIDEO" ? (
+                    <video src={signedUrl} controls preload="metadata" aria-label={item.title} />
+                  ) : (
+                    <Image
+                      src={signedUrl}
+                      alt={item.title}
+                      width={720}
+                      height={480}
+                      unoptimized
+                    />
+                  );
+                })()}
               </div>
               <div className="gallery-item-copy">
                 <span className="gallery-item-number">EXHIBIT {String(index + 1).padStart(2, "0")}</span>
