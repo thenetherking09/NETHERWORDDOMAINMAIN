@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type TelegramAuthData = {
   id: number;
@@ -21,14 +21,24 @@ declare global {
 type Props = { botUsername: string };
 
 export function TelegramSignIn({ botUsername }: Props) {
+  const [signetName, setSignetName] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const signetNameRef = useRef("");
+  const busyRef = useRef(false);
 
   useEffect(() => {
     if (!botUsername) return;
 
     window.onTelegramAuth = async (user) => {
-      if (busy) return;
+      const chosenSignet = signetNameRef.current.trim();
+      if (chosenSignet.length < 2 || chosenSignet.length > 80) {
+        setStatus("Enter a Signet name between 2 and 80 characters before continuing with Telegram.");
+        return;
+      }
+      if (busyRef.current) return;
+
+      busyRef.current = true;
       setBusy(true);
       setStatus("Verifying your Telegram Signet…");
       try {
@@ -36,12 +46,13 @@ export function TelegramSignIn({ botUsername }: Props) {
           method: "POST",
           headers: { "content-type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify(user),
+          body: JSON.stringify({ ...user, signet_name: chosenSignet }),
         });
         const result = (await response.json()) as { error?: string };
         if (!response.ok) throw new Error(result.error || "Telegram verification failed.");
         window.location.assign("/realm?message=telegram-welcome");
       } catch (error) {
+        busyRef.current = false;
         setBusy(false);
         setStatus(error instanceof Error ? error.message : "Unable to verify Telegram.");
       }
@@ -65,7 +76,7 @@ export function TelegramSignIn({ botUsername }: Props) {
     return () => {
       delete window.onTelegramAuth;
     };
-  }, [botUsername, busy]);
+  }, [botUsername]);
 
   if (!botUsername) {
     return (
@@ -77,6 +88,30 @@ export function TelegramSignIn({ botUsername }: Props) {
 
   return (
     <div className="telegram-signin">
+      <label className="auth-label signet-name-label" htmlFor="signet-name">
+        Signet name
+        <input
+          id="signet-name"
+          className="auth-input"
+          type="text"
+          name="signet_name"
+          value={signetName}
+          onChange={(event) => {
+            signetNameRef.current = event.target.value;
+            setSignetName(event.target.value);
+            if (status) setStatus("");
+          }}
+          minLength={2}
+          maxLength={80}
+          autoComplete="nickname"
+          placeholder="Enter the name inscribed on your Signet"
+          disabled={busy}
+          required
+        />
+      </label>
+      <p className="auth-note signet-name-help">
+        This is the name displayed on your Castle identity. You can type it yourself.
+      </p>
       <div id="telegram-signin-mount" />
       {busy ? <span className="auth-note" role="status">Verifying your identity…</span> : null}
       {status && !busy ? <p className="auth-error" role="alert">{status}</p> : null}
