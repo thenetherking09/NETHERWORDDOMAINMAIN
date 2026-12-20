@@ -19,7 +19,7 @@ export default defineConfig({
     },
     {
       name: "chromium-mobile",
-      use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" },
+      use: { ...devices["Pixel 5"] },
     },
   ],
   webServer: {
