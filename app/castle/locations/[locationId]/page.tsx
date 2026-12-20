@@ -12,6 +12,7 @@ import { ProfileChamberPanel } from "@/components/world/ProfileChamberPanel";
 import { PersonalCollectionsPanel } from "@/components/world/PersonalCollectionsPanel";
 import { PersonalChroniclePanel } from "@/components/world/PersonalChroniclePanel";
 import { ConnectionChamberPanel } from "@/components/world/ConnectionChamberPanel";
+import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -143,6 +144,14 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "BASEMENT_SECURITY_CHAMBER" ? (
+        <SecurityChamberPanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       {locationId === "BASEMENT_CONNECTION_CHAMBER" ? (
         <ConnectionChamberPanel
