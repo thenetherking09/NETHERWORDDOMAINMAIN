@@ -115,6 +115,23 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       });
       return;
     }
+    if (command === "/id") {
+      const configuredOwnerId = Number((process.env.TELEGRAM_PERSONAL_CHAT_ID ?? "").trim());
+      const senderId = message.from?.id ?? 0;
+      const chatId = message.chat.id;
+      const matches = Number.isSafeInteger(configuredOwnerId) && configuredOwnerId > 0 &&
+        (senderId === configuredOwnerId || chatId === configuredOwnerId);
+      await telegramCall("sendMessage", {
+        chat_id: chatId,
+        text: [
+          `Your Telegram user ID: ${senderId}`,
+          `This private chat ID: ${chatId}`,
+          `Owner ID configured: ${Number.isSafeInteger(configuredOwnerId) && configuredOwnerId > 0 ? "yes" : "no"}`,
+          `Owner ID match: ${matches ? "yes" : "no"}`,
+        ].join("\\n"),
+      });
+      return;
+    }
     if (message.chat.type === "private" && command === "/help") {
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
@@ -123,8 +140,12 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       return;
     }
     if (message.chat.type === "private" && command === "/status") {
-      const ownerId = process.env.TELEGRAM_PERSONAL_CHAT_ID;
-      if (!ownerId || String(message.from?.id ?? "") !== ownerId) {
+      const ownerId = Number((process.env.TELEGRAM_PERSONAL_CHAT_ID ?? "").trim());
+      const senderId = message.from?.id ?? 0;
+      const chatId = message.chat.id;
+      const isOwner = Number.isSafeInteger(ownerId) && ownerId > 0 &&
+        (senderId === ownerId || chatId === ownerId);
+      if (!isOwner) {
         await telegramCall("sendMessage", {
           chat_id: message.chat.id,
           text: "This command is reserved for the Castle operator.",
