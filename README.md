@@ -85,3 +85,10 @@ The importer is resumable: it checks existing media metadata and storage paths b
 - The Emperor is never auto-appointed through registration or a public signet.
 - All protected actions require server-side authorization.
 - The castle has no active village, wilderness, combat, trading, quest, or RPG reward systems.
+
+
+## NetherSpirit Telegram operations
+
+The existing `@NetherSpirit_bot` is the Castle's single Telegram operator. Its webhook backend handles Telegram Signet authentication, owner notifications, direct messages, media/purchase submissions, and relevant activity in explicitly allowlisted groups/channels. It runs on the existing Vercel application; Telegram Business is not required.
+
+See [Telegram operations setup](docs/telegram-operations.md) for required environment variables, BotFather settings, group/channel permissions, webhook registration and privacy boundaries. The separate `thenetherking09/Netherspirit` GitHub repository is maintained as a source backup only and must not be deployed with the same bot token while the production Castle webhook is active.
