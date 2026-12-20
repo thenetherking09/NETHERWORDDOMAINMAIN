@@ -1201,7 +1201,9 @@ values
   ('count','count','male','Count'),('countess','count','female','Countess'),
   ('viscount','viscount','male','Viscount'),('viscountess','viscount','female','Viscountess'),
   ('baron','baron','male','Baron'),('baroness','baron','female','Baroness'),
-  ('commoner','commoner','neutral','Commoner')
+  ('commoner','commoner','neutral','Commoner'),
+  ('commoner_male','commoner','male','Commoner'),
+  ('commoner_female','commoner','female','Commoner')
 on conflict (title_code) do update set
   rank_code=excluded.rank_code,
   title_gender=excluded.title_gender,
