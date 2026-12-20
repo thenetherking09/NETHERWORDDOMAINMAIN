@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -71,6 +72,14 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
     ? locationId
     : `MEMBER_CHAMBER:${member.memberId}`;
 
+  const description =
+    ROOM_DESCRIPTIONS[location.id] ??
+    (isMemberChamber
+      ? ownerId === member.memberId
+        ? "Your private chamber. Personal records and saved content remain scoped to your own member identity."
+        : "A resident's chamber. Only content explicitly shared with your identity may be revealed."
+      : "This room is registered within the castle's canonical world. Its feature contents are being connected to the shared domain services.");
+
   const adjacent = getAdjacentConnections(locationId, dynamicChamberId);
   const adjacentResults = await Promise.all(
     adjacent.map(async (connection) => {
@@ -98,31 +107,11 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
         </form>
       </header>
 
-      <div className={`room-stage room-floor-${location.floor.toLowerCase()}`}>
-        <div className="room-atmosphere" aria-hidden="true" />
-        <div className="room-arch room-arch-back" aria-hidden="true" />
-        <div className="room-arch room-arch-front" aria-hidden="true" />
-        <div className="room-pillar room-pillar-left" aria-hidden="true" />
-        <div className="room-pillar room-pillar-right" aria-hidden="true" />
-        <div className="room-torch room-torch-left" aria-hidden="true" />
-        <div className="room-torch room-torch-right" aria-hidden="true" />
-        <div className="room-stage-copy">
-          <p className="eyebrow">{FLOOR_NAMES[location.floor]} · {location.kind.toUpperCase()}</p>
-          <h1>{location.name.split(" ").map((part, index) => (
-            <span key={`${part}-${index}`}>{part} </span>
-          ))}</h1>
-          <p>
-            {ROOM_DESCRIPTIONS[location.id] ??
-              (isMemberChamber
-                ? ownerId === member.memberId
-                  ? "Your private chamber. Personal records and saved content remain scoped to your own member identity."
-                  : "A resident's chamber. Only content explicitly shared with your identity may be revealed."
-                : "This room is registered within the castle's canonical world. Its feature contents are being connected to the shared domain services.")}
-          </p>
-          <span className="room-location-id">{location.id}</span>
-        </div>
-        <div className="room-stage-floor" aria-hidden="true" />
-      </div>
+      <RoomSceneCanvas
+        roomName={location.name}
+        floor={location.floor}
+        description={description}
+      />
 
       <section className="room-navigation">
         <div className="castle-section-heading">
