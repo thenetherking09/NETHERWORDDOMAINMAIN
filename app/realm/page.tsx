@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 import { signOutAction } from "./actions";
 import { SignetPortal } from "@/components/auth/SignetPortal";
+import { LinkTelegramAccount } from "@/components/auth/LinkTelegramAccount";
 
 export const metadata = {
   title: "The Signet Threshold",
@@ -101,6 +102,11 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
                 <span className="action-arrow" aria-hidden="true">↗</span>
               </Link>
             ) : null}
+            <div className="optional-telegram-link">
+              <h3>Optional Telegram connection</h3>
+              <p className="auth-note">Link Telegram if you want Castle notifications and account association. It is not required to sign in.</p>
+              <LinkTelegramAccount botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />
+            </div>
             <form action={signOutAction}>
               <button className="auth-button auth-button-secondary" type="submit">
                 Release Signet
