@@ -1,0 +1,208 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  NOBILITY_HIERARCHY,
+  type RankCode,
+} from "@/lib/world/nobility";
+import { getWorldLocation } from "@/lib/world/locations";
+
+export interface MemberContext {
+  memberId: string;
+  displayName: string;
+  signet: string | null;
+  accountActive: boolean;
+  rankCode: RankCode;
+  titleCode: string;
+  titleGender: "male" | "female" | "neutral";
+  titleDisplay: string;
+  hierarchyOrder: number;
+  permissions: ReadonlySet<string>;
+  sovereign: boolean;
+}
+
+const RANK_ROOM_REQUIREMENTS: Record<string, RankCode | "EMPRESS_TITLE"> = {
+  FIRST_COMMONS_CHAMBERS: "commoner",
+  FIRST_BARON_CHAMBERS: "baron",
+  FIRST_VISCOUNT_CHAMBERS: "viscount",
+  FIRST_COUNT_CHAMBERS: "count",
+  SECOND_MARQUIS_CHAMBERS: "marquis",
+  SECOND_DUCAL_CHAMBERS: "duke",
+  SECOND_ROYAL_CHAMBERS: "king",
+  THIRD_EMPRESS_CHAMBER: "EMPRESS_TITLE",
+};
+
+const PERMISSION_ROOM_REQUIREMENTS: Record<string, string> = {
+  FIRST_ORACLE_ARCHIVE: "ADMIN_ORACLE",
+  THIRD_STAIR_LANDING: "ANY_ADMIN",
+  THIRD_IMPERIAL_ANTECHAMBER: "ANY_ADMIN",
+  THIRD_IMPERIAL_CORRIDOR: "ANY_ADMIN",
+  THIRD_DECREES: "SOVEREIGN",
+  THIRD_REALM_CONTROL: "ADMIN_SYSTEM",
+  THIRD_USER_REGISTRY: "ADMIN_USERS",
+  THIRD_NOBILITY_OFFICE: "SOVEREIGN",
+  THIRD_CHAMBER_OFFICE: "ADMIN_CHAMBERS",
+  THIRD_GALLERY_OFFICE: "ADMIN_GALLERY",
+  THIRD_ORACLE_OFFICE: "ADMIN_ORACLE",
+  THIRD_COMMUNITY_OFFICE: "ADMIN_COMMUNITY",
+  THIRD_BROADCAST_OFFICE: "ADMIN_BROADCAST",
+  THIRD_STATISTICS_OFFICE: "ADMIN_STATISTICS",
+  THIRD_SECURITY_OFFICE: "ADMIN_MODERATION",
+  THIRD_SYSTEM_ATELIER: "ADMIN_SYSTEM",
+  THIRD_REALM_CONTROL_CONSOLE: "ADMIN_SYSTEM",
+  THIRD_NOBILITY_CAPACITY_ROOM: "SOVEREIGN",
+  THIRD_NOBILITY_APPOINTMENT_ROOM: "SOVEREIGN",
+  THIRD_MODERATION_REVIEW_ROOM: "ADMIN_MODERATION",
+  THIRD_AUDIT_ARCHIVE: "ADMIN_SYSTEM",
+  THIRD_ATMOSPHERE_CONTROL: "ADMIN_SYSTEM",
+};
+
+export async function loadMemberContext(
+  supabase: SupabaseClient,
+  memberId: string,
+): Promise<MemberContext | null> {
+  const [profileResult, titleResult, permissionsResult, authorityResult] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, signet, account_status")
+        .eq("id", memberId)
+        .maybeSingle(),
+      supabase
+        .from("member_titles")
+        .select("rank_code, title_code, title_gender")
+        .eq("member_id", memberId)
+        .eq("is_current", true)
+        .maybeSingle(),
+      supabase
+        .from("member_permissions")
+        .select("permission_code, expires_at")
+        .eq("member_id", memberId)
+        .eq("granted", true)
+        .is("revoked_at", null),
+      supabase
+        .from("authority_assignments")
+        .select("id")
+        .eq("member_id", memberId)
+        .eq("authority_code", "SOVEREIGN")
+        .is("revoked_at", null)
+        .maybeSingle(),
+    ]);
+
+  const profile = profileResult.data;
+  if (profileResult.error || !profile) return null;
+
+  const rankCode = (titleResult.data?.rank_code ?? "commoner") as RankCode;
+  const rank = NOBILITY_HIERARCHY.find((item) => item.code === rankCode);
+  const hierarchyOrder = rank?.order ?? 8;
+  const titleGender = (titleResult.data?.title_gender ?? "neutral") as
+    | "male"
+    | "female"
+    | "neutral";
+  const titleCode = titleResult.data?.title_code ?? "commoner";
+  const titleDisplay =
+    titleGender === "female"
+      ? rank?.feminineTitle ?? "Commoner"
+      : rank?.masculineTitle ?? "Commoner";
+
+  const now = Date.now();
+  const permissions = new Set(
+    (permissionsResult.data ?? [])
+      .filter((permission) => {
+        if (!permission.expires_at) return true;
+        return new Date(permission.expires_at).getTime() > now;
+      })
+      .map((permission) => permission.permission_code),
+  );
+
+  return {
+    memberId,
+    displayName: profile.display_name,
+    signet: profile.signet,
+    accountActive: profile.account_status === "ACTIVE",
+    rankCode,
+    titleCode,
+    titleGender,
+    titleDisplay,
+    hierarchyOrder,
+    permissions,
+    sovereign: Boolean(authorityResult.data),
+  };
+}
+
+export function canEnterStaticLocation(
+  member: MemberContext,
+  locationId: string,
+): boolean {
+  if (!member.accountActive) return false;
+
+  const location = getWorldLocation(locationId);
+  if (!location) return false;
+
+  switch (location.access) {
+    case "PUBLIC":
+    case "AUTHENTICATED":
+    case "OWNER":
+      // OWNER locations are member-scoped application rooms. Their data query
+      // must always be filtered by this member's own ID.
+      return true;
+
+    case "RANK_POLICY": {
+      const requirement = RANK_ROOM_REQUIREMENTS[locationId];
+      if (!requirement) return false;
+      if (requirement === "EMPRESS_TITLE") {
+        return member.sovereign || member.titleCode === "empress";
+      }
+      const requiredRank = NOBILITY_HIERARCHY.find(
+        (rank) => rank.code === requirement,
+      );
+      return Boolean(
+        requiredRank && member.hierarchyOrder <= requiredRank.order,
+      );
+    }
+
+    case "PERMISSION": {
+      const requirement = PERMISSION_ROOM_REQUIREMENTS[locationId];
+      if (!requirement) return false;
+      if (requirement === "SOVEREIGN") return member.sovereign;
+      if (requirement === "ANY_ADMIN") {
+        return member.sovereign || member.permissions.size > 0;
+      }
+      return member.sovereign || member.permissions.has(requirement);
+    }
+
+    case "SOVEREIGN":
+      return member.sovereign;
+
+    case "INVITATION":
+    case "RESTRICTED":
+      return false;
+  }
+}
+
+export async function canEnterLocation(
+  supabase: SupabaseClient,
+  member: MemberContext,
+  locationId: string,
+): Promise<boolean> {
+  if (!member.accountActive) return false;
+
+  if (locationId.startsWith("MEMBER_CHAMBER:")) {
+    const { data: chamber, error } = await supabase
+      .from("member_chambers")
+      .select("id")
+      .eq("location_id", locationId)
+      .maybeSingle();
+
+    if (error || !chamber) return false;
+
+    const { data, error: accessError } = await supabase.rpc(
+      "can_access_chamber",
+      { p_chamber_id: chamber.id },
+    );
+
+    return !accessError && data === true;
+  }
+
+  return canEnterStaticLocation(member, locationId);
+}
