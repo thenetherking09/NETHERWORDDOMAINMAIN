@@ -69,9 +69,11 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
   if (claims?.sub) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("display_name, signet")
+      .select("display_name, signet, account_status")
       .eq("id", claims.sub)
       .maybeSingle();
+
+    const accountActive = profile?.account_status === "ACTIVE";
 
     return (
       <main className="threshold-page">
@@ -80,18 +82,21 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
         </div>
         <div className="threshold-content">
           <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET VERIFIED</p>
-          <h1>Welcome<br /><em>Within.</em></h1>
+          <h1>{accountActive ? <>Welcome<br /><em>Within.</em></> : <>Access<br /><em>Restricted.</em></>}</h1>
           <div className="threshold-panel threshold-member-card">
             <span className="panel-seal" aria-hidden="true">✦</span>
-            <h2>{profile?.display_name ?? "Castle Member"}</h2>
+            <h2>{profile?.display_name ?? "Identity Verified"}</h2>
             <p className="member-signet">
               {profile?.signet ?? "Personal Signet not yet inscribed"}
             </p>
             <p>
-              Your identity session is verified. Room entry and administrative
-              authority will be evaluated separately by the castle access system.
+              {!profile
+                ? "Your identity is verified, but the member registry record is unavailable. The database installation or account-provisioning trigger may still be pending."
+                : accountActive
+                  ? "Your identity session is verified. Room entry and administrative authority are evaluated separately by the castle access system."
+                  : "This account is suspended or restricted. Castle data and room access remain unavailable. Contact an authorized administrator."}
             </p>
-            <span className="panel-status">IDENTITY VERIFIED · AUTHORITY NOT IMPLIED</span>
+            <span className="panel-status">{accountActive ? "IDENTITY VERIFIED · AUTHORITY NOT IMPLIED" : "ACCOUNT ACCESS RESTRICTED"}</span>
             <form action={signOutAction}>
               <button className="auth-button auth-button-secondary" type="submit">
                 Release Signet
