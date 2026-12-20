@@ -58,6 +58,10 @@ function createLoop(key: AmbienceKey, context: AudioContext, destination: AudioN
   gain.connect(destination);
   const nodes: AudioNode[] = [gain];
 
+  if (key === "bells") {
+    return { nodes, gain };
+  }
+
   if (key === "chamber") {
     for (const [frequency, amount] of [[49, 0.025], [73.4, 0.012]] as const) {
       const oscillator = context.createOscillator();
