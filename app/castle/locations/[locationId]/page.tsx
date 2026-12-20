@@ -164,7 +164,6 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
       locationId === "THIRD_IMPERIAL_COUNCIL" ? (
         <ImperialChamberPanel
           supabase={supabase}
-          memberId={member.memberId}
           memberTitle={member.titleDisplay}
           sovereign={member.sovereign}
           locationId={locationId}
