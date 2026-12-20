@@ -4,6 +4,8 @@ import { DoorwayLink } from "@/components/world/DoorwayLink";
 import { PreferencesPanel } from "@/components/world/PreferencesPanel";
 import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
 import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
+import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
+import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -134,6 +136,20 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
           message={query.message}
           error={query.error}
         />
+      ) : null}
+
+      {locationId === "FIRST_ORACLE_CHAMBER" || locationId === "FIRST_ORACLE_ARCHIVE" ? (
+        <OracleChamberPanel
+          supabase={supabase}
+          memberId={member.memberId}
+          locationId={locationId}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "FIRST_ANNOUNCEMENT_HALL" ? (
+        <AnnouncementHallPanel supabase={supabase} />
       ) : null}
 
       {locationId === "FIRST_COMMUNITY_HALL" || locationId === "FIRST_ENVOY_NOTICE_ROOM" ? (
