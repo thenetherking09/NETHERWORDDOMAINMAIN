@@ -80,7 +80,7 @@ async function run() {
   assert.equal(invalidConfirmation.status, 307, "An invalid email confirmation must return to the Signet Portal.");
   assert.equal(redirectPath(invalidConfirmation), "/realm", "The auth callback must never redirect to an external next URL.");
 
-  const invalidTelegramIdentity = await fetch(`${baseUrl}/api/auth/telegram`, {
+  const retiredTelegramSignIn = await fetch(`${baseUrl}/api/auth/telegram`, {
     method: "POST",
     headers: {
       origin: baseUrl,
@@ -93,28 +93,48 @@ async function run() {
       hash: "a".repeat(64),
     }),
   });
-  assert.equal(invalidTelegramIdentity.status, 401, "An unsigned Telegram identity must never create a castle session.");
+  assert.equal(retiredTelegramSignIn.status, 404, "Telegram must not be a standalone sign-in method; only optional authenticated account linking is supported.");
 
-  const unsupportedMethod = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
+  const optionalTelegramLink = await fetch(`${baseUrl}/api/auth/telegram/link`, {
+    method: "POST",
+    headers: {
+      origin: baseUrl,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ id: 12345, first_name: "CI Visitor" }),
+  });
+  assert.equal(optionalTelegramLink.status, 401, "Telegram linking must require an existing Signet session.");
+
+  const unsupportedBootstrapMethod = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "GET",
     redirect: "manual",
   });
-  assert.equal(unsupportedMethod.status, 405, "The one-time sovereign bootstrap must not expose a GET route.");
+  assert.equal(unsupportedBootstrapMethod.status, 405, "The one-time sovereign bootstrap must not expose a GET route.");
 
-  const signetAlone = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
+  const signetAlone = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "POST",
     headers: {
       origin: baseUrl,
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      signet: "NETHERWORLD DOMAIN EMPEROR",
       bootstrapKey: "not-the-founder-secret",
+      password: "not-a-real-founder-password",
     }),
   });
-  assert.equal(signetAlone.status, 403, "The public Emperor signet alone must never grant sovereign authority.");
+  assert.equal(signetAlone.status, 403, "An invalid founder bootstrap key must never grant sovereign authority.");
 
-  process.stdout.write("Castle HTTP smoke tests passed: entrance, protected directory, direct-room guard, method restriction and founder secret gate.\n");
+  const retiredBootstrapRoute = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
+    method: "POST",
+    headers: {
+      origin: baseUrl,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
+  });
+  assert.equal(retiredBootstrapRoute.status, 404, "The obsolete Emperor bootstrap route must remain unavailable.");
+
+  process.stdout.write("Castle HTTP smoke tests passed: entrance, protected directory, callback guard, retired Telegram sign-in, authenticated-only Telegram linking, current bootstrap route, invalid founder key and retired legacy route.\n");
 }
 
 try {
