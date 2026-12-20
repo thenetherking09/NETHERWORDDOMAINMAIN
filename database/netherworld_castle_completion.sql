@@ -515,7 +515,7 @@ create table if not exists public.audit_logs (
 );
 
 create table if not exists public.activity_events (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   actor_id uuid not null references auth.users(id) on delete cascade,
   event_code text not null,
   location_id text references public.world_locations(location_id) on delete set null,
@@ -722,8 +722,8 @@ drop trigger if exists family_connections_set_updated_at on public.family_connec
 create trigger family_connections_set_updated_at before update on public.family_connections
 for each row execute function private.set_updated_at();
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
+drop trigger if exists netherworld_create_member_records on auth.users;
+create trigger netherworld_create_member_records
 after insert on auth.users
 for each row execute function private.handle_new_auth_user();
 
@@ -1756,7 +1756,7 @@ grant insert, delete on public.chamber_access to authenticated;
 grant insert on public.chamber_invitations to authenticated;
 grant update (status, responded_at) on public.chamber_invitations to authenticated;
 grant insert on public.media_assets to authenticated;
-grant update (title, visibility_state, processing_state, metadata) on public.media_assets to authenticated;
+grant update (title, visibility_state, metadata) on public.media_assets to authenticated;
 grant insert, update, delete on public.saved_collections to authenticated;
 grant insert, delete on public.collection_items to authenticated;
 grant insert, update, delete on public.oracle_entries to authenticated;
@@ -1781,6 +1781,7 @@ grant update on public.realm_settings to authenticated;
 
 grant all privileges on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
+grant usage, select on sequence public.imperial_decrees_decree_number_seq to authenticated;
 
 -- Do not grant client write access to ranks, titles, permissions, sovereign
 -- assignments, rank challenges, world structure, NPC definitions, or audit logs.
