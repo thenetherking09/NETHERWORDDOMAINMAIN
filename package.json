@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "media:import:legacy": "node scripts/import-legacy-gallery.mjs"
+    "media:import:legacy": "node scripts/import-legacy-gallery.mjs",
+    "test:smoke": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
