@@ -81,7 +81,7 @@ export async function ImperialChamberPanel({
     : [{ data: [] }, { data: [] }];
 
   const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
-  const activeGrants = getActivePermissionGrants(grants);
+  const activeGrants = getActivePermissionGrants<{ member_id: string; permission_code: string; reason: string | null; expires_at: string | null }>(grants);
 
   return (
     <section className="imperial-room-panel" aria-labelledby="imperial-council-title">
