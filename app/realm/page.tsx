@@ -97,6 +97,12 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
                   : "This account is suspended or restricted. Castle data and room access remain unavailable. Contact an authorized administrator."}
             </p>
             <span className="panel-status">{accountActive ? "IDENTITY VERIFIED · AUTHORITY NOT IMPLIED" : "ACCOUNT ACCESS RESTRICTED"}</span>
+            {accountActive ? (
+              <Link className="gate-action realm-enter-action" href="/castle">
+                <span>Enter the Grand Hall</span>
+                <span className="action-arrow" aria-hidden="true">↗</span>
+              </Link>
+            ) : null}
             <form action={signOutAction}>
               <button className="auth-button auth-button-secondary" type="submit">
                 Release Signet
