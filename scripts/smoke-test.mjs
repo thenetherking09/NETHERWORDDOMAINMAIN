@@ -15,11 +15,13 @@ const server = spawn(
       ...process.env,
       PORT: String(port),
       HOSTNAME: host,
+      NEXT_PUBLIC_SITE_URL: baseUrl,
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
       SUPABASE_SECRET_KEY: "",
       SUPABASE_SERVICE_ROLE_KEY: "",
+      TELEGRAM_TOKEN: "ci-only-telegram-bot-token",
       NETHER_EMPEROR_BOOTSTRAP_KEY: bootstrapSecret,
       NEXT_TELEMETRY_DISABLED: "1",
     },
@@ -77,6 +79,21 @@ async function run() {
   );
   assert.equal(invalidConfirmation.status, 307, "An invalid email confirmation must return to the Signet Portal.");
   assert.equal(redirectPath(invalidConfirmation), "/realm", "The auth callback must never redirect to an external next URL.");
+
+  const invalidTelegramIdentity = await fetch(`${baseUrl}/api/auth/telegram`, {
+    method: "POST",
+    headers: {
+      origin: baseUrl,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      id: 12345,
+      first_name: "CI Visitor",
+      auth_date: Math.floor(Date.now() / 1000),
+      hash: "a".repeat(64),
+    }),
+  });
+  assert.equal(invalidTelegramIdentity.status, 401, "An unsigned Telegram identity must never create a castle session.");
 
   const unsupportedMethod = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
     method: "GET",

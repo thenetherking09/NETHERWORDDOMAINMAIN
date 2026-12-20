@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
-import { signInAction, signOutAction, signUpAction } from "./actions";
+import { signOutAction } from "./actions";
+import { TelegramSignIn } from "@/components/auth/TelegramSignIn";
 
 export const metadata = {
   title: "The Signet Threshold",
@@ -19,15 +20,11 @@ const messages: Record<string, string> = {
   "confirm-email": "A confirmation message has been sent. Confirm your email before entering.",
   "account-created": "Your account has been created. Your Commoner profile and personal chamber are provisioned.",
   "signed-out": "Your Signet has been released from this session.",
+  "telegram-welcome": "Telegram has verified your Signet. The threshold is open.",
 };
 
 const errors: Record<string, string> = {
   "portal-not-configured": "The Signet Portal is awaiting its secure Supabase connection.",
-  "missing-fields": "Enter both your email address and password.",
-  "sign-in-failed": "The supplied credentials could not be verified.",
-  "invalid-registration": "Enter a display name, a valid email, and a password of at least 12 characters.",
-  "registration-failed": "The account could not be created. Check the details or try again later.",
-  "confirmation-failed": "The email confirmation link could not be verified. Request a new confirmation email and try again.",
 };
 
 export default async function RealmThresholdPage({ searchParams }: RealmPageProps) {
@@ -127,53 +124,25 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
         <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET PORTAL</p>
         <h1>Bind Your<br /><em>Signet.</em></h1>
         <p className="threshold-intro">
-          Present your credentials to establish your identity within the domain.
+          Present your Telegram identity to establish your Signet within the domain.
         </p>
 
         {message ? <p className="auth-message" role="status">{message}</p> : null}
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
 
-        <div className="threshold-auth-grid">
-          <section className="auth-card" aria-labelledby="sign-in-title">
-            <span className="panel-status">RETURNING MEMBER</span>
-            <h2 id="sign-in-title">Enter the Domain</h2>
-            <form action={signInAction} className="auth-form">
-              <label className="auth-label">
-                Email address
-                <input className="auth-input" name="email" type="email" autoComplete="email" required />
-              </label>
-              <label className="auth-label">
-                Password
-                <input className="auth-input" name="password" type="password" autoComplete="current-password" required />
-              </label>
-              <button className="auth-button" type="submit">Bind Existing Signet</button>
-            </form>
-          </section>
-
-          <section className="auth-card" aria-labelledby="create-account-title">
-            <span className="panel-status">NEW TO THE CASTLE</span>
-            <h2 id="create-account-title">Create Your Signet</h2>
-            <form action={signUpAction} className="auth-form">
-              <label className="auth-label">
-                Display name
-                <input className="auth-input" name="displayName" type="text" autoComplete="nickname" maxLength={60} required />
-              </label>
-              <label className="auth-label">
-                Email address
-                <input className="auth-input" name="email" type="email" autoComplete="email" required />
-              </label>
-              <label className="auth-label">
-                Password
-                <input className="auth-input" name="password" type="password" autoComplete="new-password" minLength={12} required />
-              </label>
-              <button className="auth-button" type="submit">Establish Identity</button>
-            </form>
-            <p className="auth-note">
-              New accounts begin as Commoner. Titles, permissions and authority
-              are assigned separately; registration never creates an Emperor.
-            </p>
-          </section>
-        </div>
+        <section className="auth-card telegram-auth-card" aria-labelledby="telegram-signin-title">
+          <span className="panel-status">SECURE IDENTITY · TELEGRAM</span>
+          <h2 id="telegram-signin-title">Enter the Domain</h2>
+          <p className="auth-note">
+            Present your verified Telegram identity. New visitors are admitted
+            automatically as Commoners and receive their own private chamber.
+          </p>
+          <TelegramSignIn botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />
+          <p className="auth-note">
+            Your Telegram identity is verified by the castle server. Your
+            Telegram account is linked to one permanent Signet.
+          </p>
+        </section>
 
         <Link className="text-link" href="/">Return to the outer gate</Link>
       </div>
