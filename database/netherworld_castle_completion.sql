@@ -979,6 +979,32 @@ grant execute on function public.configure_rank_capacity(text,text,text,integer,
 -- ---------------------------------------------------------------------------
 
 drop trigger if exists profiles_set_updated_at on public.profiles;
+create or replace function private.protect_emperor_account_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $emperor_guard$
+begin
+  if new.account_status is distinct from old.account_status
+     and exists (
+       select 1 from public.member_titles mt
+       where mt.member_id = old.id
+         and mt.rank_code = 'emperor'
+         and mt.title_gender = 'male'
+         and mt.is_current = true
+     ) then
+    raise exception using errcode = '42501', message = 'The permanent Emperor account cannot be suspended or banned.';
+  end if;
+  return new;
+end;
+$emperor_guard$;
+
+drop trigger if exists profiles_protect_emperor_status on public.profiles;
+create trigger profiles_protect_emperor_status
+before update of account_status on public.profiles
+for each row execute function private.protect_emperor_account_status();
+
 create trigger profiles_set_updated_at before update on public.profiles
 for each row execute function private.set_updated_at();
 
@@ -2193,6 +2219,16 @@ using (
   (select private.has_permission('ADMIN_SYSTEM'))
   or (select private.is_sovereign())
 );
+drop policy if exists audit_logs_user_admin_insert on public.audit_logs;
+create policy audit_logs_user_admin_insert on public.audit_logs
+for insert to authenticated
+with check (
+  actor_id = (select auth.uid())
+  and (
+    (select private.has_permission('ADMIN_USERS'))
+    or (select private.is_sovereign())
+  )
+);
 
 drop policy if exists activity_events_member_read on public.activity_events;
 create policy activity_events_member_read on public.activity_events
@@ -2331,6 +2367,61 @@ to anon, authenticated;
 grant select on public.profiles, public.member_titles, public.announcements,
   public.imperial_decrees, public.npc_definitions, public.npc_dialogue
 to anon;
+
+
+create or replace function public.set_member_account_status(
+  p_member_id uuid,
+  p_account_status text,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $account_status$
+declare
+  v_previous_status text;
+begin
+  if auth.uid() is null
+     or not ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign())) then
+    raise exception using errcode = '42501', message = 'ADMIN_USERS permission is required.';
+  end if;
+
+  if p_account_status not in ('ACTIVE','SUSPENDED','BANNED') then
+    raise exception using errcode = 'P0001', message = 'Invalid member account status.';
+  end if;
+
+  select p.account_status into v_previous_status
+  from public.profiles p
+  where p.id = p_member_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'Member account not found.';
+  end if;
+
+  update public.profiles
+  set account_status = p_account_status
+  where id = p_member_id;
+
+  insert into public.audit_logs(
+    actor_id, target_member_id, action_code, target_table, target_record_id,
+    previous_values, new_values, source
+  )
+  values (
+    auth.uid(), p_member_id, 'ACCOUNT_STATUS_CHANGED', 'profiles', p_member_id::text,
+    jsonb_build_object('account_status', v_previous_status),
+    jsonb_build_object(
+      'account_status', p_account_status,
+      'reason', nullif(left(trim(coalesce(p_reason, '')), 500), '')
+    ),
+    'APPLICATION'
+  );
+end;
+$account_status$;
+
+revoke all on function public.set_member_account_status(uuid,text,text) from public, anon;
+grant execute on function public.set_member_account_status(uuid,text,text) to authenticated;
 
 grant select on
   public.permission_catalog,
