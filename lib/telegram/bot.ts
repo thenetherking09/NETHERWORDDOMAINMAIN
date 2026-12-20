@@ -39,35 +39,34 @@ function mentionsOwner(message: NonNullable<TelegramUpdate["message"]>): boolean
 
 function relevantEvent(update: TelegramUpdate): TelegramEvent | null {
   const message = update.message ?? update.channel_post;
-  if (!message || !message.chat) return null;
+  if (!message?.chat) return null;
 
   const chatType = message.chat.type;
   const isDirect = chatType === "private";
-  // Reuse the existing relay endpoints and legacy chat ID as the explicit monitoring allowlist.
+
+  // These existing IDs are the explicit monitoring allowlist.
   const monitored = new Set([
     ...envList("TELEGRAM_RELAY_SOURCE_CHAT_ID"),
     ...envList("TELEGRAM_RELAY_DESTINATION_CHAT_ID"),
     ...envList("TELEGRAM_CHAT_ID"),
   ]);
-  const allowedGroup = monitored.has(String(message.chat.id));
-  if (!isDirect && !allowedGroup) return null;
+  const isMonitoredGroup = !isDirect && monitored.has(String(message.chat.id));
+  if (!isDirect && !isMonitoredGroup) return null;
 
   const text = (message.text ?? message.caption ?? "").slice(0, 4000);
   const media = mediaFrom(message);
-  const isPurchase = Boolean(media && (isDirect || PURCHASE_TERMS.test(text)));
-  const isContact = isDirect && !text.startsWith("/");
-  const isMention = !isDirect && mentionsOwner(message);
   const isChannel = chatType === "channel";
+  const isPurchase = Boolean(media && (isDirect || PURCHASE_TERMS.test(text)));
 
-  if (!isDirect && !isPurchase && !isMention) return null;
-
+  // Capture every ordinary message in the private bot chat and every message
+  // Telegram delivers from the explicitly allowlisted groups/channels.
   const eventType: TelegramEvent["eventType"] = isPurchase
     ? "purchase_submission"
     : isDirect
       ? "direct_message"
       : isChannel
         ? "channel_submission"
-        : "group_mention";
+        : "group_message";
 
   return {
     updateId: update.update_id,
@@ -78,7 +77,7 @@ function relevantEvent(update: TelegramUpdate): TelegramEvent | null {
     actorName: safeName([message.from?.first_name, message.from?.last_name].filter(Boolean).join(" ")),
     actorUsername: message.from?.username ?? null,
     messageId: message.message_id,
-    eventType: isContact && !isPurchase ? "contact" : eventType,
+    eventType,
     mediaType: media?.type ?? null,
     fileId: media?.fileId ?? null,
     fileName: media?.fileName ?? null,
@@ -193,12 +192,19 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
   if (!ownerChat) return;
 
   const sender = event.actorUsername ? `@${html(event.actorUsername)}` : html(event.actorName);
+  const actorIdLine = event.actorUserId ? `\\nUser ID: <code>${event.actorUserId}</code>` : "";
   const mediaLine = event.mediaType ? `\nMedia: <b>${html(event.mediaType)}</b>` : "";
   const textLine = event.text ? `\nMessage: ${html(event.text.slice(0, 1200))}` : "";
-  const title = event.eventType === "purchase_submission" ? "🛍️ <b>New media / purchase submission</b>" : "📨 <b>New Telegram contact</b>";
+  const title = event.eventType === "purchase_submission"
+    ? "🛍️ <b>New media / purchase submission</b>"
+    : event.chatType === "private"
+      ? "📨 <b>New Telegram direct message</b>"
+      : event.chatType === "channel"
+        ? "📣 <b>New channel message</b>"
+        : "👥 <b>New monitored group message</b>";
   const notification = [
     title,
-    `From: ${sender}`,
+    `From: ${sender}${actorIdLine}`,
     `Chat: ${html(event.chatTitle ?? event.chatType)}`,
     `Chat ID: <code>${event.chatId}</code>`,
     `Message ID: <code>${event.messageId}</code>`,
