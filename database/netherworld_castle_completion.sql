@@ -2727,15 +2727,17 @@ $gallery_permission$;
 revoke all on function public.can_manage_gallery_media() from public, anon;
 grant execute on function public.can_manage_gallery_media() to authenticated;
 
-create or replace function public.set_gallery_item_visibility(
+-- The public RPC is SECURITY INVOKER. The private implementation needs
+-- a narrowly scoped SECURITY DEFINER boundary to synchronize both records.
+create or replace function private.set_gallery_item_visibility(
   p_item_id uuid,
   p_visibility_state text
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = pg_catalog
-as $gallery_visibility$
+as $gallery_visibility_internal$
 declare
   v_asset_id uuid;
   v_is_public boolean;
@@ -2752,8 +2754,7 @@ begin
     raise exception using errcode = 'P0001', message = 'Invalid gallery visibility state.';
   end if;
 
-  select gi.media_asset_id
-  into v_asset_id
+  select gi.media_asset_id into v_asset_id
   from public.gallery_items gi
   where gi.id = p_item_id
   for update;
@@ -2763,25 +2764,36 @@ begin
   end if;
 
   update public.gallery_items
-  set visibility_state = p_visibility_state,
-      updated_at = now()
+  set visibility_state = p_visibility_state, updated_at = now()
   where id = p_item_id;
 
   select exists (
-    select 1
-    from public.gallery_items gi
+    select 1 from public.gallery_items gi
     where gi.media_asset_id = v_asset_id
       and gi.visibility_state = 'PUBLIC'
-  )
-  into v_is_public;
+  ) into v_is_public;
 
   update public.media_assets
   set visibility_state = case when v_is_public then 'PUBLIC' else 'PRIVATE' end,
       updated_at = now()
-  where id = v_asset_id
-    and storage_bucket = 'castle-media';
+  where id = v_asset_id and storage_bucket = 'castle-media';
 end;
-$gallery_visibility$;
+$gallery_visibility_internal$;
+
+revoke all on function private.set_gallery_item_visibility(uuid, text) from public, anon;
+grant execute on function private.set_gallery_item_visibility(uuid, text) to authenticated;
+
+create or replace function public.set_gallery_item_visibility(
+  p_item_id uuid,
+  p_visibility_state text
+)
+returns void
+language sql
+security invoker
+set search_path = pg_catalog
+as $gallery_visibility_rpc$
+  select private.set_gallery_item_visibility(p_item_id, p_visibility_state);
+$gallery_visibility_rpc$;
 
 revoke all on function public.set_gallery_item_visibility(uuid, text) from public, anon;
 grant execute on function public.set_gallery_item_visibility(uuid, text) to authenticated;
