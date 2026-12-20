@@ -156,7 +156,7 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
           })}
         </div>
         <p className="room-navigation-note">
-          Directory travel and physical doorways use the same registered destinations.
+          Doorway links and directory quick travel resolve to the same canonical destinations.
           A sealed doorway cannot be bypassed by a direct URL.
         </p>
       </section>
