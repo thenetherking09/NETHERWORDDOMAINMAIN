@@ -40,6 +40,7 @@ import {
   getWorldLocation,
 } from "@/lib/world/locations";
 import { getAdjacentConnections } from "@/lib/world/connections";
+import { getGalleryCorridor } from "@/lib/world/galleries";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +103,8 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
     ? locationId
     : `MEMBER_CHAMBER:${member.memberId}`;
 
+  const galleryCorridor = getGalleryCorridor(locationId);
+
   const description =
     ROOM_DESCRIPTIONS[location.id] ??
     (isMemberChamber
@@ -151,6 +154,9 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         navigationMode={member.navigationMode}
         reducedMotion={member.reducedMotion}
         lightingProfile={member.lightingProfile}
+        galleryPrimaryAccent={galleryCorridor?.primaryAccent}
+        gallerySecondaryAccent={galleryCorridor?.secondaryAccent}
+        isHallOfFame={galleryCorridor?.prestige === "HIGHEST"}
         weatherProfile={member.weatherProfile}
         timeOfDay={member.timeOfDay}
         fogDensity={member.fogDensity}
