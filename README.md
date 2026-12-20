@@ -47,7 +47,7 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Sovereign-only rank challenge mode configuration, default OFF
 - [x] Audited account status controls with permanent Emperor account protection
 - [x] One-time secret-protected sovereign bootstrap endpoint
-- [ ] Import and map the existing GitHub media-only library into the castle media archive
+- [x] Build a resumable, dry-run-first importer for the legacy OTM image archive (actual transfer remains an operator-run step)
 - [ ] Connect global lighting, fog and weather profiles to the live 3D renderer
 - [ ] Complete end-to-end browser testing and database CI verification
 - [ ] Link a new Vercel project and deploy
@@ -58,6 +58,18 @@ The Signet Portal uses Supabase SSR when environment keys are configured. New re
 ## Database bootstrap
 
 The consolidated SQL installation is at `database/netherworld_castle_completion.sql`. Review it and run it manually in the intended Supabase project's SQL Editor only after confirming the project reference. It creates the application schema, RLS policies, static castle registry, new-member provisioning trigger, and a private `castle-media` Storage bucket with owner-scoped upload and authorized-read policies. It does **not** create an Emperor, assign sovereign authority, or create Auth users. The CI-only PostgreSQL test harness is under `database/tests/`.
+
+## Legacy media archive import
+
+The preserved repository contains 700 JPEG images in `gallery/Otm/` (about 150 MiB) and 175 MP4 Git LFS pointer files under `gallery/Otm/Clips/`. The importer maps this legacy material into the existing OTM corridor without publishing it automatically.
+
+1. Configure `NEXT_PUBLIC_SUPABASE_URL` and the server-only `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) in `.env.local`. Never expose the secret key to a browser or commit it.
+2. Run `npm run media:import:legacy` for a dry run.
+3. After checking the target Supabase project and the reported totals, run `npm run media:import:legacy -- --apply`.
+4. Imported exhibits are created as `ARCHIVED`; their media assets remain `PRIVATE`. Review them in the Gallery Office and publish selected exhibits individually.
+5. The 175 MP4 entries are Git LFS pointers, not playable MP4 bytes in the Git tree. To include them, clone the repository, run `git lfs install` and `git lfs pull`, then run `npm run media:import:legacy -- --apply --include-clips` from the repository root. The importer refuses to upload an unresolved LFS pointer.
+
+The importer is resumable: it checks existing media metadata and storage paths before creating records. It uses the Supabase server-only secret key and uploads directly into the private `castle-media` bucket.
 
 ## Architecture rules
 
