@@ -3111,3 +3111,97 @@ a.doorway-link:hover {
   .connection-request { align-items: flex-start; flex-direction: column; }
   .connection-history-row { grid-template-columns: 1fr 85px 80px; }
 }
+
+
+.security-panel {
+  width: min(1000px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 45px 0 60px;
+}
+
+.security-account-card,
+.security-password-form,
+.security-guidance {
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid rgba(196,165,111,.2);
+  background: rgba(11,10,11,.84);
+}
+
+.security-account-card > span {
+  display: block;
+  color: #9d8968;
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+
+.security-account-card strong {
+  display: block;
+  margin: 10px 0;
+  color: #e0d2bc;
+  font: 20px Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+
+.security-account-card p,
+.security-password-form > div > p:last-child {
+  max-width: 700px;
+  margin: 0;
+  color: #9e9383;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.security-password-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.security-password-form > div {
+  grid-column: 1 / -1;
+}
+
+.security-password-form h3,
+.security-guidance h3 {
+  margin: 5px 0 10px;
+  color: #dfd1b9;
+  font: 23px Georgia, "Times New Roman", serif;
+}
+
+.security-password-form label {
+  display: grid;
+  gap: 8px;
+  color: #b9aa91;
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.security-password-form input {
+  min-height: 42px;
+  padding: 10px;
+  border: 1px solid rgba(196,165,111,.25);
+  border-radius: 0;
+  background: #090809;
+  color: #e0d4c0;
+  font: 14px Georgia, "Times New Roman", serif;
+  letter-spacing: normal;
+}
+
+.security-password-form button { grid-column: 1 / -1; justify-self: start; }
+
+.security-guidance ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 19px;
+  color: #a79b89;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@media (max-width: 650px) {
+  .security-password-form { grid-template-columns: 1fr; }
+  .security-password-form button { width: 100%; }
+}
