@@ -1668,6 +1668,7 @@ using (
 
 drop policy if exists profiles_admin_status_update on public.profiles;
 drop policy if exists profiles_member_update on public.profiles;
+drop policy if exists profiles_owner_or_admin_update on public.profiles;
 create policy profiles_owner_or_admin_update on public.profiles
 for update to authenticated
 using (
@@ -1849,6 +1850,7 @@ using (
 
 drop policy if exists member_chambers_admin_update on public.member_chambers;
 drop policy if exists member_chambers_owner_update on public.member_chambers;
+drop policy if exists member_chambers_owner_or_admin_update on public.member_chambers;
 create policy member_chambers_owner_or_admin_update on public.member_chambers
 for update to authenticated
 using (
@@ -2165,6 +2167,7 @@ with check (
 
 drop policy if exists community_posts_author_update on public.community_posts;
 drop policy if exists community_posts_moderator_update on public.community_posts;
+drop policy if exists community_posts_author_or_moderator_update on public.community_posts;
 create policy community_posts_author_or_moderator_update on public.community_posts
 for update to authenticated
 using (
@@ -2225,6 +2228,7 @@ with check (
 
 drop policy if exists community_comments_author_update on public.community_comments;
 drop policy if exists community_comments_moderator_update on public.community_comments;
+drop policy if exists community_comments_author_or_moderator_update on public.community_comments;
 create policy community_comments_author_or_moderator_update on public.community_comments
 for update to authenticated
 using (
@@ -2299,25 +2303,31 @@ with check ((select private.is_sovereign()));
 -- ---------------------------------------------------------------------------
 
 drop policy if exists npc_definitions_admin_manage on public.npc_definitions;
+drop policy if exists npc_definitions_admin_insert on public.npc_definitions;
 create policy npc_definitions_admin_insert on public.npc_definitions
 for insert to authenticated
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+drop policy if exists npc_definitions_admin_update on public.npc_definitions;
 create policy npc_definitions_admin_update on public.npc_definitions
 for update to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+drop policy if exists npc_definitions_admin_delete on public.npc_definitions;
 create policy npc_definitions_admin_delete on public.npc_definitions
 for delete to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
 
 drop policy if exists npc_dialogue_admin_manage on public.npc_dialogue;
+drop policy if exists npc_dialogue_admin_insert on public.npc_dialogue;
 create policy npc_dialogue_admin_insert on public.npc_dialogue
 for insert to authenticated
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+drop policy if exists npc_dialogue_admin_update on public.npc_dialogue;
 create policy npc_dialogue_admin_update on public.npc_dialogue
 for update to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
 with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+drop policy if exists npc_dialogue_admin_delete on public.npc_dialogue;
 create policy npc_dialogue_admin_delete on public.npc_dialogue
 for delete to authenticated
 using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
