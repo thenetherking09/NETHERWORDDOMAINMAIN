@@ -2243,6 +2243,7 @@ for insert to authenticated
 with check (
   bucket_id = 'castle-media'
   and owner_id = (select auth.uid()::text)
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
   and (select private.is_active_member())
 );
 
