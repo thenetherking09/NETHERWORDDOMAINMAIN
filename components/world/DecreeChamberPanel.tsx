@@ -27,7 +27,7 @@ export async function DecreeChamberPanel({
         </div>
         <span className="directory-count">FINAL IMPERIAL AUTHORITY</span>
       </div>
-      <p className="administration-introduction">Imperial decrees are official records of sovereign decisions. Only the Emperor's verified sovereign authority may publish them.</p>
+      <p className="administration-introduction">Imperial decrees are official records of sovereign decisions. Only the Emperor&apos;s verified sovereign authority may publish them.</p>
 
       {message === "decree-published" ? <p className="auth-message" role="status">The decree has been entered into the imperial record.</p> : null}
       {error === "invalid-decree" ? <p className="auth-error" role="alert">Check the decree title and text lengths.</p> : null}
