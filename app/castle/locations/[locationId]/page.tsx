@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
+import { DoorwayLink } from "@/components/world/DoorwayLink";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -111,6 +112,8 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
         roomName={location.name}
         floor={location.floor}
         description={description}
+        navigationMode={member.navigationMode}
+        reducedMotion={member.reducedMotion}
       />
 
       <section className="room-navigation">
@@ -126,15 +129,17 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
             const nextLocation = getWorldLocation(nextId);
             const nextName = nextLocation?.name ?? "Personal Chamber";
             return canEnter ? (
-              <Link
+              <DoorwayLink
                 className="doorway-link"
                 key={connection.id}
                 href={`/castle/locations/${encodeURIComponent(nextId)}`}
+                transitionMode={member.transitionMode}
+                reducedMotion={member.reducedMotion}
               >
                 <span className="doorway-type">{connection.movement}</span>
                 <strong>{nextName}</strong>
                 <span className="doorway-state">OPEN TO YOU ↗</span>
-              </Link>
+              </DoorwayLink>
             ) : (
               <div className="doorway-link doorway-locked" key={connection.id}>
                 <span className="doorway-type">{connection.movement}</span>
