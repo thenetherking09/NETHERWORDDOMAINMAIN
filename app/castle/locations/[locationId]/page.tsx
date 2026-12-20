@@ -159,7 +159,8 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         accessibleDestinations={accessibleDestinations}
       />
 
-      {locationId === "THIRD_IMPERIAL_CHAMBER" ||
+      {locationId === "THIRD_IMPERIAL_SANCTUM" ||
+      locationId === "THIRD_IMPERIAL_CHAMBER" ||
       locationId === "THIRD_EMPRESS_CHAMBER" ||
       locationId === "THIRD_IMPERIAL_COUNCIL" ? (
         <ImperialChamberPanel
