@@ -8,6 +8,7 @@ import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
 import { ResidentGuidePanel } from "@/components/world/ResidentGuidePanel";
 import { RoyalRegistryPanel } from "@/components/world/RoyalRegistryPanel";
+import { ProfileChamberPanel } from "@/components/world/ProfileChamberPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -139,6 +140,16 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "BASEMENT_CHAMBER_OF_SOULS" ? (
+        <ProfileChamberPanel
+          supabase={supabase}
+          memberId={member.memberId}
+          titleDisplay={member.titleDisplay}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       {locationId === "BASEMENT_PREFERENCE_ROOM" ? (
         <PreferencesPanel
