@@ -3,13 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function ImperialChamberPanel({
   supabase,
-  memberId,
   memberTitle,
   sovereign,
   locationId,
 }: {
   supabase: SupabaseClient;
-  memberId: string;
   memberTitle: string;
   sovereign: boolean;
   locationId: string;
@@ -66,6 +64,9 @@ export async function ImperialChamberPanel({
     : [{ data: [] }, { data: [] }];
 
   const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
+  const activeGrants = (grants ?? []).filter(
+    (grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > Date.now(),
+  );
 
   return (
     <section className="imperial-room-panel" aria-labelledby="imperial-council-title">
@@ -76,7 +77,7 @@ export async function ImperialChamberPanel({
         <>
           <div className="imperial-room-links"><Link href="/castle/locations/THIRD_REALM_CONTROL">Manage Delegations</Link></div>
           <div className="imperial-delegation-list">
-            {(grants ?? []).map((grant) => (
+            {activeGrants.map((grant) => (
               <article key={grant.member_id + grant.permission_code}>
                 <span>{grant.permission_code}</span>
                 <h3>{names.get(grant.member_id) ?? "Active Member"}</h3>
@@ -84,7 +85,7 @@ export async function ImperialChamberPanel({
                 <small>{grant.expires_at ? "Expires " + new Date(grant.expires_at).toLocaleString() : "No expiry set"}</small>
               </article>
             ))}
-            {!grants?.length ? <p>No administrative permissions have been delegated.</p> : null}
+            {!activeGrants.length ? <p>No administrative permissions have been delegated.</p> : null}
           </div>
         </>
       ) : (
