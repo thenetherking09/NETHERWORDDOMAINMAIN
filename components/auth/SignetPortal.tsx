@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Mode = "login" | "register" | "recover";
+type Mode = "login" | "register" | "recover" | "emperor";
 
 export function SignetPortal() {
   const [mode, setMode] = useState<Mode>("login");
@@ -21,22 +21,19 @@ export function SignetPortal() {
     setError("");
     setNewRecoveryKey("");
     try {
-      const response = await fetch("/api/auth/signet", {
+      const response = await fetch(mode === "emperor" ? "/api/bootstrap/emperor/register" : "/api/auth/signet", {
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({
-          mode,
-          signet: signet.trim(),
-          password,
-          ...(mode === "recover" ? { recoveryKey } : {}),
-        }),
+        body: JSON.stringify(mode === "emperor"
+          ? { bootstrapKey: recoveryKey, password }
+          : { mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}) }),
       });
       const result = await response.json() as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
       if (!response.ok) throw new Error(result.error || "Signet authentication failed.");
       if (result.recoveryKey) {
         setNewRecoveryKey(result.recoveryKey);
-        setStatus(result.recoveryKeyNotice || "Save this recovery key securely.");
+        setStatus(result.recoveryKeyNotice || result.message || "Save this recovery key securely.");
         setPassword("");
         setRecoveryKey("");
         return;
@@ -54,6 +51,10 @@ export function SignetPortal() {
     setStatus("");
     setError("");
     setNewRecoveryKey("");
+    if (next === "emperor") setSignet("NETHERWORLD DOMAIN EMPEROR");
+    else if (mode === "emperor") setSignet("");
+    setRecoveryKey("");
+    setPassword("");
   };
 
   return (
@@ -61,7 +62,9 @@ export function SignetPortal() {
       <span className="panel-status">PERSONAL SIGNET · PASSWORD AUTHENTICATION</span>
       <h2 id="signet-auth-title">{mode === "register" ? "Inscribe a Signet" : mode === "recover" ? "Restore Your Signet" : "Enter the Domain"}</h2>
       <p className="auth-note">
-        {mode === "register"
+        {mode === "emperor"
+          ? "This one-time founder operation uses the private server bootstrap key to authorize the fixed Emperor Signet. Choose a separate permanent password; a separate recovery key will be generated."
+          : mode === "register"
           ? "Choose a unique Signet name and password. A one-time recovery key will be generated for your account."
           : mode === "recover"
             ? "Use your Signet name and saved recovery key to choose a new password."
@@ -72,11 +75,23 @@ export function SignetPortal() {
         <button type="button" className={mode === "login" ? "is-active" : ""} onClick={() => changeMode("login")}>Sign in</button>
         <button type="button" className={mode === "register" ? "is-active" : ""} onClick={() => changeMode("register")}>Create Signet</button>
         <button type="button" className={mode === "recover" ? "is-active" : ""} onClick={() => changeMode("recover")}>Recover</button>
+        <button type="button" className={mode === "emperor" ? "is-active" : ""} onClick={() => changeMode("emperor")}>Founder</button>
       </div>
 
       <form className="signet-form" onSubmit={submit}>
-        <label className="auth-label" htmlFor="signet-account-name">Signet name</label>
-        <input id="signet-account-name" className="auth-input" name="signet" value={signet} onChange={(event) => setSignet(event.target.value)} minLength={2} maxLength={40} autoComplete="username" placeholder="Your unique Signet name" required disabled={busy || Boolean(newRecoveryKey)} />
+        {mode === "emperor" ? (
+          <>
+            <label className="auth-label" htmlFor="emperor-signet-name">Sovereign Signet</label>
+            <input id="emperor-signet-name" className="auth-input" value="NETHERWORLD DOMAIN EMPEROR" readOnly />
+            <label className="auth-label" htmlFor="emperor-bootstrap-key">One-time bootstrap key</label>
+            <input id="emperor-bootstrap-key" className="auth-input" type="password" value={recoveryKey} onChange={(event) => setRecoveryKey(event.target.value)} autoComplete="off" placeholder="Enter the server-configured bootstrap key" required disabled={busy} />
+          </>
+        ) : (
+          <>
+            <label className="auth-label" htmlFor="signet-account-name">Signet name</label>
+            <input id="signet-account-name" className="auth-input" name="signet" value={signet} onChange={(event) => setSignet(event.target.value)} minLength={2} maxLength={40} autoComplete="username" placeholder="Your unique Signet name" required disabled={busy || Boolean(newRecoveryKey)} />
+          </>
+        )}
 
         {mode === "recover" ? (
           <>
@@ -87,13 +102,13 @@ export function SignetPortal() {
           </>
         ) : (
           <>
-            <label className="auth-label" htmlFor="signet-password">Password</label>
+            <label className="auth-label" htmlFor="signet-password">{mode === "emperor" ? "Choose your Emperor password" : "Password"}</label>
             <input id="signet-password" className="auth-input" type="password" name="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={mode === "register" ? 12 : 1} autoComplete={mode === "register" ? "new-password" : "current-password"} placeholder={mode === "register" ? "At least 12 characters" : "Your password"} required disabled={busy || Boolean(newRecoveryKey)} />
           </>
         )}
 
         <button className="auth-button" type="submit" disabled={busy || Boolean(newRecoveryKey)}>
-          {busy ? "Please wait…" : mode === "register" ? "Create my Signet" : mode === "recover" ? "Reset password" : "Enter the Domain"}
+          {busy ? "Please wait…" : mode === "emperor" ? "Establish Emperor Signet" : mode === "register" ? "Create my Signet" : mode === "recover" ? "Reset password" : "Enter the Domain"}
         </button>
       </form>
 
