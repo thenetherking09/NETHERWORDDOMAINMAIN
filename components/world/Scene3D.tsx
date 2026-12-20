@@ -212,12 +212,24 @@ function Architecture({ floor }: { floor: string }) {
   );
 }
 
+const PILLAR_BLOCKERS = [-7, 7].flatMap((x) =>
+  [-10.5, -3.5, 3.5, 10.5].map((z) => ({ x, z })),
+);
+
+function isBlocked(x: number, z: number): boolean {
+  if (x < -8.05 || x > 8.05 || z < -13.4 || z > 13.4) return true;
+  return PILLAR_BLOCKERS.some(
+    (pillar) => Math.hypot(x - pillar.x, z - pillar.z) < 0.98,
+  );
+}
+
 function PlayerController({ movement }: { movement: MovementVector }) {
   const playerRef = useRef<THREE.Group>(null);
   const targetRef = useRef<THREE.Vector3 | null>(null);
   const keysRef = useRef(new Set<string>());
   const directionRef = useRef(new THREE.Vector3());
   const cameraGoalRef = useRef(new THREE.Vector3());
+  const nextPositionRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
     const supportedKeys = new Set([
@@ -249,9 +261,9 @@ function PlayerController({ movement }: { movement: MovementVector }) {
   const moveToPoint = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
     targetRef.current = new THREE.Vector3(
-      THREE.MathUtils.clamp(event.point.x, -6.4, 6.4),
+      THREE.MathUtils.clamp(event.point.x, -7.9, 7.9),
       0,
-      THREE.MathUtils.clamp(event.point.z, -11.5, 11.5),
+      THREE.MathUtils.clamp(event.point.z, -13.2, 13.2),
     );
   };
 
@@ -276,7 +288,16 @@ function PlayerController({ movement }: { movement: MovementVector }) {
     if (direction.lengthSq() > 0.001) {
       targetRef.current = null;
       direction.normalize();
-      player.position.addScaledVector(direction, Math.min(delta, 0.05) * 3.4);
+      const step = Math.min(delta, 0.05) * 3.4;
+      const next = nextPositionRef.current.copy(player.position).addScaledVector(direction, step);
+      if (!isBlocked(next.x, next.z)) {
+        player.position.copy(next);
+      } else {
+        const nextX = player.position.x + direction.x * step;
+        const nextZ = player.position.z + direction.z * step;
+        if (!isBlocked(nextX, player.position.z)) player.position.x = nextX;
+        if (!isBlocked(player.position.x, nextZ)) player.position.z = nextZ;
+      }
     } else if (targetRef.current) {
       direction.copy(targetRef.current).sub(player.position);
       direction.y = 0;
@@ -285,12 +306,15 @@ function PlayerController({ movement }: { movement: MovementVector }) {
         targetRef.current = null;
       } else {
         direction.normalize();
-        player.position.addScaledVector(direction, Math.min(delta, 0.05) * 3.4);
+        const step = Math.min(delta, 0.05) * 3.4;
+        const next = nextPositionRef.current.copy(player.position).addScaledVector(direction, step);
+        if (!isBlocked(next.x, next.z)) {
+          player.position.copy(next);
+        } else {
+          targetRef.current = null;
+        }
       }
     }
-
-    player.position.x = THREE.MathUtils.clamp(player.position.x, -6.4, 6.4);
-    player.position.z = THREE.MathUtils.clamp(player.position.z, -11.5, 11.5);
 
     if (direction.lengthSq() > 0.001) {
       player.rotation.y = Math.atan2(direction.x, direction.z);
