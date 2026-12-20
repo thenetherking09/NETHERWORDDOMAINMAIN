@@ -729,6 +729,60 @@ begin
 end;
 $$;
 
+-- One-time founder bootstrap. This is callable only by the server-side
+-- service_role client after the HTTP endpoint verifies the bootstrap secret,
+-- authenticated member identity, and exact sovereign signet.
+create or replace function public.bootstrap_sovereign(p_member_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $
+begin
+  if p_member_id is null or not exists (
+    select 1 from public.profiles p
+    where p.id = p_member_id and p.account_status = 'ACTIVE'
+  ) then
+    raise exception using errcode = 'P0001', message = 'Active member profile not found.';
+  end if;
+
+  if exists (
+    select 1 from public.authority_assignments aa
+    where aa.authority_code = 'SOVEREIGN' and aa.revoked_at is null
+  ) or exists (
+    select 1 from public.member_titles mt
+    where mt.rank_code = 'emperor' and mt.is_current = true
+  ) then
+    raise exception using errcode = 'P0001', message = 'Sovereign authority has already been initialized.';
+  end if;
+
+  update public.profiles
+  set signet = 'NETHERWORLD DOMAIN EMPEROR'
+  where id = p_member_id;
+
+  update public.member_titles
+  set is_current = false
+  where member_id = p_member_id and is_current = true;
+
+  insert into public.authority_assignments(
+    member_id, authority_code, granted_by, reason
+  )
+  values (
+    p_member_id, 'SOVEREIGN', p_member_id, 'One-time founder bootstrap'
+  );
+
+  insert into public.member_titles(
+    member_id, rank_code, title_code, title_gender, is_current, granted_by, reason
+  )
+  values (
+    p_member_id, 'emperor', 'emperor', 'male', true, p_member_id, 'One-time founder bootstrap'
+  );
+end;
+$;
+
+revoke all on function public.bootstrap_sovereign(uuid) from public, anon, authenticated;
+grant execute on function public.bootstrap_sovereign(uuid) to service_role;
+
 -- ---------------------------------------------------------------------------
 -- TIMESTAMP TRIGGERS AND AUTH USER PROVISIONING
 -- ---------------------------------------------------------------------------
