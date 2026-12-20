@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { updateMemberAccountStatusAction } from "@/app/castle/administration/realm-actions";
 
 export async function UserRegistryOfficePanel({
   supabase,
@@ -42,7 +43,23 @@ export async function UserRegistryOfficePanel({
                 <h3>{profile.display_name}</h3>
                 <p>{title ? title.title_code : "COMMONER"} · joined {new Date(profile.joined_at).toLocaleDateString()}</p>
               </div>
-              {profile.signet ? <span className="user-registry-signet">{profile.signet}</span> : null}
+              <div className="user-registry-actions">
+                {profile.signet ? <span className="user-registry-signet">{profile.signet}</span> : null}
+                {title?.rank_code === "emperor" && title.title_gender === "male" ? (
+                  <span className="user-registry-protected">PERMANENT EMPEROR</span>
+                ) : (
+                  <form action={updateMemberAccountStatusAction}>
+                    <input type="hidden" name="memberId" value={profile.id} />
+                    <select name="accountStatus" defaultValue={profile.account_status} aria-label={"Account status for " + profile.display_name}>
+                      <option value="ACTIVE">Active</option>
+                      <option value="SUSPENDED">Suspended</option>
+                      <option value="BANNED">Banned</option>
+                    </select>
+                    <input name="reason" maxLength={500} placeholder="Reason (optional)" aria-label="Reason for status change" />
+                    <button type="submit">Update Status</button>
+                  </form>
+                )}
+              </div>
             </article>
           );
         })}
