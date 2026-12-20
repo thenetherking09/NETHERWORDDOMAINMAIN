@@ -134,7 +134,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
           `Monitored chats configured: ${envList("TELEGRAM_MONITORED_CHAT_IDS").size}`,
           `Owner notifications: ${Boolean(process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID) ? "configured" : "not configured"}`,
           `Supabase operations log: ${Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) ? "configured" : "not configured"}`,
-        ].join("\\n"),
+        ].join("\n"),
       });
       return;
     }
