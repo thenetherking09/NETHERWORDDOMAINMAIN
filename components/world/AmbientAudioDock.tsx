@@ -52,6 +52,52 @@ function playBell(context: AudioContext, destination: AudioNode, level: number) 
   window.setTimeout(() => nodes.forEach((node) => node.disconnect()), 5000);
 }
 
+function createLoop(key: AmbienceKey, context: AudioContext, destination: AudioNode, level: number) {
+  const gain = context.createGain();
+  gain.gain.value = level;
+  gain.connect(destination);
+  const nodes: AudioNode[] = [gain];
+
+  if (key === "chamber") {
+    for (const [frequency, amount] of [[49, 0.025], [73.4, 0.012]] as const) {
+      const oscillator = context.createOscillator();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      const partial = context.createGain();
+      partial.gain.value = amount;
+      oscillator.connect(partial);
+      partial.connect(gain);
+      oscillator.start();
+      nodes.push(oscillator, partial);
+    }
+  } else {
+    const source = context.createBufferSource();
+    source.buffer = makeNoise(context);
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    if (key === "wind") {
+      filter.type = "lowpass";
+      filter.frequency.value = 340;
+      filter.Q.value = 0.55;
+    } else if (key === "torches") {
+      filter.type = "bandpass";
+      filter.frequency.value = 1650;
+      filter.Q.value = 0.7;
+    } else {
+      filter.type = "bandpass";
+      filter.frequency.value = key === "whispers" ? 720 : 420;
+      filter.Q.value = key === "whispers" ? 1.4 : 0.5;
+    }
+    source.connect(filter);
+    filter.connect(gain);
+    source.start();
+    nodes.push(source, filter);
+  }
+
+  handlesRef.current.set(key, { nodes, gain });
+  }
+
+
 export function AmbientAudioDock({
   enabled,
   initialVolume,
@@ -73,6 +119,8 @@ export function AmbientAudioDock({
   const masterRef = useRef<GainNode | null>(null);
   const handlesRef = useRef<Map<AmbienceKey, SoundHandle>>(new Map());
   const bellTimerRef = useRef<number | null>(null);
+  const levelsRef = useRef(levels);
+  levelsRef.current = levels;
 
   function updateLevel(key: AmbienceKey, value: number) {
     const next = Math.min(1, Math.max(0, value));
@@ -105,51 +153,7 @@ export function AmbientAudioDock({
     setActive(false);
   }
 
-  function createLoop(key: AmbienceKey, context: AudioContext, destination: AudioNode, level: number) {
-    const gain = context.createGain();
-    gain.gain.value = level;
-    gain.connect(destination);
-    const nodes: AudioNode[] = [gain];
-
-    if (key === "chamber") {
-      for (const [frequency, amount] of [[49, 0.025], [73.4, 0.012]] as const) {
-        const oscillator = context.createOscillator();
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-        const partial = context.createGain();
-        partial.gain.value = amount;
-        oscillator.connect(partial);
-        partial.connect(gain);
-        oscillator.start();
-        nodes.push(oscillator, partial);
-      }
-    } else {
-      const source = context.createBufferSource();
-      source.buffer = makeNoise(context);
-      source.loop = true;
-      const filter = context.createBiquadFilter();
-      if (key === "wind") {
-        filter.type = "lowpass";
-        filter.frequency.value = 340;
-        filter.Q.value = 0.55;
-      } else if (key === "torches") {
-        filter.type = "bandpass";
-        filter.frequency.value = 1650;
-        filter.Q.value = 0.7;
-      } else {
-        filter.type = "bandpass";
-        filter.frequency.value = key === "whispers" ? 720 : 420;
-        filter.Q.value = key === "whispers" ? 1.4 : 0.5;
-      }
-      source.connect(filter);
-      filter.connect(gain);
-      source.start();
-      nodes.push(source, filter);
-    }
-
-    handlesRef.current.set(key, { nodes, gain });
-  }
-
+  
   async function startAll() {
     if (!enabled || active) return;
     const context = contextRef.current ?? new AudioContext();
@@ -162,12 +166,12 @@ export function AmbientAudioDock({
     masterRef.current = master;
 
     AMBIENCE_KEYS.forEach((key) => {
-      if (levels[key] > 0) createLoop(key, context, master, levels[key]);
+      if (levels[key] > 0) handlesRef.current.set(key, createLoop(key, context, master, levels[key]));
     });
 
     bellTimerRef.current = window.setInterval(() => {
-      if (levels.bells > 0 && masterRef.current) {
-        playBell(context, master, levels.bells);
+      if (levelsRef.current.bells > 0 && masterRef.current) {
+        playBell(context, master, levelsRef.current.bells);
       }
     }, 21000);
 
@@ -232,13 +236,24 @@ export function AmbientAudioDock({
       } else if (levels[key] > 0 && existing?.gain) {
         existing.gain.gain.setTargetAtTime(levels[key], context.currentTime, 0.12);
       } else if (levels[key] > 0 && !existing) {
-        createLoop(key, context, master, levels[key]);
+        handlesRef.current.set(key, createLoop(key, context, master, levels[key]));
       }
     });
   }, [levels, active]);
 
   useEffect(() => () => {
-    stopAll();
+    if (bellTimerRef.current !== null) window.clearInterval(bellTimerRef.current);
+    handlesRef.current.forEach((handle) => {
+      handle.nodes.forEach((node) => {
+        try {
+          if ("stop" in node && typeof node.stop === "function") node.stop();
+          node.disconnect();
+        } catch {
+          // Nodes may already have ended.
+        }
+      });
+    });
+    handlesRef.current.clear();
     void contextRef.current?.close();
   }, []);
 
