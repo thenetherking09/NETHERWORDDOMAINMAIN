@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "media:import:legacy": "node scripts/import-legacy-gallery.mjs",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -31,6 +32,7 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.3",
     "typescript": "^5.9.0",
-    "@types/three": "0.187.0"
+    "@types/three": "0.187.0",
+    "@playwright/test": "^1.56.1"
   }
 }
