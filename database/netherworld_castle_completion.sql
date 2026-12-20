@@ -2225,6 +2225,77 @@ begin
 end;
 $block$;
 
+
+-- Private media bucket for member uploads and curated gallery exhibits.
+insert into storage.buckets
+  (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('castle-media', 'castle-media', false, 52428800,
+   array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'])
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists castle_media_member_upload on storage.objects;
+create policy castle_media_member_upload on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'castle-media'
+  and owner_id = (select auth.uid()::text)
+  and (select private.is_active_member())
+);
+
+drop policy if exists castle_media_authorized_read on storage.objects;
+create policy castle_media_authorized_read on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'castle-media'
+  and exists (
+    select 1 from public.media_assets ma
+    where ma.storage_bucket = storage.objects.bucket_id
+      and ma.storage_path = storage.objects.name
+      and (
+        ma.owner_id = (select auth.uid())
+        or (ma.visibility_state = 'PUBLIC' and ma.processing_state = 'READY')
+        or (select private.has_permission('ADMIN_GALLERY'))
+        or (select private.is_sovereign())
+      )
+  )
+);
+
+drop policy if exists castle_media_owner_or_gallery_update on storage.objects;
+create policy castle_media_owner_or_gallery_update on storage.objects
+for update to authenticated
+using (
+  bucket_id = 'castle-media'
+  and (
+    owner_id = (select auth.uid()::text)
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+)
+with check (
+  bucket_id = 'castle-media'
+  and (
+    owner_id = (select auth.uid()::text)
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+);
+
+drop policy if exists castle_media_owner_or_gallery_delete on storage.objects;
+create policy castle_media_owner_or_gallery_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'castle-media'
+  and (
+    owner_id = (select auth.uid()::text)
+    or (select private.has_permission('ADMIN_GALLERY'))
+    or (select private.is_sovereign())
+  )
+);
+
 -- ---------------------------------------------------------------------------
 -- DATA API GRANTS: EXPLICIT, MINIMUM REQUIRED ACCESS
 -- ---------------------------------------------------------------------------
