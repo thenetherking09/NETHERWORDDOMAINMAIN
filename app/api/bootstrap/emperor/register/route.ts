@@ -42,9 +42,9 @@ async function notifySovereign() {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  const host = request.headers.get("host");
   try {
-    if (!origin || !configured || new URL(origin).origin !== new URL(configured).origin) {
+    if (!origin || !host || new URL(origin).host !== host) {
       return NextResponse.json({ error: "Founder setup origin rejected." }, { status: 403 });
     }
   } catch {
