@@ -4147,3 +4147,29 @@ a.doorway-link:hover {
 @media (max-width: 650px) {
   .imperial-delegation-list { grid-template-columns: 1fr; }
 }
+
+
+/* Telegram Signet authentication */
+.telegram-auth-card {
+  width: min(480px, 100%);
+  margin: 34px auto 0;
+  text-align: center;
+}
+.telegram-auth-card h2 {
+  margin: 14px 0 12px;
+  color: #e6ddcc;
+  font-size: clamp(25px, 4vw, 34px);
+  font-weight: 400;
+}
+.telegram-signin {
+  display: grid;
+  min-height: 58px;
+  place-items: center;
+  margin: 26px 0 18px;
+  padding: 15px;
+  border: 1px solid rgba(196, 165, 111, .28);
+  background: rgba(4, 4, 5, .45);
+}
+.telegram-signin iframe {
+  max-width: 100%;
+}
