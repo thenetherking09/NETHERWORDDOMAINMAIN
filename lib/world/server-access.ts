@@ -6,6 +6,7 @@ import {
   type RankCode,
 } from "@/lib/world/nobility";
 import { getWorldLocation } from "@/lib/world/locations";
+import { normalizeAmbienceLevels, type AmbienceLevels } from "@/lib/world/ambience";
 
 export interface MemberContext {
   memberId: string;
@@ -24,6 +25,7 @@ export interface MemberContext {
   reducedMotion: boolean;
   ambientAudioEnabled: boolean;
   masterVolume: number;
+  ambienceLevels: AmbienceLevels;
   colorContrast: "STANDARD" | "HIGH";
   textScale: "NORMAL" | "LARGE" | "EXTRA_LARGE";
 }
@@ -101,7 +103,7 @@ export async function loadMemberContext(
         .maybeSingle(),
       supabase
         .from("member_preferences")
-        .select("navigation_mode, transition_mode, reduced_motion, ambient_audio_enabled, master_volume, color_contrast, text_scale")
+        .select("navigation_mode, transition_mode, reduced_motion, ambient_audio_enabled, master_volume, ambience_levels, color_contrast, text_scale")
         .eq("member_id", memberId)
         .maybeSingle(),
     ]);
@@ -153,6 +155,7 @@ export async function loadMemberContext(
     reducedMotion: preferencesResult.data?.reduced_motion ?? false,
     ambientAudioEnabled: preferencesResult.data?.ambient_audio_enabled ?? false,
     masterVolume: Number(preferencesResult.data?.master_volume ?? 0.35),
+    ambienceLevels: normalizeAmbienceLevels(preferencesResult.data?.ambience_levels),
     colorContrast:
       (preferencesResult.data?.color_contrast as MemberContext["colorContrast"]) ??
       "STANDARD",
