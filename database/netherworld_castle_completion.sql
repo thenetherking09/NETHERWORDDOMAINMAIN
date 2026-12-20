@@ -132,8 +132,10 @@ create table if not exists public.member_titles (
 
 create unique index if not exists member_titles_one_current_uidx
   on public.member_titles(member_id) where is_current = true;
-create unique index if not exists member_titles_one_emperor_uidx
-  on public.member_titles(rank_code) where is_current = true and rank_code = 'emperor';
+drop index if exists public.member_titles_one_emperor_uidx;
+create unique index member_titles_one_emperor_uidx
+  on public.member_titles(rank_code, title_gender)
+  where is_current = true and rank_code = 'emperor';
 
 create table if not exists public.permission_catalog (
   permission_code text primary key,
@@ -801,6 +803,167 @@ $fn$;
 revoke all on function public.bootstrap_sovereign(uuid) from public, anon, authenticated;
 grant execute on function public.bootstrap_sovereign(uuid) to service_role;
 
+-- Title appointments and rank-capacity changes are Emperor-only operations.
+-- These invoker functions remain subject to the sovereign-only RLS policies below.
+create or replace function public.grant_member_title(
+  p_member_id uuid,
+  p_rank_code text,
+  p_title_code text,
+  p_title_gender text,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $nobility$
+declare
+  v_capacity_mode text;
+  v_capacity integer;
+  v_current_count integer;
+begin
+  if auth.uid() is null or not private.is_sovereign() then
+    raise exception using errcode = '42501', message = 'Only the Emperor may grant a title.';
+  end if;
+
+  if p_rank_code = 'emperor' and not (p_title_code = 'empress' and p_title_gender = 'female') then
+    raise exception using errcode = 'P0001', message = 'The Emperor title is permanent and may only be established through founder bootstrap.';
+  end if;
+
+  if p_rank_code <> 'emperor' and p_title_code = 'empress' then
+    raise exception using errcode = 'P0001', message = 'The Empress title belongs to the imperial rank.';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_member_id and p.account_status = 'ACTIVE'
+  ) then
+    raise exception using errcode = 'P0001', message = 'The target must be an active member.';
+  end if;
+
+  if not exists (
+    select 1 from public.nobility_titles nt
+    where nt.title_code = p_title_code
+      and nt.rank_code = p_rank_code
+      and nt.title_gender = p_title_gender
+      and nt.enabled = true
+  ) then
+    raise exception using errcode = 'P0001', message = 'The selected title does not match the selected rank and title variant.';
+  end if;
+
+  if exists (
+    select 1 from public.member_titles mt
+    where mt.member_id = p_member_id
+      and mt.is_current = true
+      and mt.rank_code = p_rank_code
+      and mt.title_code = p_title_code
+  ) then
+    return;
+  end if;
+
+  select rc.capacity_mode, rc.capacity
+    into v_capacity_mode, v_capacity
+  from public.rank_capacities rc
+  where rc.rank_code = p_rank_code
+    and rc.title_gender = p_title_gender
+    and rc.enabled = true
+  for update;
+
+  if not found or v_capacity_mode = 'UNCONFIGURED' then
+    raise exception using errcode = 'P0001', message = 'The capacity for this title variant has not been configured.';
+  end if;
+
+  if v_capacity_mode = 'LIMITED' then
+    select count(*)::integer into v_current_count
+    from public.member_titles mt
+    where mt.rank_code = p_rank_code
+      and mt.title_gender = p_title_gender
+      and mt.is_current = true
+      and mt.member_id <> p_member_id;
+
+    if v_current_count >= v_capacity then
+      raise exception using errcode = 'P0001', message = 'The configured capacity for this title has been reached.';
+    end if;
+  end if;
+
+  if exists (
+    select 1 from public.member_titles mt
+    where mt.member_id = p_member_id
+      and mt.is_current = true
+      and mt.rank_code = 'emperor'
+  ) then
+    raise exception using errcode = 'P0001', message = 'The Emperor title cannot be replaced or demoted.';
+  end if;
+
+  update public.member_titles
+  set is_current = false
+  where member_id = p_member_id and is_current = true;
+
+  insert into public.member_titles(
+    member_id, rank_code, title_code, title_gender, is_current, granted_by, reason
+  )
+  values (
+    p_member_id, p_rank_code, p_title_code, p_title_gender, true,
+    auth.uid(), nullif(left(trim(coalesce(p_reason, '')), 500), '')
+  );
+end;
+$nobility$;
+
+revoke all on function public.grant_member_title(uuid,text,text,text,text) from public, anon;
+grant execute on function public.grant_member_title(uuid,text,text,text,text) to authenticated;
+
+create or replace function public.configure_rank_capacity(
+  p_rank_code text,
+  p_title_gender text,
+  p_capacity_mode text,
+  p_capacity integer default null,
+  p_enabled boolean default true
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $capacity$
+begin
+  if auth.uid() is null or not private.is_sovereign() then
+    raise exception using errcode = '42501', message = 'Only the Emperor may configure nobility capacity.';
+  end if;
+
+  if p_title_gender not in ('male','female','neutral')
+     or p_capacity_mode not in ('LIMITED','UNLIMITED','UNCONFIGURED') then
+    raise exception using errcode = 'P0001', message = 'Invalid title capacity configuration.';
+  end if;
+
+  if p_capacity_mode = 'LIMITED' and (p_capacity is null or p_capacity < 0) then
+    raise exception using errcode = 'P0001', message = 'A limited capacity requires a non-negative number.';
+  end if;
+
+  if p_capacity_mode <> 'LIMITED' and p_capacity is not null then
+    raise exception using errcode = 'P0001', message = 'Unlimited and unconfigured capacities do not take a numeric limit.';
+  end if;
+
+  if p_rank_code = 'emperor' and p_title_gender = 'male'
+     and not (p_capacity_mode = 'LIMITED' and p_capacity = 1 and p_enabled) then
+    raise exception using errcode = 'P0001', message = 'The Emperor capacity must remain enabled and permanently equal to one.';
+  end if;
+
+  update public.rank_capacities
+  set capacity_mode = p_capacity_mode,
+      capacity = p_capacity,
+      enabled = p_enabled,
+      updated_at = pg_catalog.now()
+  where rank_code = p_rank_code
+    and title_gender = p_title_gender;
+
+  if not found then
+    raise exception using errcode = 'P0001', message = 'The rank and title variant do not have a capacity record.';
+  end if;
+end;
+$capacity$;
+
+revoke all on function public.configure_rank_capacity(text,text,text,integer,boolean) from public, anon;
+grant execute on function public.configure_rank_capacity(text,text,text,integer,boolean) to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- TIMESTAMP TRIGGERS AND AUTH USER PROVISIONING
 -- ---------------------------------------------------------------------------
@@ -1391,6 +1554,23 @@ using (
   or (select private.has_permission('ADMIN_USERS'))
   or (select private.is_sovereign())
 );
+
+drop policy if exists member_titles_sovereign_insert on public.member_titles;
+create policy member_titles_sovereign_insert on public.member_titles
+for insert to authenticated
+with check ((select private.is_sovereign()));
+
+drop policy if exists member_titles_sovereign_update on public.member_titles;
+create policy member_titles_sovereign_update on public.member_titles
+for update to authenticated
+using ((select private.is_sovereign()))
+with check ((select private.is_sovereign()));
+
+drop policy if exists rank_capacities_sovereign_update on public.rank_capacities;
+create policy rank_capacities_sovereign_update on public.rank_capacities
+for update to authenticated
+using ((select private.is_sovereign()))
+with check ((select private.is_sovereign()));
 
 drop policy if exists permissions_member_read on public.member_permissions;
 create policy permissions_member_read on public.member_permissions
@@ -2104,6 +2284,8 @@ grant update (display_name, signet, bio, avatar_asset_id, visibility_state)
 grant update (account_status) on public.profiles to authenticated;
 
 grant insert, update on public.member_preferences to authenticated;
+grant insert, update on public.member_titles to authenticated;
+grant update on public.rank_capacities to authenticated;
 grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
   on public.member_chambers to authenticated;
 grant insert, delete on public.chamber_access to authenticated;
