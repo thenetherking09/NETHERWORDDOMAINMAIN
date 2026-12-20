@@ -688,7 +688,7 @@ create or replace function public.can_access_chamber(p_chamber_id uuid)
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = pg_catalog
 as $fn$
   select (select private.is_active_member())
@@ -1154,6 +1154,8 @@ create trigger family_connections_set_updated_at before update on public.family_
 for each row execute function private.set_updated_at();
 
 drop trigger if exists netherworld_create_member_records on auth.users;
+drop trigger if exists netherworld_create_member_records on auth.users;
+drop trigger if exists on_auth_user_created_netheworld on auth.users;
 create trigger netherworld_create_member_records
 after insert on auth.users
 for each row execute function private.handle_new_auth_user();
@@ -1219,14 +1221,21 @@ values
   ('viscount','male','LIMITED',2500,true),
   ('baron','male','LIMITED',5000,true),
   ('commoner','male','UNLIMITED',null,true),
-  ('emperor','female','UNCONFIGURED',null,true),
-  ('king','female','UNCONFIGURED',null,true),
-  ('duke','female','UNCONFIGURED',null,true),
-  ('marquis','female','UNCONFIGURED',null,true),
-  ('count','female','UNCONFIGURED',null,true),
-  ('viscount','female','UNCONFIGURED',null,true),
-  ('baron','female','UNCONFIGURED',null,true),
-  ('commoner','female','UNCONFIGURED',null,true),
+  ('emperor','female','LIMITED',1,true),
+  ('king','female','LIMITED',100,true),
+  ('duke','female','LIMITED',250,true),
+  ('marquis','female','LIMITED',500,true),
+  ('count','female','LIMITED',1000,true),
+  ('viscount','female','LIMITED',2500,true),
+  ('baron','female','LIMITED',5000,true),
+  ('commoner','female','UNLIMITED',null,true),
+  ('emperor','neutral','LIMITED',1,true),
+  ('king','neutral','LIMITED',100,true),
+  ('duke','neutral','LIMITED',250,true),
+  ('marquis','neutral','LIMITED',500,true),
+  ('count','neutral','LIMITED',1000,true),
+  ('viscount','neutral','LIMITED',2500,true),
+  ('baron','neutral','LIMITED',5000,true),
   ('commoner','neutral','UNLIMITED',null,true)
 on conflict (rank_code,title_gender) do nothing;
 
@@ -2511,14 +2520,14 @@ grant select on public.profiles, public.member_titles, public.announcements,
 to anon;
 
 
-create or replace function public.set_member_account_status(
+create or replace function private.set_member_account_status(
   p_member_id uuid,
   p_account_status text,
   p_reason text default null
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = pg_catalog
 as $account_status$
 declare
@@ -2529,8 +2538,8 @@ begin
     raise exception using errcode = '42501', message = 'ADMIN_USERS permission is required.';
   end if;
 
-  if p_account_status not in ('ACTIVE','SUSPENDED','BANNED') then
-    raise exception using errcode = 'P0001', message = 'Invalid member account status.';
+  if p_member_id is null or p_account_status not in ('ACTIVE','SUSPENDED','BANNED') then
+    raise exception using errcode = 'P0001', message = 'Invalid member account status request.';
   end if;
 
   select p.account_status into v_previous_status
@@ -2561,6 +2570,24 @@ begin
   );
 end;
 $account_status$;
+
+revoke all on function private.set_member_account_status(uuid,text,text) from public, anon;
+grant execute on function private.set_member_account_status(uuid,text,text) to authenticated;
+
+create or replace function public.set_member_account_status(
+  p_member_id uuid,
+  p_account_status text,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $account_status_rpc$
+begin
+  perform private.set_member_account_status(p_member_id, p_account_status, p_reason);
+end;
+$account_status_rpc$;
 
 revoke all on function public.set_member_account_status(uuid,text,text) from public, anon;
 grant execute on function public.set_member_account_status(uuid,text,text) to authenticated;
@@ -2678,7 +2705,7 @@ create or replace function public.set_gallery_item_visibility(
 )
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog
 as $gallery_visibility$
 declare
@@ -2766,7 +2793,8 @@ to authenticated;
 
 grant update (display_name, signet, bio, avatar_asset_id, visibility_state)
   on public.profiles to authenticated;
-grant update (account_status) on public.profiles to authenticated;
+-- account_status is intentionally not directly writable by members.
+-- Administrative changes use the permission-checked set_member_account_status RPC.
 
 grant insert, update on public.member_preferences to authenticated;
 grant insert, update on public.member_titles to authenticated;
