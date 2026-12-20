@@ -1549,7 +1549,9 @@ values
   ('ENVOY_ATTENDANT', 'Sera', 'CHAMBER_ATTENDANT', 'FIRST_ENVOY_RECEPTION', true),
   ('GALLERY_ATTENDANT', 'Aurel', 'GALLERY_ATTENDANT', 'SECOND_GALLERY_CONCOURSE', true),
   ('IMPERIAL_SENTRY', 'Veyra', 'SENTRY', 'THIRD_IMPERIAL_ANTECHAMBER', true),
-  ('PERSONAL_ARCHIVIST', 'Edrin', 'ARCHIVE_ATTENDANT', 'BASEMENT_PERSONAL_ARCHIVE', true)
+  ('PERSONAL_ARCHIVIST', 'Edrin', 'ARCHIVE_ATTENDANT', 'BASEMENT_PERSONAL_ARCHIVE', true),
+  ('CHAMBERMAID_ELARA', 'Elara', 'MAID', 'BASEMENT_CHAMBER_OF_SOULS', true),
+  ('NOBLE_DOOR_ATTENDANT', 'Renn', 'DOOR_ATTENDANT', 'SECOND_NOBLE_CORRIDOR', true)
 on conflict (npc_code) do update set
   display_name = excluded.display_name,
   role_code = excluded.role_code,
@@ -1576,7 +1578,11 @@ from (values
   ('IMPERIAL_SENTRY','GREETING','This is the Imperial Antechamber. I maintain its threshold and follow the access rules established by the sovereign authority.',1),
   ('IMPERIAL_SENTRY','ACCESS','Imperial passage is never granted by title display alone. The relevant chamber and administrative permissions are checked by the castle itself.',2),
   ('PERSONAL_ARCHIVIST','GREETING','I attend the personal archive. Your saved records remain private to your own member identity.',1),
-  ('PERSONAL_ARCHIVIST','FACILITIES','This archive preserves records and collections you choose to keep. It is not an inventory for loot or an exchange economy.',2)
+  ('PERSONAL_ARCHIVIST','FACILITIES','This archive preserves records and collections you choose to keep. It is not an inventory for loot or an exchange economy.',2),
+  ('CHAMBERMAID_ELARA','GREETING','Welcome to your Chamber of Souls. I can help with the ordinary arrangements and comforts of your private rooms.',1),
+  ('CHAMBERMAID_ELARA','FACILITIES','Your signet chamber contains your identity, personal archive, collections, chronicle, connections, preferences and account security.',2),
+  ('NOBLE_DOOR_ATTENDANT','GREETING','I attend the noble corridor doors. I can explain the routes that your signet is currently permitted to open.',1),
+  ('NOBLE_DOOR_ATTENDANT','ACCESS','A title may determine a rank-based route only where that chamber has configured such a policy. It does not grant unrelated permissions.',2)
 ) as seed(npc_code, trigger_code, dialogue_text, display_order)
 join public.npc_definitions nd on nd.npc_code = seed.npc_code
 on conflict (npc_id, trigger_code, display_order) do update set
