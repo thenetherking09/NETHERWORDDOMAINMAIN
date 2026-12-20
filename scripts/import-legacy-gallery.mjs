@@ -247,8 +247,8 @@ async function main() {
       }
 
       imported += 1;
-      if ((index + 1) % 25 === 0 || index + 1 === imageEntries.length) {
-        log(`Processed ${index + 1}/${imageEntries.length} · imported/verified ${imported} · existing ${alreadyPresent} · failed ${failed}`);
+      if ((index + 1) % 25 === 0 || index + 1 === importEntries.length) {
+        log(`Processed ${index + 1}/${importEntries.length} · imported/verified ${imported} · existing ${alreadyPresent} · failed ${failed}`);
       }
     } catch (error) {
       failed += 1;
