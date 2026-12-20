@@ -11,6 +11,7 @@ import { RoyalRegistryPanel } from "@/components/world/RoyalRegistryPanel";
 import { ProfileChamberPanel } from "@/components/world/ProfileChamberPanel";
 import { PersonalCollectionsPanel } from "@/components/world/PersonalCollectionsPanel";
 import { PersonalChroniclePanel } from "@/components/world/PersonalChroniclePanel";
+import { PersonalArchivePanel } from "@/components/world/PersonalArchivePanel";
 import { ConnectionChamberPanel } from "@/components/world/ConnectionChamberPanel";
 import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
 import { BroadcastOfficePanel } from "@/components/world/BroadcastOfficePanel";
@@ -253,6 +254,10 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
           message={query.message}
           error={query.error}
         />
+      ) : null}
+
+      {locationId === "BASEMENT_PERSONAL_ARCHIVE" ? (
+        <PersonalArchivePanel supabase={supabase} memberId={member.memberId} />
       ) : null}
 
       {locationId === "BASEMENT_CONNECTION_CHAMBER" ? (
