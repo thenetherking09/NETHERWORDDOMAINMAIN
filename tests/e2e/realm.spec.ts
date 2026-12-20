@@ -20,7 +20,7 @@ test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ p
 });
 
 test("the public Emperor signet cannot replace the founder bootstrap secret", async ({ request }) => {
-  const response = await request.post("/api/bootstrap/emperor", {
+  const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
       origin: "http://127.0.0.1:3174",
       "content-type": "application/json",
@@ -38,7 +38,7 @@ test("the public Emperor signet cannot replace the founder bootstrap secret", as
 });
 
 test("the founder bootstrap route does not accept GET requests", async ({ request }) => {
-  const response = await request.get("/api/bootstrap/emperor");
+  const response = await request.get("/api/bootstrap/emperor/register");
   expect(response.status()).toBe(405);
 });
 
