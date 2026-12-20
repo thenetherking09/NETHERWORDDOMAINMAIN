@@ -6,6 +6,7 @@ import { GalleryCorridorPanel } from "@/components/world/GalleryCorridorPanel";
 import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
 import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
+import { ResidentGuidePanel } from "@/components/world/ResidentGuidePanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -102,6 +103,13 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
     }),
   );
 
+  const accessibleDestinations = adjacentResults
+    .filter((item) => item.accessible)
+    .map(({ nextId }) =>
+      getWorldLocation(nextId)?.name ??
+      (nextId.startsWith("MEMBER_CHAMBER:") ? "Personal Chamber" : nextId),
+    );
+
   return (
     <main className={`room-page ${member.colorContrast === "HIGH" ? "contrast-high" : ""} text-scale-${member.textScale.toLowerCase()}`}>
       <header className="castle-topbar room-topbar">
@@ -122,6 +130,13 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         description={description}
         navigationMode={member.navigationMode}
         reducedMotion={member.reducedMotion}
+      />
+
+      <ResidentGuidePanel
+        supabase={supabase}
+        locationId={locationId}
+        memberTitle={member.titleDisplay}
+        accessibleDestinations={accessibleDestinations}
       />
 
       {locationId === "BASEMENT_PREFERENCE_ROOM" ? (
