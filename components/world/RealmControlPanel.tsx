@@ -46,6 +46,9 @@ export async function RealmControlPanel({
   ]);
 
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
+  const activeGrants = (grants ?? []).filter(
+    (grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > Date.now(),
+  );
 
   return (
     <section className="administration-panel realm-control-panel" aria-labelledby="realm-control-title">
@@ -100,7 +103,7 @@ export async function RealmControlPanel({
 
           <div className="administration-records realm-permission-records">
             <h3>Active Delegations</h3>
-            {(grants ?? []).map((grant) => (
+            {activeGrants.map((grant) => (
               <article key={grant.id}>
                 <span>{grant.permission_code} · {grant.expires_at ? "EXPIRING" : "NO EXPIRY"}</span>
                 <h4>{profileById.get(grant.member_id) ?? "Active Member"}</h4>
@@ -115,7 +118,7 @@ export async function RealmControlPanel({
                 </form>
               </article>
             ))}
-            {!grants?.length ? <p>No administrative permissions have been delegated.</p> : null}
+            {!activeGrants.length ? <p>No administrative permissions have been delegated.</p> : null}
           </div>
         </>
       ) : (
