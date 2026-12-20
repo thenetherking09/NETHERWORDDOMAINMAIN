@@ -71,6 +71,13 @@ async function run() {
   assert.equal(imperialSanctum.status, 307, "A direct Imperial Sanctum URL must not bypass the Signet Portal.");
   assert.equal(redirectPath(imperialSanctum), "/realm");
 
+  const invalidConfirmation = await fetch(
+    `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
+    { redirect: "manual" },
+  );
+  assert.equal(invalidConfirmation.status, 307, "An invalid email confirmation must return to the Signet Portal.");
+  assert.equal(redirectPath(invalidConfirmation), "/realm", "The auth callback must never redirect to an external next URL.");
+
   const unsupportedMethod = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
     method: "GET",
     redirect: "manual",
