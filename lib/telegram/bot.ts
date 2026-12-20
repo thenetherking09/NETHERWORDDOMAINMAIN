@@ -119,7 +119,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
   if (!event) return;
 
   const admin = (await import("@/lib/supabase/admin")).createAdminClient();
-  const { error } = await admin.from("telegram_operations_events").upsert({
+  const { data: inserted, error } = await admin.from("telegram_operations_events").upsert({
     update_id: event.updateId,
     chat_id: event.chatId,
     chat_type: event.chatType,
@@ -134,8 +134,9 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
     file_name: event.fileName,
     message_text: event.text,
     occurred_at: event.createdAt,
-  }, { onConflict: "update_id", ignoreDuplicates: true });
+  }, { onConflict: "update_id", ignoreDuplicates: true }).select("id").maybeSingle();
   if (error) throw error;
+  if (!inserted) return; // Telegram may retry webhook updates; notify only once.
 
   const ownerChat = process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID;
   if (!ownerChat) return;
