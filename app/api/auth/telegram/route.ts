@@ -100,12 +100,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid Telegram response." }, { status: 400 });
   }
 
-  if (signetName.length < 2 || signetName.length > 80) {
-    return NextResponse.json({ error: "Enter a Signet name between 2 and 80 characters." }, { status: 400 });
-  }
-
+  // Verify Telegram's signed identity before validating user-editable profile fields.
+  // Invalid/unsigned identities must consistently fail with 401 and never reach provisioning.
   if (!user || !verifyTelegramPayload(user, botToken)) {
     return NextResponse.json({ error: "Telegram identity could not be verified. Please try again." }, { status: 401 });
+  }
+
+  if (signetName.length < 2 || signetName.length > 80) {
+    return NextResponse.json({ error: "Enter a Signet name between 2 and 80 characters." }, { status: 400 });
   }
 
   const firstName = safeText(user.first_name, 60);
