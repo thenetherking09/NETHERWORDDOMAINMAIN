@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RoomSceneCanvas } from "@/components/world/RoomSceneCanvas";
 import { DoorwayLink } from "@/components/world/DoorwayLink";
+import { PreferencesPanel } from "@/components/world/PreferencesPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 
 type RoomPageProps = {
   params: Promise<{ locationId: string }>;
+  searchParams: Promise<{ message?: string; error?: string }>;
 };
 
 const FLOOR_NAMES: Record<string, string> = {
@@ -30,6 +32,7 @@ const FLOOR_NAMES: Record<string, string> = {
 };
 
 const ROOM_DESCRIPTIONS: Record<string, string> = {
+  BASEMENT_PREFERENCE_ROOM: "A private settings chamber for movement, transitions, audio and accessibility preferences. Changes here affect only your member experience.",
   FIRST_GRAND_HALL: "A vast reception hall beneath towering Gothic arches. The public heart of the castle and the point from which its inner routes unfold.",
   FIRST_GUEST_HALL: "A reception chamber for visitors, orientation and public information.",
   FIRST_ROYAL_REGISTRY: "The public register of recognized members, titles and the order of the domain.",
@@ -43,10 +46,10 @@ const ROOM_DESCRIPTIONS: Record<string, string> = {
   THIRD_EMPRESS_CHAMBER: "The Empress's appointed private chamber. Its title grants chamber access, not sovereign authority.",
 };
 
-export default async function CastleRoomPage({ params }: RoomPageProps) {
+export default async function CastleRoomPage({ params, searchParams }: RoomPageProps) {
   if (!hasSupabasePublicConfig()) redirect("/realm");
 
-  const { locationId } = await params;
+  const [{ locationId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const { data: { claims } } = await supabase.auth.getClaims();
   if (!claims?.sub) redirect("/realm");
@@ -95,7 +98,7 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
   );
 
   return (
-    <main className="room-page">
+    <main className={`room-page ${member.colorContrast === "HIGH" ? "contrast-high" : ""} text-scale-${member.textScale.toLowerCase()}`}>
       <header className="castle-topbar room-topbar">
         <Link className="castle-wordmark" href="/castle">NETHERWORLD DOMAIN</Link>
         <div className="castle-member-strip">
@@ -115,6 +118,20 @@ export default async function CastleRoomPage({ params }: RoomPageProps) {
         navigationMode={member.navigationMode}
         reducedMotion={member.reducedMotion}
       />
+
+      {locationId === "BASEMENT_PREFERENCE_ROOM" ? (
+        <PreferencesPanel
+          navigationMode={member.navigationMode}
+          transitionMode={member.transitionMode}
+          reducedMotion={member.reducedMotion}
+          ambientAudioEnabled={member.ambientAudioEnabled}
+          masterVolume={member.masterVolume}
+          colorContrast={member.colorContrast}
+          textScale={member.textScale}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       <section className="room-navigation">
         <div className="castle-section-heading">
