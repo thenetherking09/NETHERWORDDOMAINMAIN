@@ -924,6 +924,8 @@ language plpgsql
 security invoker
 set search_path = pg_catalog
 as $capacity$
+declare
+  v_current_count integer;
 begin
   if auth.uid() is null or not private.is_sovereign() then
     raise exception using errcode = '42501', message = 'Only the Emperor may configure nobility capacity.';
