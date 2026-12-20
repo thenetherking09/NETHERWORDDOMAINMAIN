@@ -47,8 +47,8 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Sovereign-only rank challenge mode configuration, default OFF
 - [x] Audited account status controls with permanent Emperor account protection
 - [x] One-time secret-protected sovereign bootstrap endpoint
-- [x] Build a resumable, dry-run-first importer for the legacy OTM image archive (actual transfer remains an operator-run step)
-- [ ] Connect global lighting, fog and weather profiles to the live 3D renderer
+- [x] Build a resumable, dry-run-first importer for the legacy OTM image and Git LFS video archive (actual transfer remains an operator-run step)
+- [x] Connect sovereign lighting, time-of-day, fog and weather profiles to the live 3D renderer
 - [ ] Complete end-to-end browser testing and database CI verification
 - [ ] Link a new Vercel project and deploy
 
