@@ -4246,3 +4246,98 @@ a.doorway-link:hover {
   cursor: wait;
   opacity: .6;
 }
+
+.signet-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 18px 0;
+}
+
+.signet-mode-switch button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(190, 157, 105, .32);
+  border-radius: 3px;
+  background: rgba(12, 12, 14, .8);
+  color: #b9aa91;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.signet-mode-switch button.is-active {
+  border-color: #b99a68;
+  background: rgba(125, 91, 48, .22);
+  color: #f0dfbd;
+}
+
+.signet-form {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.signet-form .auth-label {
+  margin-top: 7px;
+}
+
+.signet-form .auth-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: #f0e6d5;
+  background: #09090b;
+  border: 1px solid rgba(190, 157, 105, .45);
+  border-radius: 3px;
+  font-size: 16px;
+  pointer-events: auto;
+  user-select: text;
+}
+
+.signet-form .auth-input:focus {
+  outline: 2px solid rgba(190, 157, 105, .55);
+  outline-offset: 2px;
+}
+
+.signet-form .auth-button {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.recovery-key-panel,
+.optional-telegram-link {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid rgba(190, 157, 105, .38);
+  background: rgba(9, 9, 11, .82);
+  text-align: left;
+}
+
+.recovery-key-panel code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  color: #f4dfb8;
+  background: #050506;
+  border: 1px solid rgba(190, 157, 105, .25);
+  user-select: all;
+}
+
+.recovery-key-panel p,
+.optional-telegram-link p {
+  margin: 0;
+  color: #aaa08f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.optional-telegram-link h3 {
+  margin: 0;
+  color: #d9c49e;
+  font-size: 15px;
+  font-weight: 500;
+}
