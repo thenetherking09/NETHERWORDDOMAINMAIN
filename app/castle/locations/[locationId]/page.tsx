@@ -49,14 +49,6 @@ type RoomPageProps = {
   searchParams: Promise<{ message?: string; error?: string }>;
 };
 
-const FLOOR_NAMES: Record<string, string> = {
-  ENTRANCE: "The Outer Gate",
-  BASEMENT: "The Chamber of Souls",
-  FIRST: "The First Floor",
-  SECOND: "The Second Floor",
-  THIRD: "The Third Floor",
-};
-
 const ROOM_DESCRIPTIONS: Record<string, string> = {
   BASEMENT_PREFERENCE_ROOM: "A private settings chamber for movement, transitions, audio and accessibility preferences. Changes here affect only your member experience.",
   FIRST_GRAND_HALL: "A vast reception hall beneath towering Gothic arches. The public heart of the castle and the point from which its inner routes unfold.",
