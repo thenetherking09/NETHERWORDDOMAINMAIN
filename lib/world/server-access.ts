@@ -22,6 +22,10 @@ export interface MemberContext {
   navigationMode: "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
   transitionMode: "CINEMATIC" | "INSTANT" | "BOTH";
   reducedMotion: boolean;
+  ambientAudioEnabled: boolean;
+  masterVolume: number;
+  colorContrast: "STANDARD" | "HIGH";
+  textScale: "NORMAL" | "LARGE" | "EXTRA_LARGE";
 }
 
 const RANK_ROOM_REQUIREMENTS: Record<string, RankCode | "EMPRESS_TITLE"> = {
@@ -97,7 +101,7 @@ export async function loadMemberContext(
         .maybeSingle(),
       supabase
         .from("member_preferences")
-        .select("navigation_mode, transition_mode, reduced_motion")
+        .select("navigation_mode, transition_mode, reduced_motion, ambient_audio_enabled, master_volume, color_contrast, text_scale")
         .eq("member_id", memberId)
         .maybeSingle(),
     ]);
@@ -147,6 +151,14 @@ export async function loadMemberContext(
       (preferencesResult.data?.transition_mode as MemberContext["transitionMode"]) ??
       "BOTH",
     reducedMotion: preferencesResult.data?.reduced_motion ?? false,
+    ambientAudioEnabled: preferencesResult.data?.ambient_audio_enabled ?? false,
+    masterVolume: Number(preferencesResult.data?.master_volume ?? 0.35),
+    colorContrast:
+      (preferencesResult.data?.color_contrast as MemberContext["colorContrast"]) ??
+      "STANDARD",
+    textScale:
+      (preferencesResult.data?.text_scale as MemberContext["textScale"]) ??
+      "NORMAL",
   };
 }
 
