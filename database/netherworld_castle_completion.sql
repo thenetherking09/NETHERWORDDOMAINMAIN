@@ -1108,6 +1108,24 @@ grant execute on function private.can_access_chamber(uuid) to authenticated;
 -- RLS POLICIES: PROFILES AND PERSONAL DATA
 -- ---------------------------------------------------------------------------
 
+drop policy if exists nobility_ranks_read on public.nobility_ranks;
+create policy nobility_ranks_read on public.nobility_ranks
+for select to anon, authenticated using (true);
+
+drop policy if exists nobility_titles_read on public.nobility_titles;
+create policy nobility_titles_read on public.nobility_titles
+for select to anon, authenticated using (enabled = true);
+
+drop policy if exists rank_capacities_read on public.rank_capacities;
+create policy rank_capacities_read on public.rank_capacities
+for select to anon, authenticated using (enabled = true);
+
+drop policy if exists permission_catalog_read on public.permission_catalog;
+create policy permission_catalog_read on public.permission_catalog
+for select to authenticated using (true);
+
+
+
 drop policy if exists profiles_public_read_anon on public.profiles;
 create policy profiles_public_read_anon on public.profiles
 for select to anon using (visibility_state = 'PUBLIC');
@@ -1416,6 +1434,38 @@ with check (owner_id = (select auth.uid()));
 -- RLS POLICIES: COMMUNITY
 -- ---------------------------------------------------------------------------
 
+drop policy if exists community_spaces_admin_insert on public.community_spaces;
+create policy community_spaces_admin_insert on public.community_spaces
+for insert to authenticated
+with check (
+  created_by = (select auth.uid())
+  and ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()))
+);
+
+drop policy if exists community_spaces_admin_update on public.community_spaces;
+create policy community_spaces_admin_update on public.community_spaces
+for update to authenticated
+using ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()));
+
+drop policy if exists community_spaces_admin_delete on public.community_spaces;
+create policy community_spaces_admin_delete on public.community_spaces
+for delete to authenticated
+using ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()));
+
+drop policy if exists community_memberships_admin_update on public.community_memberships;
+create policy community_memberships_admin_update on public.community_memberships
+for update to authenticated
+using ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()));
+
+drop policy if exists community_memberships_admin_delete on public.community_memberships;
+create policy community_memberships_admin_delete on public.community_memberships
+for delete to authenticated
+using ((select private.has_permission('ADMIN_COMMUNITY')) or (select private.is_sovereign()));
+
+
+
 drop policy if exists community_spaces_read_anon on public.community_spaces;
 create policy community_spaces_read_anon on public.community_spaces
 for select to anon
@@ -1505,10 +1555,25 @@ drop policy if exists community_comments_read on public.community_comments;
 create policy community_comments_read on public.community_comments
 for select to authenticated
 using (
-  status = 'PUBLISHED'
-  and exists (
-    select 1 from public.community_posts cp
-    where cp.id = community_comments.post_id and cp.status = 'PUBLISHED'
+  (
+    status = 'PUBLISHED'
+    and exists (
+      select 1
+      from public.community_posts cp
+      join public.community_spaces cs on cs.id = cp.space_id
+      where cp.id = community_comments.post_id
+        and cp.status = 'PUBLISHED'
+        and cs.status = 'ACTIVE'
+        and (
+          cs.visibility_state = 'PUBLIC'
+          or exists (
+            select 1 from public.community_memberships cm
+            where cm.space_id = cs.id
+              and cm.member_id = (select auth.uid())
+              and cm.status = 'ACTIVE'
+          )
+        )
+    )
   )
   or author_id = (select auth.uid())
   or (select private.has_permission('ADMIN_COMMUNITY'))
@@ -1717,6 +1782,7 @@ grant select on public.profiles, public.member_titles, public.announcements,
 to anon;
 
 grant select on
+  public.permission_catalog,
   public.profiles,
   public.member_preferences,
   public.member_titles,
@@ -1761,6 +1827,8 @@ grant insert, update, delete on public.saved_collections to authenticated;
 grant insert, delete on public.collection_items to authenticated;
 grant insert, update, delete on public.oracle_entries to authenticated;
 grant insert on public.community_memberships to authenticated;
+grant update, delete on public.community_memberships to authenticated;
+grant insert, update, delete on public.community_spaces to authenticated;
 grant insert on public.community_posts to authenticated;
 grant update (body) on public.community_posts to authenticated;
 grant insert on public.community_comments to authenticated;
