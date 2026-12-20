@@ -186,4 +186,17 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
     parse_mode: "HTML",
     disable_web_page_preview: true,
   });
+
+  if (event.mediaType && String(ownerChat) !== String(event.chatId)) {
+    try {
+      await telegramCall("copyMessage", {
+        chat_id: ownerChat,
+        from_chat_id: event.chatId,
+        message_id: event.messageId,
+      });
+    } catch (error) {
+      // Some source chats restrict copying. Keep the event/file ID recorded for authorized follow-up.
+      console.error("NetherSpirit could not copy submitted media to the owner chat:", error);
+    }
+  }
 }
