@@ -7,7 +7,7 @@ An immersive, cinematic Gothic castle experience. The castle is the entire world
 - Next.js 16.5.3
 - React 19.3.1
 - TypeScript
-- Supabase (database, authentication, storage; integration to be added)
+- Supabase (PostgreSQL, Auth and Storage; SSR authentication integrated, schema pending manual installation)
 - Vercel (deployment; new project to be linked)
 
 ## Requirements
@@ -31,7 +31,7 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Next.js / React / TypeScript foundation
 - [x] Dark Gothic visual foundation
 - [x] Dark Castle Gate entrance preview
-- [x] Signet Portal preview (not yet authenticated)
+- [x] Signet Portal email/password authentication with server actions
 - [x] Canonical world-location registry foundation
 - [x] Supabase SSR browser/server clients and Next.js session-refresh proxy
 - [x] Signet Portal email/password sign-in and registration server actions
@@ -39,12 +39,17 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] One-time secret-protected sovereign bootstrap endpoint
 - [ ] Protected administrative operations and permission-management interface
 - [x] Protected castle directory and server-checked room quick travel
-- [ ] Physical movement controls and spatial renderer
-- [ ] Floor, chamber, gallery and administration features
-- [ ] Asset inventory and mapping
-- [ ] Automated tests and production deployment
+- [x] Procedural 3D Gothic room renderer
+- [x] Click-to-move, keyboard walking, touch controls and collision bounds
+- [x] Instant directory travel and cinematic doorway transitions
+- [x] Personal movement, transition, contrast, text-scale and reduced-motion preferences
+- [ ] Ambient audio playback and explicit sound controls
+- [ ] Room-specific features, gallery content and media asset integration
+- [ ] NPC interactions and Oracle / Community user interfaces
+- [ ] Protected administrative operations and title-management interface
+- [ ] Full test pass and production deployment
 
-The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned by the SQL auth trigger as Commoner with a personal chamber; registration does not grant sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. It cannot be called by the browser using a publishable key. The full world access system is still being implemented, and protected areas remain disabled until server-side authorization is complete.
+The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned by the SQL auth trigger as Commoner with a personal chamber; registration does not grant sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. It cannot be called by the browser using a publishable key. Room entry is checked server-side against active account status, rank, title, chamber access, delegated permissions and sovereign authority. The remaining work is to connect each room to its full feature content, integrate the existing media library, and complete administrative workflows.
 
 ## Database bootstrap
 
