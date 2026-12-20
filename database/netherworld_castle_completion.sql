@@ -356,6 +356,17 @@ create table if not exists public.collection_items (
   unique (collection_id, media_asset_id)
 );
 
+create table if not exists public.oracle_configuration (
+  singleton boolean primary key default true check (singleton = true),
+  enabled boolean not null default true,
+  configuration jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.oracle_configuration(singleton, enabled)
+values (true, true)
+on conflict (singleton) do nothing;
+
 create table if not exists public.oracle_entries (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -718,6 +729,10 @@ for each row execute function private.set_updated_at();
 
 drop trigger if exists announcements_set_updated_at on public.announcements;
 create trigger announcements_set_updated_at before update on public.announcements
+for each row execute function private.set_updated_at();
+
+drop trigger if exists oracle_configuration_set_updated_at on public.oracle_configuration;
+create trigger oracle_configuration_set_updated_at before update on public.oracle_configuration
 for each row execute function private.set_updated_at();
 
 drop trigger if exists oracle_entries_set_updated_at on public.oracle_entries;
@@ -1146,6 +1161,12 @@ using (
   or (select private.is_sovereign())
 );
 
+drop policy if exists profiles_admin_status_update on public.profiles;
+create policy profiles_admin_status_update on public.profiles
+for update to authenticated
+using ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_USERS')) or (select private.is_sovereign()));
+
 drop policy if exists profiles_member_update on public.profiles;
 create policy profiles_member_update on public.profiles
 for update to authenticated
@@ -1279,6 +1300,12 @@ using (
   or (select private.has_permission('ADMIN_CHAMBERS'))
   or (select private.is_sovereign())
 );
+
+drop policy if exists member_chambers_admin_update on public.member_chambers;
+create policy member_chambers_admin_update on public.member_chambers
+for update to authenticated
+using ((select private.has_permission('ADMIN_CHAMBERS')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_CHAMBERS')) or (select private.is_sovereign()));
 
 drop policy if exists member_chambers_owner_update on public.member_chambers;
 create policy member_chambers_owner_update on public.member_chambers
@@ -1434,6 +1461,16 @@ using (
     where sc.id = collection_items.collection_id and sc.owner_id = (select auth.uid())
   )
 );
+
+drop policy if exists oracle_configuration_read on public.oracle_configuration;
+create policy oracle_configuration_read on public.oracle_configuration
+for select to authenticated using (true);
+
+drop policy if exists oracle_configuration_admin_update on public.oracle_configuration;
+create policy oracle_configuration_admin_update on public.oracle_configuration
+for update to authenticated
+using ((select private.has_permission('ADMIN_ORACLE')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_ORACLE')) or (select private.is_sovereign()));
 
 drop policy if exists oracle_entries_owner_all on public.oracle_entries;
 create policy oracle_entries_owner_all on public.oracle_entries
@@ -1607,11 +1644,23 @@ with check (
   )
 );
 
+drop policy if exists community_posts_moderator_update on public.community_posts;
+create policy community_posts_moderator_update on public.community_posts
+for update to authenticated
+using ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()));
+
 drop policy if exists community_comments_author_update on public.community_comments;
 create policy community_comments_author_update on public.community_comments
 for update to authenticated
 using (author_id = (select auth.uid()))
 with check (author_id = (select auth.uid()));
+
+drop policy if exists community_comments_moderator_update on public.community_comments;
+create policy community_comments_moderator_update on public.community_comments
+for update to authenticated
+using ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_MODERATION')) or (select private.is_sovereign()));
 
 -- ---------------------------------------------------------------------------
 -- RLS POLICIES: ANNOUNCEMENTS AND IMPERIAL DECREES
@@ -1809,6 +1858,7 @@ grant select on
   public.gallery_items,
   public.saved_collections,
   public.collection_items,
+  public.oracle_configuration,
   public.oracle_entries,
   public.community_spaces,
   public.community_memberships,
@@ -1825,8 +1875,11 @@ to authenticated;
 
 grant update (display_name, signet, bio, avatar_asset_id, visibility_state)
   on public.profiles to authenticated;
+grant update (account_status) on public.profiles to authenticated;
 
 grant insert, update on public.member_preferences to authenticated;
+grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
+  on public.member_chambers to authenticated;
 grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
   on public.member_chambers to authenticated;
 grant insert, delete on public.chamber_access to authenticated;
@@ -1836,10 +1889,12 @@ grant insert on public.media_assets to authenticated;
 grant update (title, visibility_state, metadata) on public.media_assets to authenticated;
 grant insert, update, delete on public.saved_collections to authenticated;
 grant insert, delete on public.collection_items to authenticated;
+grant select, update on public.oracle_configuration to authenticated;
 grant insert, update, delete on public.oracle_entries to authenticated;
 grant insert on public.community_memberships to authenticated;
 grant update, delete on public.community_memberships to authenticated;
 grant insert, update, delete on public.community_spaces to authenticated;
+grant update (status) on public.community_posts, public.community_comments to authenticated;
 grant insert on public.community_posts to authenticated;
 grant update (body) on public.community_posts to authenticated;
 grant insert on public.community_comments to authenticated;
