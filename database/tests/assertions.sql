@@ -178,3 +178,144 @@ end;
 $$;
 
 reset role;
+
+
+-- Bootstrap is the only route to the permanent Emperor title.
+update public.profiles
+set account_status = 'ACTIVE'
+where id = '00000000-0000-4000-8000-000000000002';
+
+select set_config('request.jwt.claim.role', 'service_role', false);
+set role service_role;
+select public.bootstrap_sovereign('00000000-0000-4000-8000-000000000001');
+reset role;
+
+select set_config('request.jwt.claim.role', 'authenticated', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+
+do $sovereign_tests$
+begin
+  if not private.is_sovereign() then
+    raise exception 'The bootstrapped founder must hold sovereign authority.';
+  end if;
+
+  perform public.set_rank_challenge_mode('APPROVAL_REQUIRED');
+  perform public.configure_rank_capacity('emperor','female','LIMITED',1,true);
+  perform public.grant_member_title(
+    '00000000-0000-4000-8000-000000000002',
+    'emperor','empress','female','Independent Empress appointment test'
+  );
+  perform public.set_member_permission(
+    '00000000-0000-4000-8000-000000000002',
+    'ADMIN_GALLERY',true,'Gallery administration test',null
+  );
+  perform public.set_member_account_status(
+    '00000000-0000-4000-8000-000000000002','SUSPENDED','Test suspension'
+  );
+  perform public.set_member_account_status(
+    '00000000-0000-4000-8000-000000000002','ACTIVE','Test reactivation'
+  );
+
+  begin
+    perform public.grant_member_title(
+      '00000000-0000-4000-8000-000000000002',
+      'emperor','emperor','male','This must never be promotable'
+    );
+    raise exception 'The Emperor title was incorrectly grantable through promotion.';
+  exception when sqlstate 'P0001' then
+    null;
+  end;
+
+  begin
+    perform public.configure_rank_capacity('emperor','female','LIMITED',0,true);
+    raise exception 'The Empress capacity was incorrectly reduced below its current holder count.';
+  exception when sqlstate 'P0001' then
+    null;
+  end;
+
+  begin
+    update public.member_titles
+    set is_current = false
+    where member_id = '00000000-0000-4000-8000-000000000001'
+      and rank_code = 'emperor' and title_gender = 'male';
+    raise exception 'The permanent Emperor title was incorrectly revocable.';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    update public.profiles
+    set account_status = 'BANNED'
+    where id = '00000000-0000-4000-8000-000000000001';
+    raise exception 'The permanent Emperor account was incorrectly suspendable.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$sovereign_tests$;
+
+reset role;
+
+do $post_sovereign_assertions$
+begin
+  if (select count(*) from public.member_titles where rank_code = 'emperor' and title_gender = 'male' and is_current) <> 1 then
+    raise exception 'There must be exactly one permanent Emperor.';
+  end if;
+  if (select count(*) from public.member_titles where rank_code = 'emperor' and title_gender = 'female' and title_code = 'empress' and is_current) <> 1 then
+    raise exception 'The Empress appointment must be independent from the Emperor title.';
+  end if;
+  if (select count(*) from public.authority_assignments where authority_code = 'SOVEREIGN' and revoked_at is null) <> 1 then
+    raise exception 'The Empress appointment or delegated permissions must not create another sovereign.';
+  end if;
+  if (select rank_challenge_mode from public.realm_settings where singleton) <> 'APPROVAL_REQUIRED' then
+    raise exception 'The Emperor rank challenge setting was not persisted.';
+  end if;
+  if (select count(*) from public.member_permissions where member_id = '00000000-0000-4000-8000-000000000002' and permission_code = 'ADMIN_GALLERY' and granted and revoked_at is null) <> 1 then
+    raise exception 'The Emperor permission delegation was not persisted.';
+  end if;
+  if (select count(*) from public.audit_logs where target_member_id = '00000000-0000-4000-8000-000000000002' and action_code = 'ACCOUNT_STATUS_CHANGED') <> 2 then
+    raise exception 'Account status changes must create audit records.';
+  end if;
+end;
+$post_sovereign_assertions$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+
+do $empress_separation_tests$
+begin
+  if private.is_sovereign() then
+    raise exception 'The Empress title must not inherit sovereign authority.';
+  end if;
+
+  begin
+    perform public.set_rank_challenge_mode('AUTOMATIC');
+    raise exception 'A non-sovereign member changed rank challenge mode.';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform public.set_member_permission(
+      '00000000-0000-4000-8000-000000000001',
+      'ADMIN_USERS',true,'Unauthorized delegation',null
+    );
+    raise exception 'A non-sovereign member delegated administrative permission.';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  begin
+    perform public.grant_member_title(
+      '00000000-0000-4000-8000-000000000001',
+      'king','king','male','Unauthorized appointment'
+    );
+    raise exception 'A non-sovereign member granted a title.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$empress_separation_tests$;
+
+reset role;
