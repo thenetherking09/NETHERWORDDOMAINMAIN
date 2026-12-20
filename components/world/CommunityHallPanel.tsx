@@ -80,7 +80,7 @@ export async function CommunityHallPanel({
 
   const membershipBySpace = new Map((memberships ?? []).map((item) => [item.space_id, item]));
   const authorById = new Map((authors ?? []).map((author) => [author.id, author.display_name]));
-  const commentsByPost = new Map<string, NonNullable<typeof comments>>();
+  const commentsByPost = new Map<string, Array<{ id: string; post_id: string; author_id: string; body: string; created_at: string }>>();
   for (const comment of comments ?? []) {
     const current = commentsByPost.get(comment.post_id) ?? [];
     current.push(comment);
