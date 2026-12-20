@@ -117,3 +117,28 @@ export async function createModerationRecordAction(formData: FormData) {
   if (error) redirect("/castle/locations/THIRD_SECURITY_OFFICE?error=moderation-save-denied");
   redirect("/castle/locations/THIRD_SECURITY_OFFICE?message=moderation-recorded");
 }
+
+
+export async function updateMemberAccountStatusAction(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  if (!claimsData?.claims?.sub) redirect("/realm");
+
+  const memberId = read(formData, "memberId");
+  const accountStatus = read(formData, "accountStatus");
+  const reason = read(formData, "reason").slice(0, 500);
+
+  if (
+    !validUuid(memberId) ||
+    !["ACTIVE", "SUSPENDED", "BANNED"].includes(accountStatus)
+  ) redirect("/castle/locations/THIRD_USER_REGISTRY?error=invalid-account-status");
+
+  const { error } = await supabase.rpc("set_member_account_status", {
+    p_member_id: memberId,
+    p_account_status: accountStatus,
+    p_reason: reason || null,
+  });
+
+  if (error) redirect("/castle/locations/THIRD_USER_REGISTRY?error=account-status-denied");
+  redirect("/castle/locations/THIRD_USER_REGISTRY?message=account-status-updated");
+}
