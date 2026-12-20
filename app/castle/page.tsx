@@ -84,7 +84,7 @@ export default async function CastleDirectoryPage() {
 
   if (!member.accountActive) {
     return (
-      <main className="castle-shell">
+      <main className={`castle-shell ${member.colorContrast === "HIGH" ? "contrast-high" : ""} text-scale-${member.textScale.toLowerCase()}`}>
         <header className="castle-topbar">
           <Link className="castle-wordmark" href="/">NETHERWORLD DOMAIN</Link>
           <span className="castle-topbar-status">ACCESS RESTRICTED</span>
