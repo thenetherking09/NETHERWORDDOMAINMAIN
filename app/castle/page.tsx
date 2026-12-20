@@ -101,11 +101,29 @@ export default async function CastleDirectoryPage() {
     );
   }
 
+  const { data: registeredRooms, error: registryError } = await supabase
+    .from("world_locations")
+    .select("location_id")
+    .eq("is_active", true);
+
+  if (registryError || !registeredRooms) redirect("/realm?error=registry-unavailable");
+
+  const activeLocationIds = new Set(
+    registeredRooms.map((room) => room.location_id),
+  );
   const personalChamber = createMemberChamberLocation(member.memberId);
-  const firstFloorRooms = WORLD_LOCATIONS.filter((room) => room.floor === "FIRST");
-  const secondFloorRooms = WORLD_LOCATIONS.filter((room) => room.floor === "SECOND");
-  const thirdFloorRooms = WORLD_LOCATIONS.filter((room) => room.floor === "THIRD");
-  const basementRooms = WORLD_LOCATIONS.filter((room) => room.floor === "BASEMENT");
+  const firstFloorRooms = WORLD_LOCATIONS.filter(
+    (room) => room.floor === "FIRST" && activeLocationIds.has(room.id),
+  );
+  const secondFloorRooms = WORLD_LOCATIONS.filter(
+    (room) => room.floor === "SECOND" && activeLocationIds.has(room.id),
+  );
+  const thirdFloorRooms = WORLD_LOCATIONS.filter(
+    (room) => room.floor === "THIRD" && activeLocationIds.has(room.id),
+  );
+  const basementRooms = WORLD_LOCATIONS.filter(
+    (room) => room.floor === "BASEMENT" && activeLocationIds.has(room.id),
+  );
 
   const groups: Record<CastleFloor, WorldLocation[]> = {
     ENTRANCE: [],
@@ -160,7 +178,7 @@ export default async function CastleDirectoryPage() {
             <p className="eyebrow">THE REGISTERED WORLD</p>
             <h2 id="directory-title">Castle Directory</h2>
           </div>
-          <span className="directory-count">75 REGISTERED LOCATIONS</span>
+          <span className="directory-count">{activeLocationIds.size} REGISTERED LOCATIONS</span>
         </div>
 
         <div className="personal-chamber-card">
