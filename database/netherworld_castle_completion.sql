@@ -1404,6 +1404,10 @@ insert into public.oracle_configuration (singleton, enabled, configuration)
 values (true, true, '{"mode":"REFLECTIVE_GUIDANCE","missions_enabled":false,"tribute_enabled":false}'::jsonb)
 on conflict (singleton) do nothing;
 
+insert into public.atmosphere_settings (singleton)
+values (true)
+on conflict (singleton) do nothing;
+
 create unique index if not exists npc_dialogue_npc_trigger_order_uidx
   on public.npc_dialogue(npc_id, trigger_code, display_order);
 
