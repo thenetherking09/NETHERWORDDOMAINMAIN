@@ -59,12 +59,20 @@ export function RoomSceneCanvas({
   description,
   navigationMode,
   reducedMotion,
+  lightingProfile,
+  weatherProfile,
+  timeOfDay,
+  fogDensity,
 }: {
   roomName: string;
   floor: string;
   description: string;
   navigationMode: "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
   reducedMotion: boolean;
+  lightingProfile: "MOONLIT" | "TORCHLIT" | "CANDLELIT" | "IMPERIAL" | "CUSTOM";
+  weatherProfile: "CLEAR" | "MIST" | "FOG" | "RAIN";
+  timeOfDay: "DAWN" | "DAY" | "DUSK" | "NIGHT";
+  fogDensity: number;
 }) {
   const [movement, setMovement] = useState<MovementVector>({ x: 0, z: 0 });
   const stopMovement = () => setMovement({ x: 0, z: 0 });
@@ -79,6 +87,10 @@ export function RoomSceneCanvas({
             movement={movement}
             navigationMode={navigationMode}
             reducedMotion={reducedMotion}
+            lightingProfile={lightingProfile}
+            weatherProfile={weatherProfile}
+            timeOfDay={timeOfDay}
+            fogDensity={fogDensity}
           />
         </SceneErrorBoundary>
       </div>
