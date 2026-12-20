@@ -2944,3 +2944,170 @@ a.doorway-link:hover {
   .chronicle-compose button { width: 100%; }
   .collection-grid { grid-template-columns: 1fr; }
 }
+
+
+.connections-panel {
+  width: min(1080px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 45px 0 60px;
+}
+
+.connections-note {
+  max-width: 850px;
+  margin: 18px 0 24px;
+  color: #a69a88;
+  font: 13px/1.8 Georgia, "Times New Roman", serif;
+}
+
+.connection-request-list,
+.connection-member-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.connection-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 17px 19px;
+  border: 1px solid rgba(196,165,111,.3);
+  background: rgba(34,27,22,.6);
+}
+
+.connection-request > div:first-child > span {
+  color: #a28b67;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+
+.connection-request h3 {
+  margin: 7px 0;
+  color: #e0d2bb;
+  font: 19px Georgia, "Times New Roman", serif;
+}
+
+.connection-request p {
+  margin: 0;
+  color: #9c9180;
+  font-size: 10px;
+}
+
+.connection-response-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.connection-response-actions button,
+.connection-request-form button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid rgba(196,165,111,.36);
+  background: #120f0d;
+  color: #d8c49f;
+  cursor: pointer;
+  font-size: 8px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.connection-member-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 20px;
+}
+
+.connection-member-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  border: 1px solid rgba(196,165,111,.18);
+  background: rgba(11,10,11,.8);
+}
+
+.connection-member-signet {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(196,165,111,.32);
+  border-radius: 50%;
+  color: #d6bf94;
+  font: 17px Georgia, "Times New Roman", serif;
+}
+
+.connection-member-card h3 {
+  margin: 0 0 6px;
+  color: #e0d2bb;
+  font: 18px Georgia, "Times New Roman", serif;
+}
+
+.connection-member-card p {
+  margin: 0 0 9px;
+  color: #918678;
+  font-size: 9px;
+}
+
+.connection-request-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.connection-request-form select {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid rgba(196,165,111,.24);
+  background: #090809;
+  color: #cbbba1;
+  font-size: 9px;
+}
+
+.connection-status {
+  color: #a38f6c;
+  font-size: 8px;
+  letter-spacing: .1em;
+}
+
+.connections-records {
+  margin-top: 30px;
+  padding: 20px;
+  border: 1px solid rgba(196,165,111,.17);
+  background: rgba(11,10,11,.72);
+}
+
+.connections-records h3 {
+  margin: 0 0 12px;
+  color: #d9cbb4;
+  font: 22px Georgia, "Times New Roman", serif;
+}
+
+.connection-history-row {
+  display: grid;
+  grid-template-columns: 1fr 110px 100px;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(196,165,111,.12);
+  color: #a99c88;
+  font-size: 9px;
+}
+
+.connection-history-row strong {
+  color: #c3a978;
+  font-size: 8px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.connections-records > p {
+  color: #938878;
+  font-size: 10px;
+}
+
+@media (max-width: 650px) {
+  .connection-member-grid { grid-template-columns: 1fr; }
+  .connection-request { align-items: flex-start; flex-direction: column; }
+  .connection-history-row { grid-template-columns: 1fr 85px 80px; }
+}
