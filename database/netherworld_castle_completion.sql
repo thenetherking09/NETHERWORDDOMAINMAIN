@@ -634,7 +634,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog
-as $$
+as $fn$
   select
     private.owns_chamber(p_chamber_id)
     or exists (
@@ -680,7 +680,7 @@ as $$
     )
     or (select private.has_permission('ADMIN_CHAMBERS'))
     or (select private.is_sovereign());
-$;
+$fn$;
 
 create or replace function public.can_access_chamber(p_chamber_id uuid)
 returns boolean
