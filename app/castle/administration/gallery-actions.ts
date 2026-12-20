@@ -28,6 +28,9 @@ export async function uploadGalleryMediaAction(formData: FormData) {
   const ownerId = claimsData?.claims?.sub;
   if (!ownerId) redirect("/realm");
 
+  const { data: canManageGallery } = await supabase.rpc("can_manage_gallery_media");
+  if (!canManageGallery) redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=gallery-permission-required");
+
   const storagePath = read(formData, "storagePath");
   const title = read(formData, "title");
   const mimeType = read(formData, "mimeType");
