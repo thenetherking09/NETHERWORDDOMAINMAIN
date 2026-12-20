@@ -4211,3 +4211,38 @@ a.doorway-link:hover {
   margin: -8px 0 12px;
   text-align: left;
 }
+
+
+.telegram-login-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin: 14px 0;
+}
+
+.telegram-login-area #telegram-signin-mount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  width: 100%;
+}
+
+.telegram-login-area #telegram-signin-mount iframe {
+  max-width: 100%;
+}
+
+.telegram-login-area .telegram-widget-retry {
+  width: 100%;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.telegram-login-area .telegram-widget-retry:disabled {
+  cursor: wait;
+  opacity: .6;
+}
