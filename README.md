@@ -33,14 +33,16 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Dark Castle Gate entrance preview
 - [x] Signet Portal preview (not yet authenticated)
 - [x] Canonical world-location registry foundation
-- [ ] Supabase schema, RLS and secure server-side authorization
-- [ ] Signet authentication and one-time sovereign bootstrap
+- [x] Supabase SSR browser/server clients and Next.js session-refresh proxy
+- [x] Signet Portal email/password sign-in and registration server actions
+- [x] Initial database schema, RLS policies and Commoner-only account provisioning
+- [ ] One-time sovereign bootstrap endpoint and protected administrative operations
 - [ ] World navigation and spatial renderer
 - [ ] Floor, chamber, gallery and administration features
 - [ ] Asset inventory and mapping
 - [ ] Automated tests and production deployment
 
-The Signet Portal preview does not authenticate users or grant access. Authorization must be implemented and verified on the server before protected areas are enabled.
+The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned by the SQL auth trigger as Commoner with a personal chamber; registration does not grant sovereign or administrative authority. The full world access system is still being implemented, and protected areas remain disabled until server-side authorization is complete.
 
 ## Database bootstrap
 
