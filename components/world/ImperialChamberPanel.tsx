@@ -29,6 +29,22 @@ export async function ImperialChamberPanel({
     );
   }
 
+  if (locationId === "THIRD_IMPERIAL_SANCTUM") {
+    return (
+      <section className="imperial-room-panel">
+        <p className="eyebrow">THIRD FLOOR · IMPERIAL SANCTUM</p>
+        <h2>The Imperial Sanctum</h2>
+        <p className="imperial-room-lead">The sovereign seat of the Netherworld Domain. The Emperor is the permanent founder authority and final title-granting authority. Delegated administrators act only within their assigned permissions.</p>
+        <div className="imperial-room-links">
+          <Link href="/castle/locations/THIRD_IMPERIAL_COUNCIL">Imperial Council</Link>
+          <Link href="/castle/locations/THIRD_DECREES">Decree Chamber</Link>
+          <Link href="/castle/locations/THIRD_NOBILITY_OFFICE">Nobility Office</Link>
+          <Link href="/castle/locations/THIRD_REALM_CONTROL">Realm Control</Link>
+        </div>
+      </section>
+    );
+  }
+
   if (locationId === "THIRD_IMPERIAL_CHAMBER") {
     return (
       <section className="imperial-room-panel">
