@@ -89,10 +89,18 @@ export async function POST(request: NextRequest) {
   }
 
   let user: TelegramUser;
+  let signetName = "";
   try {
-    user = await request.json() as TelegramUser;
+    const payload = await request.json() as Record<string, unknown>;
+    signetName = safeText(payload.signet_name, 80).replace(/[\\u0000-\\u001f\\u007f]/g, "");
+    const { signet_name: _signetName, ...telegramPayload } = payload;
+    user = telegramPayload as unknown as TelegramUser;
   } catch {
     return NextResponse.json({ error: "Invalid Telegram response." }, { status: 400 });
+  }
+
+  if (signetName.length < 2 || signetName.length > 80) {
+    return NextResponse.json({ error: "Enter a Signet name between 2 and 80 characters." }, { status: 400 });
   }
 
   if (!user || !verifyTelegramPayload(user, botToken)) {
@@ -162,6 +170,12 @@ export async function POST(request: NextRequest) {
         .eq("telegram_user_id", user.id);
       if (updateError) throw updateError;
     }
+
+    const { error: profileError } = await admin
+      .from("profiles")
+      .update({ signet: signetName })
+      .eq("id", memberId);
+    if (profileError) throw new Error("Your Signet name could not be saved. Please retry.");
 
     const { data: link, error: magicError } = await admin.auth.admin.generateLink({
       type: "magiclink",
