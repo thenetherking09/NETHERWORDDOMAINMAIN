@@ -44,7 +44,7 @@ create table if not exists public.profiles (
   signet text check (signet is null or char_length(signet) between 2 and 80),
   bio text check (bio is null or char_length(bio) <= 1200),
   avatar_asset_id uuid references public.media_assets(id) on delete set null,
-  visibility_state text not null default 'PUBLIC'
+  visibility_state text not null default 'PRIVATE'
     check (visibility_state in ('PUBLIC','PRIVATE')),
   account_status text not null default 'ACTIVE'
     check (account_status in ('ACTIVE','SUSPENDED','BANNED')),
@@ -198,7 +198,6 @@ create table if not exists public.rank_challenges (
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),
   check (target_rank <> 'emperor'),
-  check (challenger_id = target_member_id or challenger_id <> target_member_id)
 );
 
 -- ---------------------------------------------------------------------------
@@ -264,7 +263,7 @@ create table if not exists public.member_chambers (
   visibility_state text not null default 'DISCOVERABLE_LOCKED'
     check (visibility_state in ('PUBLIC','DISCOVERABLE_LOCKED')),
   access_policy text not null default 'OWNER_AND_EXPLICIT'
-    check (access_policy in ('OWNER_ONLY','OWNER_AND_EXPLICIT','INVITATION','CONFIGURED_RANK')),
+    check (access_policy in ('PUBLIC','OWNER_ONLY','OWNER_AND_EXPLICIT','INVITATION','CONFIGURED_RANK')),
   invitation_policy text not null default 'OWNER_APPROVAL'
     check (invitation_policy in ('CLOSED','OWNER_APPROVAL','OPEN_INVITATIONS')),
   rank_requirement text references public.nobility_ranks(rank_code),
@@ -602,6 +601,26 @@ as $$
         and ci.invitee_id = (select auth.uid())
         and ci.status = 'ACCEPTED'
         and (ci.expires_at is null or ci.expires_at > pg_catalog.now())
+    )
+    or exists (
+      select 1 from public.member_chambers mc
+      where mc.id = p_chamber_id
+        and mc.visibility_state = 'PUBLIC'
+        and mc.access_policy = 'PUBLIC'
+        and mc.status = 'ACTIVE'
+    )
+    or exists (
+      select 1
+      from public.member_chambers mc
+      join public.member_titles mt
+        on mt.member_id = (select auth.uid()) and mt.is_current = true
+      join public.nobility_ranks current_rank on current_rank.rank_code = mt.rank_code
+      join public.nobility_ranks required_rank on required_rank.rank_code = mc.rank_requirement
+      where mc.id = p_chamber_id
+        and mc.access_policy = 'CONFIGURED_RANK'
+        and mc.rank_requirement is not null
+        and mc.status = 'ACTIVE'
+        and current_rank.hierarchy_order <= required_rank.hierarchy_order
     );
 $$;
 
@@ -1360,6 +1379,12 @@ with check (
     select 1 from public.saved_collections sc
     where sc.id = collection_items.collection_id and sc.owner_id = (select auth.uid())
   )
+  and exists (
+    select 1 from public.media_assets ma
+    where ma.id = collection_items.media_asset_id
+      and (ma.owner_id = (select auth.uid()) or ma.visibility_state = 'PUBLIC')
+      and ma.processing_state = 'READY'
+  )
 );
 
 drop policy if exists collection_items_owner_delete on public.collection_items;
@@ -1417,7 +1442,13 @@ for insert to authenticated
 with check (
   member_id = (select auth.uid())
   and member_role = 'MEMBER'
-  and status in ('PENDING','ACTIVE')
+  and status = 'ACTIVE'
+  and exists (
+    select 1 from public.community_spaces cs
+    where cs.id = community_memberships.space_id
+      and cs.visibility_state = 'PUBLIC'
+      and cs.status = 'ACTIVE'
+  )
 );
 
 drop policy if exists community_posts_read on public.community_posts;
@@ -1554,6 +1585,19 @@ with check ((select private.is_sovereign()));
 -- RLS POLICIES: NPC, FAMILY, MODERATION, AUDIT AND CHRONICLES
 -- ---------------------------------------------------------------------------
 
+drop policy if exists npc_definitions_admin_manage on public.npc_definitions;
+create policy npc_definitions_admin_manage on public.npc_definitions
+for all to authenticated
+using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+
+drop policy if exists npc_dialogue_admin_manage on public.npc_dialogue;
+create policy npc_dialogue_admin_manage on public.npc_dialogue
+for all to authenticated
+using ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()))
+with check ((select private.has_permission('ADMIN_SYSTEM')) or (select private.is_sovereign()));
+
+
 drop policy if exists npc_definitions_read on public.npc_definitions;
 create policy npc_definitions_read on public.npc_definitions
 for select to anon, authenticated using (active = true);
@@ -1586,12 +1630,12 @@ drop policy if exists family_connections_response on public.family_connections;
 create policy family_connections_response on public.family_connections
 for update to authenticated
 using (
-  requester_id = (select auth.uid())
-  or target_member_id = (select auth.uid())
+  target_member_id = (select auth.uid())
+  and status = 'PENDING'
 )
 with check (
-  requester_id = (select auth.uid())
-  or target_member_id = (select auth.uid())
+  target_member_id = (select auth.uid())
+  and status in ('ACCEPTED','DECLINED')
 );
 
 drop policy if exists moderation_records_read on public.moderation_records;
@@ -1705,18 +1749,20 @@ grant insert, update, delete on public.oracle_entries to authenticated;
 grant insert on public.community_memberships to authenticated;
 grant insert, update on public.community_posts to authenticated;
 grant insert, update on public.community_comments to authenticated;
-grant insert, update on public.family_connections to authenticated;
+grant insert on public.family_connections to authenticated;
+grant update (status) on public.family_connections to authenticated;
 grant insert on public.activity_events to authenticated;
 grant insert, update, delete on public.member_chronicles to authenticated;
 
 grant insert, update, delete on public.gallery_items to authenticated;
+grant insert, update, delete on public.npc_definitions, public.npc_dialogue to authenticated;
 grant insert, update on public.announcements to authenticated;
 grant insert, update on public.imperial_decrees to authenticated;
 grant insert on public.moderation_records to authenticated;
 grant update on public.realm_settings to authenticated;
 
 grant all privileges on all tables in schema public to service_role;
-grant usage, select on all sequences in schema public to service_role, authenticated;
+grant usage, select on all sequences in schema public to service_role;
 
 -- Do not grant client write access to ranks, titles, permissions, sovereign
 -- assignments, rank challenges, world structure, NPC definitions, or audit logs.
