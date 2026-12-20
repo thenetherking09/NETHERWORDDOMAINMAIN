@@ -10,14 +10,11 @@ export async function BroadcastOfficePanel({
   message?: string;
   error?: string;
 }) {
-  const [{ data: announcements }, { data: settings }] = await Promise.all([
-    supabase
-      .from("announcements")
-      .select("id, title, body, audience, status, published_at, created_at")
-      .order("created_at", { ascending: false })
-      .limit(30),
-    supabase.from("realm_settings").select("setting_key, setting_value"),
-  ]);
+  const { data: announcements } = await supabase
+    .from("announcements")
+    .select("id, title, body, audience, status, published_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(30);
 
   return (
     <section className="administration-panel" aria-labelledby="broadcast-title">
@@ -51,7 +48,7 @@ export async function BroadcastOfficePanel({
           </article>
         )) : <p>No broadcasts have been issued.</p>}
       </div>
-      <p className="administration-footnote">{settings?.length ?? 0} realm configuration records are available to this office's session.</p>
+      <p className="administration-footnote">Every publication is recorded with its issuing member and publication time.</p>
     </section>
   );
 }
