@@ -60,7 +60,11 @@ async function run() {
 
   const entrance = await fetch(`${baseUrl}/realm`);
   assert.equal(entrance.status, 200, "The Signet Threshold must render before Supabase is connected.");
-  assert.match(await entrance.text(), /Portal connection required/);
+  const entranceHtml = await entrance.text();
+  assert.match(entranceHtml, /Bind Your/);
+  assert.match(entranceHtml, /Signet name/);
+  assert.match(entranceHtml, /signet-account-name/);
+  assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
 
   const directory = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
   assert.equal(directory.status, 307, "The protected directory must redirect an unauthenticated visitor.");
