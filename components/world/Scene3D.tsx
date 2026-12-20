@@ -10,9 +10,13 @@ export interface MovementVector {
   z: number;
 }
 
+type NavigationMode = "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
+
 interface SceneProps {
   floor: string;
   movement: MovementVector;
+  navigationMode: NavigationMode;
+  reducedMotion: boolean;
 }
 
 function Pillar({ x, z }: { x: number; z: number }) {
@@ -38,11 +42,22 @@ function Pillar({ x, z }: { x: number; z: number }) {
   );
 }
 
-function Torch({ x, z, accent }: { x: number; z: number; accent: string }) {
+function Torch({
+  x,
+  z,
+  accent,
+  reducedMotion,
+}: {
+  x: number;
+  z: number;
+  accent: string;
+  reducedMotion: boolean;
+}) {
   const lightRef = useRef<THREE.PointLight>(null);
   const flameRef = useRef<THREE.Mesh>(null);
 
   useFrame(({ clock }) => {
+    if (reducedMotion) return;
     const time = clock.getElapsedTime();
     if (lightRef.current) {
       lightRef.current.intensity = 1.25 + Math.sin(time * 8 + x) * 0.16 + Math.sin(time * 13) * 0.08;
@@ -67,7 +82,13 @@ function Torch({ x, z, accent }: { x: number; z: number; accent: string }) {
   );
 }
 
-function Architecture({ floor }: { floor: string }) {
+function Architecture({
+  floor,
+  reducedMotion,
+}: {
+  floor: string;
+  reducedMotion: boolean;
+}) {
   const accent =
     floor === "THIRD" ? "#e2b96e" :
     floor === "SECOND" ? "#b39ad5" :
@@ -194,20 +215,22 @@ function Architecture({ floor }: { floor: string }) {
         })}
       </group>
 
-      <Torch x={-5.7} z={-4.4} accent={accent} />
-      <Torch x={5.7} z={-4.4} accent={accent} />
-      <Torch x={-5.7} z={5.5} accent={accent} />
-      <Torch x={5.7} z={5.5} accent={accent} />
+      <Torch x={-5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} />
+      <Torch x={5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} />
+      <Torch x={-5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} />
+      <Torch x={5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} />
 
-      <Sparkles
-        count={36}
-        scale={[14, 5, 24]}
-        size={1.1}
-        speed={0.12}
-        opacity={0.22}
-        color={accent}
-        position={[0, 2.7, -1]}
-      />
+      {!reducedMotion ? (
+        <Sparkles
+          count={36}
+          scale={[14, 5, 24]}
+          size={1.1}
+          speed={0.12}
+          opacity={0.22}
+          color={accent}
+          position={[0, 2.7, -1]}
+        />
+      ) : null}
     </group>
   );
 }
@@ -223,7 +246,15 @@ function isBlocked(x: number, z: number): boolean {
   );
 }
 
-function PlayerController({ movement }: { movement: MovementVector }) {
+function PlayerController({
+  movement,
+  navigationMode,
+  reducedMotion,
+}: {
+  movement: MovementVector;
+  navigationMode: NavigationMode;
+  reducedMotion: boolean;
+}) {
   const playerRef = useRef<THREE.Group>(null);
   const targetRef = useRef<THREE.Vector3 | null>(null);
   const keysRef = useRef(new Set<string>());
@@ -232,6 +263,11 @@ function PlayerController({ movement }: { movement: MovementVector }) {
   const nextPositionRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
+    if (navigationMode !== "KEYBOARD" && navigationMode !== "ADAPTIVE") {
+      keysRef.current.clear();
+      return;
+    }
+
     const supportedKeys = new Set([
       "w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright",
     ]);
@@ -256,7 +292,7 @@ function PlayerController({ movement }: { movement: MovementVector }) {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, []);
+  }, [navigationMode]);
 
   const moveToPoint = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
@@ -325,10 +361,14 @@ function PlayerController({ movement }: { movement: MovementVector }) {
       player.position.y + 2.75,
       player.position.z + 6.2,
     );
-    camera.position.lerp(
-      cameraGoalRef.current,
-      1 - Math.exp(-Math.min(delta, 0.05) * 3.8),
-    );
+    if (reducedMotion) {
+      camera.position.copy(cameraGoalRef.current);
+    } else {
+      camera.position.lerp(
+        cameraGoalRef.current,
+        1 - Math.exp(-Math.min(delta, 0.05) * 3.8),
+      );
+    }
     camera.lookAt(
       player.position.x,
       player.position.y + 1.05,
@@ -341,7 +381,7 @@ function PlayerController({ movement }: { movement: MovementVector }) {
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.035, 0]}
-        onPointerDown={moveToPoint}
+        onPointerDown={navigationMode === "KEYBOARD" ? undefined : moveToPoint}
       >
         <planeGeometry args={[17.5, 29.5]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -368,6 +408,8 @@ function PlayerController({ movement }: { movement: MovementVector }) {
 export function Scene3D({
   floor,
   movement,
+  navigationMode,
+  reducedMotion,
 }: SceneProps) {
   return (
     <Canvas
@@ -385,8 +427,12 @@ export function Scene3D({
         color="#aab5c4"
       />
       <pointLight position={[0, 5.5, -7]} intensity={0.42} color="#c4b49a" distance={18} />
-      <Architecture floor={floor} />
-      <PlayerController movement={movement} />
+      <Architecture floor={floor} reducedMotion={reducedMotion} />
+      <PlayerController
+        movement={movement}
+        navigationMode={navigationMode}
+        reducedMotion={reducedMotion}
+      />
     </Canvas>
   );
 }
