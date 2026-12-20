@@ -3,8 +3,8 @@ import { GALLERY_LOCATION_IDS } from "@/lib/world/locations";
 import {
   createGalleryItemAction,
   updateGalleryItemAction,
-  uploadGalleryMediaAction,
 } from "@/app/castle/administration/gallery-actions";
+import { GalleryMediaUploader } from "@/components/world/GalleryMediaUploader";
 
 const messages: Record<string, string> = {
   "media-uploaded": "Media has been added to the castle archive.",
@@ -57,11 +57,7 @@ export async function GalleryOfficePanel({
 
       <div className="gallery-admin-card">
         <h3>Archive New Media</h3>
-        <form action={uploadGalleryMediaAction} className="administration-form">
-          <label><span>Media title</span><input name="title" maxLength={180} placeholder="Optional display title" /></label>
-          <label><span>Image or video file · 50 MB maximum</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" required /></label>
-          <button type="submit" className="auth-button">Upload to Castle Archive</button>
-        </form>
+        <GalleryMediaUploader />
       </div>
 
       <div className="gallery-admin-card">
