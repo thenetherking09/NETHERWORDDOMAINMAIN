@@ -3804,3 +3804,54 @@ a.doorway-link:hover {
   .user-registry-list article { align-items: flex-start; flex-direction: column; }
   .chamber-admin-row form { grid-template-columns: 1fr; }
 }
+
+
+.user-registry-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  min-width: 250px;
+}
+
+.user-registry-actions form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.user-registry-actions select,
+.user-registry-actions input {
+  min-height: 32px;
+  max-width: 145px;
+  padding: 6px 8px;
+  border: 1px solid rgba(196,165,111,.22);
+  background: #090809;
+  color: #d9cbb2;
+  font-size: 9px;
+}
+
+.user-registry-actions button {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(196,165,111,.34);
+  background: rgba(95,70,42,.16);
+  color: #d9c49e;
+  cursor: pointer;
+  font-size: 8px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.user-registry-protected {
+  color: #d5b77e;
+  font-size: 8px;
+  letter-spacing: .13em;
+}
+
+@media (max-width: 700px) {
+  .user-registry-actions { justify-items: stretch; min-width: 0; width: 100%; }
+  .user-registry-actions form { justify-content: flex-start; }
+  .user-registry-actions select,
+  .user-registry-actions input { flex: 1; max-width: none; }
+}
