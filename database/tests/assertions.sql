@@ -1,0 +1,64 @@
+-- Assertions run after database/netherworld_castle_completion.sql.
+do $$
+begin
+  if (select count(*) from public.world_locations) <> 75 then
+    raise exception 'Expected 75 canonical world locations.';
+  end if;
+  if (select count(*) from public.world_connections) <> 74 then
+    raise exception 'Expected 74 canonical world connections.';
+  end if;
+  if (select count(*) from public.gallery_corridors) <> 10 then
+    raise exception 'Gallery Wing must contain exactly ten corridors.';
+  end if;
+  if exists (select 1 from public.authority_assignments where authority_code = 'SOVEREIGN') then
+    raise exception 'A sovereign must never be auto-created by schema installation.';
+  end if;
+  if exists (select 1 from public.member_titles where rank_code = 'emperor' and is_current) then
+    raise exception 'An Emperor title must never be auto-assigned by schema installation.';
+  end if;
+  if (select rank_challenge_mode from public.realm_settings where singleton) <> 'OFF' then
+    raise exception 'Rank challenge mode must default to OFF.';
+  end if;
+end;
+$$;
+
+insert into auth.users(id,email,raw_user_meta_data)
+values
+  ('00000000-0000-4000-8000-000000000001','first@example.test','{"display_name":"First Member"}'::jsonb),
+  ('00000000-0000-4000-8000-000000000002','second@example.test','{"display_name":"Second Member"}'::jsonb);
+
+do $$
+begin
+  if (select count(*) from public.profiles) <> 2 then
+    raise exception 'Auth user trigger did not create both member profiles.';
+  end if;
+  if (select count(*) from public.member_titles where rank_code = 'commoner' and is_current) <> 2 then
+    raise exception 'New members must receive only the Commoner title.';
+  end if;
+  if (select count(*) from public.member_chambers) <> 2 then
+    raise exception 'Each new member must receive one personal chamber.';
+  end if;
+  if (select count(*) from public.member_preferences) <> 2 then
+    raise exception 'Each new member must receive preference settings.';
+  end if;
+end;
+$$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+
+do $$
+begin
+  if (select count(*) from public.profiles) <> 1 then
+    raise exception 'RLS exposed another member private profile.';
+  end if;
+  if (select count(*) from public.member_chambers) <> 1 then
+    raise exception 'RLS exposed another member private chamber.';
+  end if;
+  if exists (select 1 from public.authority_assignments) then
+    raise exception 'A new member unexpectedly received authority.';
+  end if;
+end;
+$$;
+
+reset role;
