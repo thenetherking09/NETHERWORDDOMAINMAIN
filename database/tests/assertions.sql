@@ -52,8 +52,22 @@ begin
   if (select count(*) from public.profiles) <> 1 then
     raise exception 'RLS exposed another member private profile.';
   end if;
-  if (select count(*) from public.member_chambers) <> 1 then
-    raise exception 'RLS exposed another member private chamber.';
+  if (select count(*) from public.member_chambers) <> 2 then
+    raise exception 'Discoverable locked chamber metadata should be visible to authenticated members.';
+  end if;
+  if not exists (
+    select 1 from public.member_chambers mc
+    where mc.owner_id = '00000000-0000-4000-8000-000000000001'
+      and private.can_access_chamber(mc.id)
+  ) then
+    raise exception 'A member must retain access to their own chamber.';
+  end if;
+  if exists (
+    select 1 from public.member_chambers mc
+    where mc.owner_id = '00000000-0000-4000-8000-000000000002'
+      and private.can_access_chamber(mc.id)
+  ) then
+    raise exception 'Discoverable locked chamber metadata must not grant chamber entry.';
   end if;
   if exists (select 1 from public.authority_assignments) then
     raise exception 'A new member unexpectedly received authority.';
