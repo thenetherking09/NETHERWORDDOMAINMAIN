@@ -286,8 +286,8 @@ export function AmbientAudioDock({
           </div>
           {!enabled ? (
             <p className="ambient-audio-notice">
-              Ambient audio is disabled in your preferences. Enable it in the{" "}
-              <Link href="/castle/locations/BASEMENT_PREFERENCE_ROOM">Preference Chamber</Link>.
+              Ambient audio is unavailable or disabled. Check your member setting in the{" "}
+              <Link href="/castle/locations/BASEMENT_PREFERENCE_ROOM">Preference Chamber</Link>; the global atmosphere may also be muted.
             </p>
           ) : (
             <>
