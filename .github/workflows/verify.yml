@@ -39,8 +39,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Check legacy media importer syntax
-        run: node --check scripts/import-legacy-gallery.mjs
+      - name: Check maintenance script syntax
+        run: |
+          node --check scripts/import-legacy-gallery.mjs
+          node --check scripts/smoke-test.mjs
       - name: Type check
         run: npm run typecheck 2>&1 | tee typecheck.log
       - name: Upload type-check diagnostics
@@ -54,6 +56,8 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Run production-server security smoke tests
+        run: npm run test:smoke
       - name: Set up PostgreSQL client
         run: |
           sudo apt-get update
