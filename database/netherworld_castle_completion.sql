@@ -2650,6 +2650,22 @@ $rank_mode$;
 revoke all on function public.set_rank_challenge_mode(text) from public, anon;
 grant execute on function public.set_rank_challenge_mode(text) to authenticated;
 
+create or replace function public.can_manage_gallery_media()
+returns boolean
+language sql
+security invoker
+set search_path = pg_catalog
+as $gallery_permission$
+  select auth.uid() is not null
+    and (
+      private.has_permission('ADMIN_GALLERY')
+      or private.is_sovereign()
+    );
+$gallery_permission$;
+
+revoke all on function public.can_manage_gallery_media() from public, anon;
+grant execute on function public.can_manage_gallery_media() to authenticated;
+
 grant select on
   public.permission_catalog,
   public.profiles,
