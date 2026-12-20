@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getActivePermissionGrants } from "@/lib/world/server-access";
 
 export async function ImperialChamberPanel({
   supabase,
@@ -80,9 +81,7 @@ export async function ImperialChamberPanel({
     : [{ data: [] }, { data: [] }];
 
   const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
-  const activeGrants = (grants ?? []).filter(
-    (grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > Date.now(),
-  );
+  const activeGrants = getActivePermissionGrants(grants);
 
   return (
     <section className="imperial-room-panel" aria-labelledby="imperial-council-title">
