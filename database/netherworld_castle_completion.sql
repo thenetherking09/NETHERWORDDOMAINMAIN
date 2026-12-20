@@ -1210,6 +1210,27 @@ on conflict (location_id) do update set
   prestige=excluded.prestige,
   display_order=excluded.display_order;
 
+-- Default community rooms are created once and remain editable by authorized administrators.
+insert into public.community_spaces
+  (location_id, slug, display_name, description, visibility_state, status)
+values
+  ('FIRST_COMMUNITY_HALL', 'community-hall', 'The Community Hall',
+   'The central gathering space for resident discussion, introductions and shared notices.',
+   'PUBLIC', 'ACTIVE'),
+  ('FIRST_ENVOY_NOTICE_ROOM', 'envoy-notices', 'Envoy Notice Room',
+   'Diplomatic notices, introductions and messages intended for the castle community.',
+   'PUBLIC', 'ACTIVE')
+on conflict (slug) do update set
+  location_id = excluded.location_id,
+  display_name = excluded.display_name,
+  description = excluded.description,
+  visibility_state = excluded.visibility_state,
+  status = excluded.status;
+
+insert into public.oracle_configuration (singleton, enabled, configuration)
+values (true, true, '{"mode":"REFLECTIVE_GUIDANCE","missions_enabled":false,"tribute_enabled":false}'::jsonb)
+on conflict (singleton) do nothing;
+
 -- ---------------------------------------------------------------------------
 -- ROW LEVEL SECURITY: ENABLE ON EVERY PUBLIC TABLE
 -- ---------------------------------------------------------------------------
