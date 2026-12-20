@@ -1060,6 +1060,23 @@ begin
   end if;
 
   if tg_op <> 'DELETE' and new.is_current then
+    if not exists (
+      select 1 from public.profiles p
+      where p.id = new.member_id and p.account_status = 'ACTIVE'
+    ) then
+      raise exception using errcode = 'P0001', message = 'A current title may only belong to an active member.';
+    end if;
+
+    if not exists (
+      select 1 from public.nobility_titles nt
+      where nt.title_code = new.title_code
+        and nt.rank_code = new.rank_code
+        and nt.title_gender = new.title_gender
+        and nt.enabled = true
+    ) then
+      raise exception using errcode = 'P0001', message = 'The selected title variant is disabled or invalid.';
+    end if;
+
     select rc.capacity_mode, rc.capacity
       into v_capacity_mode, v_capacity
     from public.rank_capacities rc
