@@ -24,6 +24,7 @@ import { SystemAtelierPanel } from "@/components/world/SystemAtelierPanel";
 import { SecurityOfficePanel } from "@/components/world/SecurityOfficePanel";
 import { UserRegistryOfficePanel } from "@/components/world/UserRegistryOfficePanel";
 import { StatisticsOfficePanel } from "@/components/world/StatisticsOfficePanel";
+import { RealmControlPanel } from "@/components/world/RealmControlPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -155,6 +156,15 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "THIRD_REALM_CONTROL" || locationId === "THIRD_REALM_CONTROL_CONSOLE" ? (
+        <RealmControlPanel
+          supabase={supabase}
+          sovereign={member.sovereign}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       {locationId === "THIRD_CHAMBER_OFFICE" ? (
         <ChamberOfficePanel
