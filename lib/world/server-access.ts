@@ -220,10 +220,16 @@ export function canEnterStaticLocation(
       if (!requirement) return false;
       if (requirement === "SOVEREIGN") return member.sovereign;
       if (requirement === "IMPERIAL_ACCESS") {
+        // Delegated administrators may enter the shared imperial administration
+        // areas, but only when they hold one of the explicit castle admin grants.
+        // Ordinary or future non-admin permissions must never unlock this floor.
+        const hasAdministrativeAuthority = [...member.permissions].some(
+          (permission) => permission.startsWith("ADMIN_"),
+        );
         return (
           member.sovereign ||
           member.titleCode === "empress" ||
-          member.permissions.size > 0
+          hasAdministrativeAuthority
         );
       }
       return member.sovereign || member.permissions.has(requirement);
