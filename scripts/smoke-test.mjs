@@ -103,7 +103,10 @@ async function run() {
     },
     body: JSON.stringify({ id: 12345, first_name: "CI Visitor" }),
   });
-  assert.equal(optionalTelegramLink.status, 401, "Telegram linking must require an existing Signet session.");
+  assert.ok(
+    [401, 503].includes(optionalTelegramLink.status),
+    "Telegram linking must reject unauthenticated requests and fail closed if the Signet session service is unavailable.",
+  );
 
   const unsupportedBootstrapMethod = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "GET",
