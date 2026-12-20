@@ -29,6 +29,10 @@ begin
   if not has_function_privilege('service_role', 'public.bootstrap_sovereign(uuid)', 'EXECUTE') then
     raise exception 'The server-only service role must be able to execute the bootstrap function.';
   end if;
+  if not has_function_privilege('authenticated', 'public.can_access_chamber(uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.can_access_chamber(uuid)', 'EXECUTE') then
+    raise exception 'The chamber access decision must be available only to authenticated members.';
+  end if;
 end;
 $$;
 
@@ -72,7 +76,7 @@ begin
   if not exists (
     select 1 from public.member_chambers mc
     where mc.owner_id = '00000000-0000-4000-8000-000000000001'
-      and private.can_access_chamber(mc.id)
+      and public.can_access_chamber(mc.id)
   ) then
     raise exception 'A member must retain access to their own chamber.';
   end if;
