@@ -51,7 +51,8 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
 
   const [{ locationId }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
   if (!claims?.sub) redirect("/realm");
 
   const member = await loadMemberContext(supabase, claims.sub);
