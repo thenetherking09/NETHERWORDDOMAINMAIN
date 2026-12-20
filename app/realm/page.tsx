@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
 import { signOutAction } from "./actions";
-import { TelegramSignIn } from "@/components/auth/TelegramSignIn";
+import { SignetPortal } from "@/components/auth/SignetPortal";
 
 export const metadata = {
   title: "The Signet Threshold",
@@ -20,7 +20,6 @@ const messages: Record<string, string> = {
   "confirm-email": "A confirmation message has been sent. Confirm your email before entering.",
   "account-created": "Your account has been created. Your Commoner profile and personal chamber are provisioned.",
   "signed-out": "Your Signet has been released from this session.",
-  "telegram-welcome": "Telegram has verified your Signet. The threshold is open.",
 };
 
 const errors: Record<string, string> = {
@@ -124,25 +123,14 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
         <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET PORTAL</p>
         <h1>Bind Your<br /><em>Signet.</em></h1>
         <p className="threshold-intro">
-          Present your Telegram identity to establish your Signet within the domain.
+          Inscribe your personal Signet and enter with your own secure password.
+          Telegram can be linked later from your member settings.
         </p>
 
         {message ? <p className="auth-message" role="status">{message}</p> : null}
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
 
-        <section className="auth-card telegram-auth-card" aria-labelledby="telegram-signin-title">
-          <span className="panel-status">SECURE IDENTITY · TELEGRAM</span>
-          <h2 id="telegram-signin-title">Enter the Domain</h2>
-          <p className="auth-note">
-            Present your verified Telegram identity. New visitors are admitted
-            automatically as Commoners and receive their own private chamber.
-          </p>
-          <TelegramSignIn botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />
-          <p className="auth-note">
-            Your Telegram identity is verified by the castle server. Your
-            Telegram account is linked to one permanent Signet.
-          </p>
-        </section>
+        <SignetPortal />
 
         <Link className="text-link" href="/">Return to the outer gate</Link>
       </div>
