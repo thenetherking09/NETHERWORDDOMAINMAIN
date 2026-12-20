@@ -16,6 +16,28 @@ export interface WorldLocation {
   floor: CastleFloor;
   access: AccessClass;
   kind: "threshold" | "corridor" | "hall" | "chamber" | "office" | "gallery";
+  ownerMemberId?: string;
+}
+
+export interface MemberChamberLocation extends WorldLocation {
+  id: `MEMBER_CHAMBER:${string}`;
+  floor: "BASEMENT";
+  access: "OWNER";
+  kind: "chamber";
+  ownerMemberId: string;
+}
+
+export function createMemberChamberLocation(memberId: string): MemberChamberLocation {
+  const normalizedId = memberId.trim();
+  if (!normalizedId) throw new Error("A member ID is required to create a chamber location.");
+  return {
+    id: `MEMBER_CHAMBER:${normalizedId}`,
+    name: "Personal Chamber",
+    floor: "BASEMENT",
+    access: "OWNER",
+    kind: "chamber",
+    ownerMemberId: normalizedId,
+  };
 }
 
 const entries = [
