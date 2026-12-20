@@ -12,7 +12,7 @@ An immersive, cinematic Gothic castle experience. The castle is the entire world
 
 ## Requirements
 
-- Node.js 20.9 or later
+- Node.js 22 or later
 - npm
 
 ## Local setup
