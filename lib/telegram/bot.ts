@@ -110,14 +110,14 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       });
       return;
     }
-    if (command === "/help") {
+    if (message.chat.type === "private" && command === "/help") {
       await telegramCall("sendMessage", {
         chat_id: message.chat.id,
         text: "Send a message to contact the castle team. Send an image or video with a caption explaining your editing or purchase request. The team will be notified.",
       });
       return;
     }
-    if (command === "/status") {
+    if (message.chat.type === "private" && command === "/status") {
       const ownerId = process.env.TELEGRAM_OWNER_USER_ID;
       if (!ownerId || String(message.from?.id ?? "") !== ownerId) {
         await telegramCall("sendMessage", {
