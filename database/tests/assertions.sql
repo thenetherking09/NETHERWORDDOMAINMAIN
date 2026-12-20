@@ -49,6 +49,44 @@ begin
   if (select global_audio_enabled from public.atmosphere_settings where singleton) is distinct from false then
     raise exception 'Global ambient audio must default to disabled.';
   end if;
+
+  if (select public from storage.buckets where id = 'castle-media') is distinct from false then
+    raise exception 'Castle media storage must remain a private bucket.';
+  end if;
+  if (select file_size_limit from storage.buckets where id = 'castle-media') <> 52428800 then
+    raise exception 'Castle media upload limit must be 50 MB.';
+  end if;
+  if (select count(*) from public.community_spaces where status = 'ACTIVE') <> 2 then
+    raise exception 'The Community Hall and Envoy notice spaces must be seeded.';
+  end if;
+  if (select count(*) from public.npc_definitions where active) <> 8 then
+    raise exception 'The initial household and guard residents must be seeded.';
+  end if;
+  if (select enabled from public.oracle_configuration where singleton) is distinct from true then
+    raise exception 'The reflective Oracle should be available by default.';
+  end if;
+  if (select count(*) from public.member_permissions) <> 0 then
+    raise exception 'Schema installation must not auto-delegate administrative permissions.';
+  end if;
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public'
+      and indexname = 'member_titles_one_emperor_uidx'
+      and indexdef like '%title_gender%'
+  ) then
+    raise exception 'The imperial title uniqueness index must distinguish Emperor and Empress variants.';
+  end if;
+  if has_function_privilege('anon', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.configure_rank_capacity(text,text,text,integer,boolean)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.set_member_permission(uuid,text,boolean,text,timestamp with time zone)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.set_rank_challenge_mode(text)', 'EXECUTE') then
+    raise exception 'Sovereign appointment and permission functions must not be callable by anonymous users.';
+  end if;
+  if not has_function_privilege('authenticated', 'public.grant_member_title(uuid,text,text,text,text)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.set_member_permission(uuid,text,boolean,text,timestamp with time zone)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.set_rank_challenge_mode(text)', 'EXECUTE') then
+    raise exception 'Authenticated callers must be able to invoke sovereign-checked procedures.';
+  end if;
   if has_function_privilege('anon', 'public.bootstrap_sovereign(uuid)', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.bootstrap_sovereign(uuid)', 'EXECUTE') then
     raise exception 'The sovereign bootstrap function must not be callable by public or authenticated roles.';
