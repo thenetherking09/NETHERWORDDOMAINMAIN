@@ -39,7 +39,6 @@ export async function RoyalRegistryPanel({
   ]);
 
   const profilesById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-  const titleByMember = new Map((titles ?? []).map((title) => [title.member_id, title]));
   const capacityByRank = new Map<string, typeof capacities>();
   for (const capacity of capacities ?? []) {
     const existing = capacityByRank.get(capacity.rank_code) ?? [];
