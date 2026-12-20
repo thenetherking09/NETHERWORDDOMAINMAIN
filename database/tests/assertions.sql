@@ -10,6 +10,33 @@ begin
   if (select count(*) from public.gallery_corridors) <> 10 then
     raise exception 'Gallery Wing must contain exactly ten corridors.';
   end if;
+  if (
+    with recursive reachable(location_id) as (
+      select 'FIRST_GRAND_HALL'::text
+      union
+      select case
+        when wc.from_location_id = r.location_id then wc.to_location_id
+        else wc.from_location_id
+      end
+      from reachable r
+      join public.world_connections wc
+        on wc.is_active = true
+       and (
+         wc.from_location_id = r.location_id
+         or (wc.two_way = true and wc.to_location_id = r.location_id)
+       )
+    )
+    select count(*) from reachable where location_id not like 'ENTRANCE_%'
+  ) <> 69 then
+    raise exception 'All interior castle locations must be reachable from the Grand Hall.';
+  end if;
+  if (select floor_code from public.nobility_ranks where rank_code = 'king') <> 'SECOND'
+    or (select floor_code from public.nobility_ranks where rank_code = 'emperor') <> 'THIRD' then
+    raise exception 'King and Emperor floor allocation is incorrect.';
+  end if;
+  if (select capacity from public.rank_capacities where rank_code = 'emperor' and title_gender = 'male') <> 1 then
+    raise exception 'The Emperor capacity must remain permanently one.';
+  end if;
   if exists (select 1 from public.authority_assignments where authority_code = 'SOVEREIGN') then
     raise exception 'A sovereign must never be auto-created by schema installation.';
   end if;
