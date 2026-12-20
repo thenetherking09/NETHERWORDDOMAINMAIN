@@ -7,6 +7,7 @@ import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
 import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
 import { ResidentGuidePanel } from "@/components/world/ResidentGuidePanel";
+import { RoyalRegistryPanel } from "@/components/world/RoyalRegistryPanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -161,6 +162,10 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
           message={query.message}
           error={query.error}
         />
+      ) : null}
+
+      {locationId === "FIRST_ROYAL_REGISTRY" ? (
+        <RoyalRegistryPanel supabase={supabase} />
       ) : null}
 
       {locationId === "FIRST_ANNOUNCEMENT_HALL" ? (
