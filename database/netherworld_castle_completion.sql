@@ -2598,7 +2598,7 @@ begin
 
   if not exists (
     select 1 from public.permission_catalog pc
-    where pc.permission_code = p_permission_code and pc.enabled = true
+    where pc.permission_code = p_permission_code and pc.is_admin_permission = true
   ) then
     raise exception using errcode = 'P0001', message = 'Unknown or disabled permission.';
   end if;
