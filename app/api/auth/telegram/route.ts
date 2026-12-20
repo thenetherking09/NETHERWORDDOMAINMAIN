@@ -75,7 +75,11 @@ async function notifySovereign(user: TelegramUser, displayName: string, isNew: b
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!origin || !configuredOrigin || new URL(origin).origin !== new URL(configuredOrigin).origin) {
+  try {
+    if (!origin || !configuredOrigin || new URL(origin).origin !== new URL(configuredOrigin).origin) {
+      return NextResponse.json({ error: "Signet origin verification failed." }, { status: 403 });
+    }
+  } catch {
     return NextResponse.json({ error: "Signet origin verification failed." }, { status: 403 });
   }
 
