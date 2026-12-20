@@ -28,40 +28,37 @@ export async function uploadGalleryMediaAction(formData: FormData) {
   const ownerId = claimsData?.claims?.sub;
   if (!ownerId) redirect("/realm");
 
-  const file = formData.get("file");
+  const storagePath = read(formData, "storagePath");
   const title = read(formData, "title");
+  const mimeType = read(formData, "mimeType");
+  const sizeBytes = Number(read(formData, "sizeBytes"));
+  const originalName = read(formData, "originalName");
+
   if (
-    !(file instanceof File) ||
-    file.size < 1 ||
-    file.size > 50 * 1024 * 1024 ||
-    !ALLOWED_MIME_TYPES.has(file.type) ||
-    title.length > 180
+    !storagePath.startsWith(ownerId + "/") ||
+    storagePath.includes("..") ||
+    storagePath.length > 512 ||
+    !ALLOWED_MIME_TYPES.has(mimeType) ||
+    !Number.isInteger(sizeBytes) ||
+    sizeBytes < 1 ||
+    sizeBytes > 50 * 1024 * 1024 ||
+    title.length > 180 ||
+    originalName.length > 255
   ) redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=invalid-media");
 
-  const mediaType = file.type.startsWith("image/") ? "IMAGE" : "VIDEO";
-  const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 90) || "castle-media";
-  const storagePath = ownerId + "/" + crypto.randomUUID() + "-" + safeName;
-
-  const { error: uploadError } = await supabase.storage
-    .from("castle-media")
-    .upload(storagePath, file, { contentType: file.type, upsert: false });
-
-  if (uploadError) {
-    redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=media-upload-failed");
-  }
-
-  const { error: recordError } = await supabase.from("media_assets").insert({
+  const mediaType = mimeType.startsWith("image/") ? "IMAGE" : "VIDEO";
+  const { error } = await supabase.from("media_assets").insert({
     owner_id: ownerId,
     storage_bucket: "castle-media",
     storage_path: storagePath,
     media_type: mediaType,
-    title: title || file.name.slice(0, 180),
+    title: title || originalName.slice(0, 180),
     visibility_state: "PUBLIC",
     processing_state: "READY",
-    metadata: { mime_type: file.type, size_bytes: file.size, original_name: file.name },
+    metadata: { mime_type: mimeType, size_bytes: sizeBytes, original_name: originalName },
   });
 
-  if (recordError) {
+  if (error) {
     await supabase.storage.from("castle-media").remove([storagePath]);
     redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=media-record-failed");
   }
