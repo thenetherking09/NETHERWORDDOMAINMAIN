@@ -123,7 +123,6 @@ export function AmbientAudioDock({
   const handlesRef = useRef<Map<AmbienceKey, SoundHandle>>(new Map());
   const bellTimerRef = useRef<number | null>(null);
   const levelsRef = useRef(levels);
-  levelsRef.current = levels;
 
   function updateLevel(key: AmbienceKey, value: number) {
     const next = Math.min(1, Math.max(0, value));
@@ -215,6 +214,10 @@ export function AmbientAudioDock({
       tone.stop(now + duration + 0.03);
     }
   }
+
+  useEffect(() => {
+    levelsRef.current = levels;
+  }, [levels]);
 
   useEffect(() => {
     if (masterRef.current && contextRef.current) {
