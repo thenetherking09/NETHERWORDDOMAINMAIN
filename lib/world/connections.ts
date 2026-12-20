@@ -74,6 +74,25 @@ export const WORLD_CONNECTIONS: readonly WorldConnection[] = [
   { id: "THIRD_TO_STATISTICS", from: "THIRD_IMPERIAL_CORRIDOR", to: "THIRD_STATISTICS_OFFICE", doorId: "DOOR_STATISTICS_OFFICE", movement: "DOOR", transition: "BOTH", twoWay: true },
   { id: "THIRD_TO_SECURITY_OFFICE", from: "THIRD_IMPERIAL_CORRIDOR", to: "THIRD_SECURITY_OFFICE", doorId: "DOOR_SECURITY_OFFICE", movement: "DOOR", transition: "BOTH", twoWay: true },
   { id: "THIRD_TO_SYSTEM_ATELIER", from: "THIRD_IMPERIAL_CORRIDOR", to: "THIRD_SYSTEM_ATELIER", doorId: "DOOR_SYSTEM_ATELIER", movement: "DOOR", transition: "BOTH", twoWay: true },
+
+  { id: "GRAND_TO_FIRST_STAIR", from: "FIRST_GRAND_HALL", to: "FIRST_STAIR_LANDING", doorId: "DOOR_FIRST_STAIR", movement: "STAIRS", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_OTM", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_OTM", doorId: "DOOR_GALLERY_OTM", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_OTN", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_OTN", doorId: "DOOR_GALLERY_OTN", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_CLEAVE", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_CLEAVE", doorId: "DOOR_GALLERY_CLEAVE", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_TAPE", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_TAPE", doorId: "DOOR_GALLERY_TAPE", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_STUFF", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_STUFF", doorId: "DOOR_GALLERY_STUFF", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_MIX", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_MIX", doorId: "DOOR_GALLERY_MIX", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_HANDGAG", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_HANDGAG", doorId: "DOOR_GALLERY_HANDGAG", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_BLINDFOLD", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_BLINDFOLD", doorId: "DOOR_GALLERY_BLINDFOLD", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_OTHER", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_OTHER", doorId: "DOOR_GALLERY_OTHER", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "GALLERY_CONCOURSE_HOF", from: "SECOND_GALLERY_CONCOURSE", to: "SECOND_GALLERY_HALL_OF_FAME", doorId: "DOOR_GALLERY_HALL_OF_FAME", movement: "DOOR", transition: "CINEMATIC", twoWay: true },
+  { id: "ANTECHAMBER_TO_IMPERIAL_CORRIDOR", from: "THIRD_IMPERIAL_ANTECHAMBER", to: "THIRD_IMPERIAL_CORRIDOR", doorId: "DOOR_IMPERIAL_CORRIDOR", movement: "WALK", transition: "BOTH", twoWay: true },
+  { id: "REALM_CONTROL_TO_CONSOLE", from: "THIRD_REALM_CONTROL", to: "THIRD_REALM_CONTROL_CONSOLE", doorId: "DOOR_REALM_CONTROL_CONSOLE", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "NOBILITY_TO_CAPACITY", from: "THIRD_NOBILITY_OFFICE", to: "THIRD_NOBILITY_CAPACITY_ROOM", doorId: "DOOR_NOBILITY_CAPACITY", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "NOBILITY_TO_APPOINTMENT", from: "THIRD_NOBILITY_OFFICE", to: "THIRD_NOBILITY_APPOINTMENT_ROOM", doorId: "DOOR_NOBILITY_APPOINTMENT", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "SECURITY_TO_MODERATION", from: "THIRD_SECURITY_OFFICE", to: "THIRD_MODERATION_REVIEW_ROOM", doorId: "DOOR_MODERATION_REVIEW", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "SECURITY_TO_AUDIT", from: "THIRD_SECURITY_OFFICE", to: "THIRD_AUDIT_ARCHIVE", doorId: "DOOR_AUDIT_ARCHIVE", movement: "DOOR", transition: "BOTH", twoWay: true },
+  { id: "SYSTEM_TO_ATMOSPHERE", from: "THIRD_SYSTEM_ATELIER", to: "THIRD_ATMOSPHERE_CONTROL", doorId: "DOOR_ATMOSPHERE_CONTROL", movement: "DOOR", transition: "BOTH", twoWay: true },
 ] as const satisfies readonly WorldConnection[];
 
 const knownLocationIds = new Set(WORLD_LOCATIONS.map((location) => location.id));
