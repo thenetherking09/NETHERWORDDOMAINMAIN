@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getActivePermissionGrants } from "@/lib/world/server-access";
 import {
   setMemberPermissionAction,
   setRankChallengeModeAction,
@@ -46,9 +47,7 @@ export async function RealmControlPanel({
   ]);
 
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile.display_name]));
-  const activeGrants = (grants ?? []).filter(
-    (grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > Date.now(),
-  );
+  const activeGrants = getActivePermissionGrants(grants);
 
   return (
     <section className="administration-panel realm-control-panel" aria-labelledby="realm-control-title">
