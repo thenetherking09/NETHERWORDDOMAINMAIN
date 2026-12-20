@@ -36,13 +36,14 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Supabase SSR browser/server clients and Next.js session-refresh proxy
 - [x] Signet Portal email/password sign-in and registration server actions
 - [x] Initial database schema, RLS policies and Commoner-only account provisioning
-- [ ] One-time sovereign bootstrap endpoint and protected administrative operations
+- [x] One-time secret-protected sovereign bootstrap endpoint
+- [ ] Protected administrative operations and permission-management interface
 - [ ] World navigation and spatial renderer
 - [ ] Floor, chamber, gallery and administration features
 - [ ] Asset inventory and mapping
 - [ ] Automated tests and production deployment
 
-The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned by the SQL auth trigger as Commoner with a personal chamber; registration does not grant sovereign or administrative authority. The full world access system is still being implemented, and protected areas remain disabled until server-side authorization is complete.
+The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned by the SQL auth trigger as Commoner with a personal chamber; registration does not grant sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. It cannot be called by the browser using a publishable key. The full world access system is still being implemented, and protected areas remain disabled until server-side authorization is complete.
 
 ## Database bootstrap
 
