@@ -59,7 +59,7 @@ begin
   if (select count(*) from public.community_spaces where status = 'ACTIVE') <> 2 then
     raise exception 'The Community Hall and Envoy notice spaces must be seeded.';
   end if;
-  if (select count(*) from public.npc_definitions where active) <> 8 then
+  if (select count(*) from public.npc_definitions where active) <> 10 then
     raise exception 'The initial household and guard residents must be seeded.';
   end if;
   if (select enabled from public.oracle_configuration where singleton) is distinct from true then
