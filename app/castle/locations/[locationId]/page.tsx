@@ -16,6 +16,8 @@ import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
 import { BroadcastOfficePanel } from "@/components/world/BroadcastOfficePanel";
 import { DecreeChamberPanel } from "@/components/world/DecreeChamberPanel";
 import { NobilityOfficePanel } from "@/components/world/NobilityOfficePanel";
+import { OracleOfficePanel } from "@/components/world/OracleOfficePanel";
+import { CommunityOfficePanel } from "@/components/world/CommunityOfficePanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -147,6 +149,22 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "THIRD_ORACLE_OFFICE" ? (
+        <OracleOfficePanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "THIRD_COMMUNITY_OFFICE" ? (
+        <CommunityOfficePanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
 
       {locationId === "THIRD_NOBILITY_OFFICE" && member.sovereign ? (
         <NobilityOfficePanel
