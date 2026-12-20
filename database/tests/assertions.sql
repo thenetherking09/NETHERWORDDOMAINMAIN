@@ -320,4 +320,78 @@ begin
 end;
 $empress_separation_tests$;
 
+
+-- Publishing an exhibit must also publish its private Storage asset; archiving
+-- its final public exhibit must make that asset private again.
+select set_config('request.jwt.claim.role', 'service_role', false);
+set role service_role;
+
+insert into public.media_assets (
+  id, owner_id, storage_bucket, storage_path, media_type,
+  visibility_state, processing_state, metadata
+)
+values (
+  '00000000-0000-4000-8000-000000000101',
+  null,
+  'castle-media',
+  'legacy/test/gallery-visibility.jpg',
+  'IMAGE',
+  'PRIVATE',
+  'READY',
+  '{}'::jsonb
+)
+on conflict (id) do nothing;
+
+insert into public.gallery_items (
+  id, corridor_id, media_asset_id, title, visibility_state, display_order, created_by
+)
+values (
+  '00000000-0000-4000-8000-000000000102',
+  'SECOND_GALLERY_OTM',
+  '00000000-0000-4000-8000-000000000101',
+  'Gallery visibility test exhibit',
+  'ARCHIVED',
+  999999,
+  null
+)
+on conflict (id) do nothing;
+
+reset role;
+select set_config('request.jwt.claim.role', 'authenticated', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+
+select public.set_gallery_item_visibility(
+  '00000000-0000-4000-8000-000000000102',
+  'PUBLIC'
+);
+
+do $gallery_publish_assertions$
+begin
+  if (select visibility_state from public.gallery_items
+      where id = '00000000-0000-4000-8000-000000000102') <> 'PUBLIC' then
+    raise exception 'The gallery exhibit was not published.';
+  end if;
+  if (select visibility_state from public.media_assets
+      where id = '00000000-0000-4000-8000-000000000101') <> 'PUBLIC' then
+    raise exception 'Publishing an exhibit must publish its media asset for authorized public viewing.';
+  end if;
+end;
+$gallery_publish_assertions$;
+
+select public.set_gallery_item_visibility(
+  '00000000-0000-4000-8000-000000000102',
+  'ARCHIVED'
+);
+
+do $gallery_archive_assertions$
+begin
+  if (select visibility_state from public.media_assets
+      where id = '00000000-0000-4000-8000-000000000101') <> 'PRIVATE' then
+    raise exception 'Archiving the final public exhibit must make its media asset private.';
+  end if;
+end;
+$gallery_archive_assertions$;
+
+reset role;
 reset role;
