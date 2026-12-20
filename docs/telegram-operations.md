@@ -10,10 +10,10 @@ The castle webhook is `POST /api/telegram/webhook`. Vercel runs it; Telegram sen
 
 - `TELEGRAM_TOKEN`: bot token from BotFather. Server-side only.
 - `TELEGRAM_WEBHOOK_SECRET`: random secret (1-256 characters, letters/numbers/underscore/hyphen). Server-side only.
-- `TELEGRAM_PERSONAL_CHAT_ID` or `TELEGRAM_CHAT_ID`: owner notification destination. The owner must start the bot first.
-- `TELEGRAM_MONITORED_CHAT_IDS`: comma-separated numeric IDs of explicitly designated groups/channels.
+- `TELEGRAM_PERSONAL_CHAT_ID`: the owner's private one-to-one chat ID with the bot. It is used for owner notifications and owner-only bot commands; the private chat ID and user ID are the same numeric value in this direct-chat setup.
+- `TELEGRAM_CHAT_ID`: existing configured chat ID; retained as an additional explicit monitored/notification destination.
+- `TELEGRAM_RELAY_SOURCE_CHAT_ID` and `TELEGRAM_RELAY_DESTINATION_CHAT_ID`: existing relay endpoints. Both are reused as explicitly allowlisted monitoring chats; no separate the existing relay/chat ID variables variable is required.
 - `TELEGRAM_OWNER_USERNAME`: owner username without @, used to detect group/channel mentions.
-- `TELEGRAM_OWNER_USER_ID`: owner numeric Telegram ID for future owner-only bot commands.
 - `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=NetherSpirit_bot`: public bot username for Signet login.
 
 Never commit real bot tokens, webhook secrets, chat IDs that should remain private, or Supabase secrets.
