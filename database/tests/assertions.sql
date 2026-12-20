@@ -110,7 +110,7 @@ begin
   if exists (
     select 1 from public.member_chambers mc
     where mc.owner_id = '00000000-0000-4000-8000-000000000002'
-      and private.can_access_chamber(mc.id)
+      and public.can_access_chamber(mc.id)
   ) then
     raise exception 'Discoverable locked chamber metadata must not grant chamber entry.';
   end if;
