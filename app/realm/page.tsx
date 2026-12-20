@@ -64,7 +64,8 @@ export default async function RealmThresholdPage({ searchParams }: RealmPageProp
   }
 
   const supabase = await createClient();
-  const { data: { claims } } = await supabase.auth.getClaims();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
 
   if (claims?.sub) {
     const { data: profile } = await supabase
