@@ -643,6 +643,7 @@ as $$
       join public.chamber_access ca on ca.chamber_id = mc.id
       where mc.id = p_chamber_id
         and mc.access_policy = 'OWNER_AND_EXPLICIT'
+        and mc.status = 'ACTIVE'
         and ca.member_id = (select auth.uid())
         and (ca.expires_at is null or ca.expires_at > pg_catalog.now())
     )
@@ -652,6 +653,7 @@ as $$
       join public.chamber_invitations ci on ci.chamber_id = mc.id
       where mc.id = p_chamber_id
         and mc.access_policy = 'INVITATION'
+        and mc.status = 'ACTIVE'
         and ci.invitee_id = (select auth.uid())
         and ci.status = 'ACCEPTED'
         and (ci.expires_at is null or ci.expires_at > pg_catalog.now())
