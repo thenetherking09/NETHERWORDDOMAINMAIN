@@ -19,6 +19,11 @@ import { NobilityOfficePanel } from "@/components/world/NobilityOfficePanel";
 import { OracleOfficePanel } from "@/components/world/OracleOfficePanel";
 import { CommunityOfficePanel } from "@/components/world/CommunityOfficePanel";
 import { GalleryOfficePanel } from "@/components/world/GalleryOfficePanel";
+import { ChamberOfficePanel } from "@/components/world/ChamberOfficePanel";
+import { SystemAtelierPanel } from "@/components/world/SystemAtelierPanel";
+import { SecurityOfficePanel } from "@/components/world/SecurityOfficePanel";
+import { UserRegistryOfficePanel } from "@/components/world/UserRegistryOfficePanel";
+import { StatisticsOfficePanel } from "@/components/world/StatisticsOfficePanel";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/env";
@@ -150,6 +155,38 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "THIRD_CHAMBER_OFFICE" ? (
+        <ChamberOfficePanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "THIRD_SYSTEM_ATELIER" ? (
+        <SystemAtelierPanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "THIRD_SECURITY_OFFICE" ? (
+        <SecurityOfficePanel
+          supabase={supabase}
+          message={query.message}
+          error={query.error}
+        />
+      ) : null}
+
+      {locationId === "THIRD_USER_REGISTRY" ? (
+        <UserRegistryOfficePanel supabase={supabase} />
+      ) : null}
+
+      {locationId === "THIRD_STATISTICS_OFFICE" ? (
+        <StatisticsOfficePanel supabase={supabase} />
+      ) : null}
 
       {locationId === "THIRD_GALLERY_OFFICE" ? (
         <GalleryOfficePanel
