@@ -132,10 +132,10 @@ export async function updateGalleryItemAction(formData: FormData) {
     redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=invalid-exhibit");
   }
 
-  const { error } = await supabase
-    .from("gallery_items")
-    .update({ visibility_state: visibilityState })
-    .eq("id", itemId);
+  const { error } = await supabase.rpc("set_gallery_item_visibility", {
+    p_item_id: itemId,
+    p_visibility_state: visibilityState,
+  });
 
   if (error) redirect("/castle/locations/THIRD_GALLERY_OFFICE?error=exhibit-update-failed");
   redirect("/castle/locations/THIRD_GALLERY_OFFICE?message=exhibit-updated");
