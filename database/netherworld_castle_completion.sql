@@ -593,14 +593,20 @@ as $$
   select
     private.owns_chamber(p_chamber_id)
     or exists (
-      select 1 from public.chamber_access ca
-      where ca.chamber_id = p_chamber_id
+      select 1
+      from public.member_chambers mc
+      join public.chamber_access ca on ca.chamber_id = mc.id
+      where mc.id = p_chamber_id
+        and mc.access_policy = 'OWNER_AND_EXPLICIT'
         and ca.member_id = (select auth.uid())
         and (ca.expires_at is null or ca.expires_at > pg_catalog.now())
     )
     or exists (
-      select 1 from public.chamber_invitations ci
-      where ci.chamber_id = p_chamber_id
+      select 1
+      from public.member_chambers mc
+      join public.chamber_invitations ci on ci.chamber_id = mc.id
+      where mc.id = p_chamber_id
+        and mc.access_policy = 'INVITATION'
         and ci.invitee_id = (select auth.uid())
         and ci.status = 'ACCEPTED'
         and (ci.expires_at is null or ci.expires_at > pg_catalog.now())
@@ -1267,7 +1273,7 @@ drop policy if exists member_chambers_read on public.member_chambers;
 create policy member_chambers_read on public.member_chambers
 for select to authenticated
 using (
-  visibility_state = 'PUBLIC'
+  visibility_state in ('PUBLIC','DISCOVERABLE_LOCKED')
   or owner_id = (select auth.uid())
   or (select private.can_access_chamber(id))
   or (select private.has_permission('ADMIN_CHAMBERS'))
@@ -1294,12 +1300,12 @@ drop policy if exists chamber_access_owner_insert on public.chamber_access;
 create policy chamber_access_owner_insert on public.chamber_access
 for insert to authenticated
 with check (
-  (
+  granted_by = (select auth.uid())
+  and (
     (select private.owns_chamber(chamber_id))
-    and granted_by = (select auth.uid())
+    or (select private.has_permission('ADMIN_CHAMBERS'))
+    or (select private.is_sovereign())
   )
-  or (select private.has_permission('ADMIN_CHAMBERS'))
-  or (select private.is_sovereign())
 );
 
 drop policy if exists chamber_access_owner_delete on public.chamber_access;
@@ -1328,6 +1334,11 @@ for insert to authenticated
 with check (
   inviter_id = (select auth.uid())
   and (select private.owns_chamber(chamber_id))
+  and exists (
+    select 1 from public.member_chambers mc
+    where mc.id = chamber_invitations.chamber_id
+      and mc.invitation_policy <> 'CLOSED'
+  )
 );
 
 drop policy if exists chamber_invitations_invitee_update on public.chamber_invitations;
@@ -1816,7 +1827,7 @@ grant update (display_name, signet, bio, avatar_asset_id, visibility_state)
   on public.profiles to authenticated;
 
 grant insert, update on public.member_preferences to authenticated;
-grant update (theme_tier, visibility_state, customization)
+grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
   on public.member_chambers to authenticated;
 grant insert, delete on public.chamber_access to authenticated;
 grant insert on public.chamber_invitations to authenticated;
