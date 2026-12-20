@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
     return jsonError("The Emperor Signet is reserved for the one-time founder bootstrap.", 403);
   }
 
-  if (mode === "register" && password.length < PASSWORD_MIN) {
-    return jsonError(`Choose a password with at least ${PASSWORD_MIN} characters.`);
+  if ((mode === "register" || mode === "recover") && (password.length < PASSWORD_MIN || password.length > 128)) {
+    return jsonError(`Choose a password between ${PASSWORD_MIN} and 128 characters.`);
   }
   if ((mode === "login" || mode === "recover") && !password) {
     return jsonError("Enter your password.");
