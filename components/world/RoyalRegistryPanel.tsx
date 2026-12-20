@@ -63,7 +63,7 @@ export async function RoyalRegistryPanel({
       </div>
 
       <p className="registry-introduction">
-        The Registry records the castle's nobility order and members who have chosen to make their profiles public.
+        The Registry records the castle&apos;s nobility order and members who have chosen to make their profiles public.
         Administrative permission and sovereign authority are not inferred from a public title.
       </p>
 
