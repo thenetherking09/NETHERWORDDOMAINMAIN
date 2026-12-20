@@ -30,7 +30,7 @@ function mentionsOwner(message: NonNullable<TelegramUpdate["message"]>): boolean
   if (!owner) return false;
   const text = message.text ?? message.caption ?? "";
   if (text.toLowerCase().includes(`@${owner}`)) return true;
-  const ownerId = Number(process.env.TELEGRAM_OWNER_USER_ID);
+  const ownerId = Number(process.env.TELEGRAM_PERSONAL_CHAT_ID);
   return Boolean(
     message.reply_to_message?.from?.username?.toLowerCase() === owner ||
     (Number.isSafeInteger(ownerId) && ownerId > 0 && message.reply_to_message?.from?.id === ownerId)
@@ -43,7 +43,12 @@ function relevantEvent(update: TelegramUpdate): TelegramEvent | null {
 
   const chatType = message.chat.type;
   const isDirect = chatType === "private";
-  const monitored = envList("TELEGRAM_MONITORED_CHAT_IDS");
+  // Reuse the existing relay endpoints and legacy chat ID as the explicit monitoring allowlist.
+  const monitored = new Set([
+    ...envList("TELEGRAM_RELAY_SOURCE_CHAT_ID"),
+    ...envList("TELEGRAM_RELAY_DESTINATION_CHAT_ID"),
+    ...envList("TELEGRAM_CHAT_ID"),
+  ]);
   const allowedGroup = monitored.has(String(message.chat.id));
   if (!isDirect && !allowedGroup) return null;
 
@@ -118,7 +123,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
       return;
     }
     if (message.chat.type === "private" && command === "/status") {
-      const ownerId = process.env.TELEGRAM_OWNER_USER_ID;
+      const ownerId = process.env.TELEGRAM_PERSONAL_CHAT_ID;
       if (!ownerId || String(message.from?.id ?? "") !== ownerId) {
         await telegramCall("sendMessage", {
           chat_id: message.chat.id,
@@ -131,7 +136,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<voi
         text: [
           "Netherworld Castle Telegram status",
           `Webhook: online`,
-          `Monitored chats configured: ${envList("TELEGRAM_MONITORED_CHAT_IDS").size}`,
+          `Monitored chats configured: ${new Set([...envList("TELEGRAM_RELAY_SOURCE_CHAT_ID"), ...envList("TELEGRAM_RELAY_DESTINATION_CHAT_ID"), ...envList("TELEGRAM_CHAT_ID")]).size}`,
           `Owner notifications: ${Boolean(process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID) ? "configured" : "not configured"}`,
           `Supabase operations log: ${Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) ? "configured" : "not configured"}`,
         ].join("\n"),
