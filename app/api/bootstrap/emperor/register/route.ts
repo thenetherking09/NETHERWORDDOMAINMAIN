@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
   const bootstrapKey = typeof payload.bootstrapKey === "string" ? payload.bootstrapKey : "";
   const password = typeof payload.password === "string" ? payload.password : "";
   if (!matchesSecret(bootstrapKey, bootstrapKeyExpected)) {
-    return NextResponse.json({ error: "Founder bootstrap key could not be verified." }, { status: 403 });
+    return NextResponse.json({ error: "Founder credentials could not be verified." }, { status: 403 });
   }
   if (password.length < 12 || password.length > 128) {
     return NextResponse.json({ error: "Choose an Emperor password between 12 and 128 characters." }, { status: 400 });
