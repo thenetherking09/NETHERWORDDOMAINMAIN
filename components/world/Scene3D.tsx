@@ -11,12 +11,19 @@ export interface MovementVector {
 }
 
 type NavigationMode = "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
+type LightingProfile = "MOONLIT" | "TORCHLIT" | "CANDLELIT" | "IMPERIAL" | "CUSTOM";
+type WeatherProfile = "CLEAR" | "MIST" | "FOG" | "RAIN";
+type TimeOfDay = "DAWN" | "DAY" | "DUSK" | "NIGHT";
 
 interface SceneProps {
   floor: string;
   movement: MovementVector;
   navigationMode: NavigationMode;
   reducedMotion: boolean;
+  lightingProfile: LightingProfile;
+  weatherProfile: WeatherProfile;
+  timeOfDay: TimeOfDay;
+  fogDensity: number;
 }
 
 function Pillar({ x, z }: { x: number; z: number }) {
@@ -47,11 +54,13 @@ function Torch({
   z,
   accent,
   reducedMotion,
+  intensity,
 }: {
   x: number;
   z: number;
   accent: string;
   reducedMotion: boolean;
+  intensity: number;
 }) {
   const lightRef = useRef<THREE.PointLight>(null);
   const flameRef = useRef<THREE.Mesh>(null);
@@ -77,7 +86,7 @@ function Torch({
         <coneGeometry args={[0.13, 0.48, 7]} />
         <meshBasicMaterial color={accent} />
       </mesh>
-      <pointLight ref={lightRef} position={[0, 0.25, 0.12]} color={accent} intensity={1.3} distance={7} decay={2} />
+      <pointLight ref={lightRef} position={[0, 0.25, 0.12]} color={accent} intensity={intensity} distance={7} decay={2} />
     </group>
   );
 }
@@ -85,12 +94,16 @@ function Torch({
 function Architecture({
   floor,
   reducedMotion,
+  lightingProfile,
+  torchIntensity,
 }: {
   floor: string;
   reducedMotion: boolean;
+  lightingProfile: LightingProfile;
+  torchIntensity: number;
 }) {
   const accent =
-    floor === "THIRD" ? "#e2b96e" :
+    lightingProfile === "IMPERIAL" || floor === "THIRD" ? "#e2b96e" :
     floor === "SECOND" ? "#b39ad5" :
     floor === "BASEMENT" ? "#8b9aa6" :
     "#d89a55";
@@ -215,10 +228,10 @@ function Architecture({
         })}
       </group>
 
-      <Torch x={-5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} />
-      <Torch x={5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} />
-      <Torch x={-5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} />
-      <Torch x={5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} />
+      <Torch x={-5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
+      <Torch x={5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
+      <Torch x={-5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
+      <Torch x={5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
 
       {!reducedMotion ? (
         <Sparkles
@@ -410,24 +423,62 @@ export function Scene3D({
   movement,
   navigationMode,
   reducedMotion,
+  lightingProfile,
+  weatherProfile,
+  timeOfDay,
+  fogDensity,
 }: SceneProps) {
+  const lighting = {
+    MOONLIT: { ambient: 0.42, torch: 0.72, key: "#aabbd4", keyIntensity: 0.72 },
+    TORCHLIT: { ambient: 0.34, torch: 1.4, key: "#987a5b", keyIntensity: 0.28 },
+    CANDLELIT: { ambient: 0.28, torch: 0.86, key: "#b99b70", keyIntensity: 0.22 },
+    IMPERIAL: { ambient: 0.58, torch: 1.35, key: "#e2c58e", keyIntensity: 0.95 },
+    CUSTOM: { ambient: 0.48, torch: 1, key: "#aab5c4", keyIntensity: 0.58 },
+  }[lightingProfile];
+
+  const time = {
+    DAWN: { background: "#17131a", keyScale: 0.82 },
+    DAY: { background: "#1b1a1d", keyScale: 1.16 },
+    DUSK: { background: "#171117", keyScale: 0.76 },
+    NIGHT: { background: "#09090d", keyScale: 0.68 },
+  }[timeOfDay];
+
+  const weatherBoost = { CLEAR: 0, MIST: 0.12, FOG: 0.26, RAIN: 0.08 }[weatherProfile];
+  const effectiveFog = Math.min(0.95, Math.max(0, fogDensity + weatherBoost));
+  const fogNear = 6 + (1 - effectiveFog) * 7;
+  const fogFar = 18 + (1 - effectiveFog) * 25;
+
   return (
     <Canvas
       camera={{ position: [0, 3, 14], fov: 56, near: 0.1, far: 70 }}
       dpr={[1, 1.5]}
       gl={{ antialias: true, powerPreference: "low-power" }}
     >
-      <color attach="background" args={["#09090d"]} />
-      <fog attach="fog" args={["#09090d", 13, 36]} />
-      <ambientLight intensity={0.56} color="#aaa6a0" />
-      <hemisphereLight args={["#9aa4b1", "#211915", 0.34]} />
+      <color attach="background" args={[time.background]} />
+      <fog attach="fog" args={[time.background, fogNear, fogFar]} />
+      <ambientLight intensity={lighting.ambient} color={lightingProfile === "TORCHLIT" ? "#c59a69" : "#aaa6a0"} />
+      <hemisphereLight args={["#9aa4b1", "#211915", lighting.ambient * 0.7]} />
       <directionalLight
         position={[-5, 10, 6]}
-        intensity={floor === "THIRD" ? 0.85 : 0.58}
-        color="#aab5c4"
+        intensity={lighting.keyIntensity * time.keyScale}
+        color={lighting.key}
       />
-      <pointLight position={[0, 5.5, -7]} intensity={0.42} color="#c4b49a" distance={18} />
-      <Architecture floor={floor} reducedMotion={reducedMotion} />
+      <pointLight position={[0, 5.5, -7]} intensity={lighting.ambient * 0.8} color={lightingProfile === "IMPERIAL" ? "#d8b878" : "#c4b49a"} distance={18} />
+      <Architecture
+        floor={floor}
+        reducedMotion={reducedMotion}
+        lightingProfile={lightingProfile}
+        torchIntensity={lighting.torch}
+      />
+      {!reducedMotion && weatherProfile === "MIST" ? (
+        <Sparkles count={42} scale={[16, 4, 28]} size={2.2} speed={0.035} opacity={0.11} color="#aeb8c5" position={[0, 1.8, -1]} />
+      ) : null}
+      {!reducedMotion && weatherProfile === "FOG" ? (
+        <Sparkles count={64} scale={[16, 4, 28]} size={2.8} speed={0.025} opacity={0.16} color="#aeb8c5" position={[0, 1.7, -1]} />
+      ) : null}
+      {!reducedMotion && weatherProfile === "RAIN" ? (
+        <Sparkles count={90} scale={[16, 5, 28]} size={0.45} speed={0.8} opacity={0.16} color="#9fb2ca" position={[0, 3, -1]} />
+      ) : null}
       <PlayerController
         movement={movement}
         navigationMode={navigationMode}
