@@ -1621,6 +1621,17 @@ using (
   or (select private.is_sovereign())
 );
 
+drop policy if exists member_permissions_sovereign_insert on public.member_permissions;
+create policy member_permissions_sovereign_insert on public.member_permissions
+for insert to authenticated
+with check ((select private.is_sovereign()));
+
+drop policy if exists member_permissions_sovereign_update on public.member_permissions;
+create policy member_permissions_sovereign_update on public.member_permissions
+for update to authenticated
+using ((select private.is_sovereign()))
+with check ((select private.is_sovereign()));
+
 drop policy if exists authority_member_read on public.authority_assignments;
 create policy authority_member_read on public.authority_assignments
 for select to authenticated
@@ -2423,6 +2434,91 @@ $account_status$;
 revoke all on function public.set_member_account_status(uuid,text,text) from public, anon;
 grant execute on function public.set_member_account_status(uuid,text,text) to authenticated;
 
+
+create or replace function public.set_member_permission(
+  p_member_id uuid,
+  p_permission_code text,
+  p_granted boolean,
+  p_reason text default null,
+  p_expires_at timestamptz default null
+)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $member_permission$
+begin
+  if auth.uid() is null or not private.is_sovereign() then
+    raise exception using errcode = '42501', message = 'Only the Emperor may delegate administrative permissions.';
+  end if;
+
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = p_member_id and p.account_status = 'ACTIVE'
+  ) then
+    raise exception using errcode = 'P0001', message = 'The target must be an active member.';
+  end if;
+
+  if not exists (
+    select 1 from public.permission_catalog pc
+    where pc.permission_code = p_permission_code and pc.enabled = true
+  ) then
+    raise exception using errcode = 'P0001', message = 'Unknown or disabled permission.';
+  end if;
+
+  if p_expires_at is not null and p_expires_at <= pg_catalog.now() then
+    raise exception using errcode = 'P0001', message = 'Permission expiry must be in the future.';
+  end if;
+
+  update public.member_permissions
+  set granted = false,
+      revoked_at = pg_catalog.now(),
+      reason = coalesce(nullif(left(trim(coalesce(p_reason, '')), 500), ''), reason)
+  where member_id = p_member_id
+    and permission_code = p_permission_code
+    and granted = true
+    and revoked_at is null;
+
+  if p_granted then
+    insert into public.member_permissions(
+      member_id, permission_code, granted, granted_by, expires_at, reason
+    )
+    values (
+      p_member_id, p_permission_code, true, auth.uid(), p_expires_at,
+      nullif(left(trim(coalesce(p_reason, '')), 500), '')
+    );
+  end if;
+end;
+$member_permission$;
+
+revoke all on function public.set_member_permission(uuid,text,boolean,text,timestamptz) from public, anon;
+grant execute on function public.set_member_permission(uuid,text,boolean,text,timestamptz) to authenticated;
+
+create or replace function public.set_rank_challenge_mode(p_mode text)
+returns void
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $rank_mode$
+begin
+  if auth.uid() is null or not private.is_sovereign() then
+    raise exception using errcode = '42501', message = 'Only the Emperor may configure rank challenges.';
+  end if;
+
+  if p_mode not in ('OFF','EMPEROR_ONLY','APPROVAL_REQUIRED','AUTOMATIC') then
+    raise exception using errcode = 'P0001', message = 'Invalid rank challenge mode.';
+  end if;
+
+  update public.realm_settings
+  set rank_challenge_mode = p_mode,
+      updated_at = pg_catalog.now()
+  where singleton = true;
+end;
+$rank_mode$;
+
+revoke all on function public.set_rank_challenge_mode(text) from public, anon;
+grant execute on function public.set_rank_challenge_mode(text) to authenticated;
+
 grant select on
   public.permission_catalog,
   public.profiles,
@@ -2462,6 +2558,7 @@ grant update (account_status) on public.profiles to authenticated;
 
 grant insert, update on public.member_preferences to authenticated;
 grant insert, update on public.member_titles to authenticated;
+grant insert, update on public.member_permissions to authenticated;
 grant update on public.rank_capacities to authenticated;
 grant update (theme_tier, visibility_state, access_policy, invitation_policy, rank_requirement, customization)
   on public.member_chambers to authenticated;
