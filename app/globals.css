@@ -3419,3 +3419,110 @@ a.doorway-link:hover {
   .capacity-edit-form { justify-content: flex-start; }
   .capacity-edit-form select { flex: 1; }
 }
+
+
+.oracle-admin-card {
+  display: grid;
+  grid-template-columns: 1fr 220px auto;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid rgba(196,165,111,.24);
+  background: rgba(11,10,11,.86);
+}
+
+.oracle-admin-card > div > span,
+.community-admin-row > div > span {
+  color: #9b8968;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+
+.oracle-admin-card h3 {
+  margin: 8px 0;
+  color: #dfd1ba;
+  font: 22px Georgia, "Times New Roman", serif;
+}
+
+.oracle-admin-card p {
+  margin: 0;
+  color: #948878;
+  font-size: 9px;
+}
+
+.oracle-admin-card label,
+.community-admin-row form label {
+  display: grid;
+  gap: 7px;
+  color: #b9aa91;
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.oracle-admin-card select,
+.community-admin-row select {
+  min-height: 36px;
+  padding: 7px;
+  border: 1px solid rgba(196,165,111,.26);
+  background: #090809;
+  color: #e0d4c0;
+  font-size: 10px;
+}
+
+.oracle-admin-card .auth-button { min-height: 38px; padding: 0 12px; }
+
+.community-admin-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.community-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid rgba(196,165,111,.18);
+  background: rgba(11,10,11,.82);
+}
+
+.community-admin-row h3 {
+  margin: 7px 0;
+  color: #dfd1ba;
+  font: 20px Georgia, "Times New Roman", serif;
+}
+
+.community-admin-row p {
+  margin: 0;
+  color: #978b7a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.community-admin-row form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.community-admin-row form button {
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgba(196,165,111,.35);
+  background: rgba(95,70,42,.16);
+  color: #d9c49e;
+  cursor: pointer;
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 820px) {
+  .oracle-admin-card { grid-template-columns: 1fr; }
+  .community-admin-row { align-items: stretch; flex-direction: column; }
+  .community-admin-row form { align-items: stretch; flex-direction: column; }
+}
