@@ -210,5 +210,15 @@ export async function canEnterLocation(
     return !accessError && data === true;
   }
 
+  const location = getWorldLocation(locationId);
+  if (!location) return false;
+
+  const { data: registeredLocation, error } = await supabase
+    .from("world_locations")
+    .select("is_active")
+    .eq("location_id", locationId)
+    .maybeSingle();
+
+  if (error || !registeredLocation?.is_active) return false;
   return canEnterStaticLocation(member, locationId);
 }
