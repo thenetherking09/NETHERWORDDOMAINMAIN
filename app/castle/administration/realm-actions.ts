@@ -99,10 +99,11 @@ export async function createModerationRecordAction(formData: FormData) {
     reason.length < 1 || reason.length > 2000
   ) redirect("/castle/locations/THIRD_SECURITY_OFFICE?error=invalid-moderation");
 
-  const expiresAt = expiresRaw ? new Date(expiresRaw).toISOString() : null;
-  if (expiresRaw && (!Number.isFinite(new Date(expiresRaw).getTime()) || new Date(expiresRaw).getTime() <= Date.now())) {
+  const expiresDate = expiresRaw ? new Date(expiresRaw) : null;
+  if (expiresDate && (!Number.isFinite(expiresDate.getTime()) || expiresDate.getTime() <= Date.now())) {
     redirect("/castle/locations/THIRD_SECURITY_OFFICE?error=invalid-moderation");
   }
+  const expiresAt = expiresDate?.toISOString() ?? null;
 
   const { error } = await supabase.from("moderation_records").insert({
     target_member_id: targetMemberId,
