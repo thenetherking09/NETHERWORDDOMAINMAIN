@@ -72,7 +72,7 @@ update public.profiles
 set account_status = 'SUSPENDED'
 where id = '00000000-0000-4000-8000-000000000002';
 
-do $
+do $block$
 begin
   if (select count(*) from public.profiles) <> 2 then
     raise exception 'Auth user trigger did not create both member profiles.';
@@ -87,7 +87,7 @@ begin
     raise exception 'Each new member must receive preference settings.';
   end if;
 end;
-$$;
+$block$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
