@@ -1231,6 +1231,53 @@ insert into public.oracle_configuration (singleton, enabled, configuration)
 values (true, true, '{"mode":"REFLECTIVE_GUIDANCE","missions_enabled":false,"tribute_enabled":false}'::jsonb)
 on conflict (singleton) do nothing;
 
+create unique index if not exists npc_dialogue_npc_trigger_order_uidx
+  on public.npc_dialogue(npc_id, trigger_code, display_order);
+
+insert into public.npc_definitions (npc_code, display_name, role_code, location_id, active)
+values
+  ('GATEWARDEN', 'Captain Alaric', 'GATE_GUARD', 'ENTRANCE_GATEHOUSE', true),
+  ('HOUSEKEEPER_MARA', 'Mara', 'HOUSEKEEPER', 'BASEMENT_MAIN_CORRIDOR', true),
+  ('GRAND_HALL_GUIDE', 'Ilyan', 'GUIDE', 'FIRST_GRAND_HALL', true),
+  ('ORACLE_ATTENDANT', 'Orin', 'ARCHIVE_ATTENDANT', 'FIRST_ORACLE_CHAMBER', true),
+  ('ENVOY_ATTENDANT', 'Sera', 'CHAMBER_ATTENDANT', 'FIRST_ENVOY_RECEPTION', true),
+  ('GALLERY_ATTENDANT', 'Aurel', 'GALLERY_ATTENDANT', 'SECOND_GALLERY_CONCOURSE', true),
+  ('IMPERIAL_SENTRY', 'Veyra', 'SENTRY', 'THIRD_IMPERIAL_ANTECHAMBER', true),
+  ('PERSONAL_ARCHIVIST', 'Edrin', 'ARCHIVE_ATTENDANT', 'BASEMENT_PERSONAL_ARCHIVE', true)
+on conflict (npc_code) do update set
+  display_name = excluded.display_name,
+  role_code = excluded.role_code,
+  location_id = excluded.location_id,
+  active = excluded.active;
+
+insert into public.npc_dialogue
+  (npc_id, trigger_code, dialogue_text, required_access_class, display_order)
+select nd.id, seed.trigger_code, seed.dialogue_text, 'PUBLIC', seed.display_order
+from (values
+  ('GATEWARDEN','GREETING','Welcome to the Gatehouse. I keep the outer threshold in order and can explain the formal route into the castle.',1),
+  ('GATEWARDEN','FACILITIES','The Gatehouse provides guest information, access guidance and the Signet Portal. Registration and account matters are handled at the Portal.',2),
+  ('GATEWARDEN','ACCESS','A signet confirms identity, not rank or authority. I cannot grant passage to a restricted chamber or alter anyone''s title.',3),
+  ('HOUSEKEEPER_MARA','GREETING','You are welcome in the lower corridor. I keep the household passage in order and can help you find your own rooms.',1),
+  ('HOUSEKEEPER_MARA','FACILITIES','The basement holds each resident''s private Chamber of Souls, personal archive, collections, chronicle, connections, preferences and security rooms.',2),
+  ('GRAND_HALL_GUIDE','GREETING','Welcome to the Grand Hall. The castle''s public and resident routes gather around this great reception chamber.',1),
+  ('GRAND_HALL_GUIDE','FACILITIES','The First Floor contains the Royal Registry, public announcements, Oracle Walkway, Envoy Walkway, Community Hall and lower noble chambers.',2),
+  ('ORACLE_ATTENDANT','GREETING','The Oracle offers a quiet place for reflection and the preservation of personal thoughts. There are no trials or tribute here.',1),
+  ('ORACLE_ATTENDANT','FACILITIES','You may choose a reflection prompt and preserve your response in your private Oracle archive. Only your signet can read those entries.',2),
+  ('ENVOY_ATTENDANT','GREETING','The Envoy Walkway is a place for messages, introductions and civil exchange between residents.',1),
+  ('ENVOY_ATTENDANT','FACILITIES','The notice room carries community messages. The Community Hall is the place for resident discussions and replies.',2),
+  ('GALLERY_ATTENDANT','GREETING','Welcome to the Gallery Wing. Ten permanent corridors hold the castle''s curated collections.',1),
+  ('GALLERY_ATTENDANT','FACILITIES','Each corridor has its own restrained visual identity. The Hall of Fame is the highest distinction and is reserved for its designated collection.',2),
+  ('IMPERIAL_SENTRY','GREETING','This is the Imperial Antechamber. I maintain its threshold and follow the access rules established by the sovereign authority.',1),
+  ('IMPERIAL_SENTRY','ACCESS','Imperial passage is never granted by title display alone. The relevant chamber and administrative permissions are checked by the castle itself.',2),
+  ('PERSONAL_ARCHIVIST','GREETING','I attend the personal archive. Your saved records remain private to your own member identity.',1),
+  ('PERSONAL_ARCHIVIST','FACILITIES','This archive preserves records and collections you choose to keep. It is not an inventory for loot or an exchange economy.',2)
+) as seed(npc_code, trigger_code, dialogue_text, display_order)
+join public.npc_definitions nd on nd.npc_code = seed.npc_code
+on conflict (npc_id, trigger_code, display_order) do update set
+  dialogue_text = excluded.dialogue_text,
+  required_access_class = excluded.required_access_class,
+  active = true;
+
 -- ---------------------------------------------------------------------------
 -- ROW LEVEL SECURITY: ENABLE ON EVERY PUBLIC TABLE
 -- ---------------------------------------------------------------------------
