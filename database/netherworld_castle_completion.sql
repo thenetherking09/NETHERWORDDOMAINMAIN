@@ -1164,7 +1164,7 @@ for select to authenticated using (true);
 
 drop policy if exists profiles_public_read_anon on public.profiles;
 create policy profiles_public_read_anon on public.profiles
-for select to anon using (visibility_state = 'PUBLIC');
+for select to anon using (visibility_state = 'PUBLIC' and account_status = 'ACTIVE');
 
 drop policy if exists profiles_member_read on public.profiles;
 create policy profiles_member_read on public.profiles
@@ -1211,7 +1211,7 @@ for select to anon
 using (
   exists (
     select 1 from public.profiles p
-    where p.id = member_titles.member_id and p.visibility_state = 'PUBLIC'
+    where p.id = member_titles.member_id and p.visibility_state = 'PUBLIC' and p.account_status = 'ACTIVE'
   )
 );
 
