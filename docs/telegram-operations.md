@@ -50,7 +50,7 @@ The bot cannot read personal DMs between other Telegram users, chats it has not 
 
 ## Owner notifications
 
-Each relevant event is sent to the configured owner chat with sender, source chat, message ID, message text/caption and media type. The original media remains in Telegram; the stored file ID can be used for an authorized follow-up workflow.
+Each relevant event is sent to the configured owner chat with sender, source chat, message ID, message text/caption and media type. For media submissions, the bot also attempts to copy the original Telegram message into the configured owner chat. If Telegram restricts copying from a source chat, the event and file ID remain recorded for authorized follow-up. Media bytes are not downloaded to the Castle server.
 
 ## Backup repository
 
