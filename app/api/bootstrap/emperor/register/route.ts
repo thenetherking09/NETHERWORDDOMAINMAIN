@@ -17,6 +17,29 @@ function accountEmail(signet: string): string {
   return `signet-${digest}@accounts.netherworld.invalid`;
 }
 
+async function notifySovereign() {
+  const token = process.env.TELEGRAM_TOKEN;
+  const chatId = process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
+  try {
+    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: "👑 <b>The Emperor has entered Netherworld Castle</b>\\nSignet: " + EMPEROR_SIGNET + "\\nTime: " + new Date().toISOString(),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) console.error("Emperor Telegram notification failed:", response.status);
+  } catch (error) {
+    console.error("Emperor Telegram notification could not be delivered:", error);
+  }
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
@@ -105,6 +128,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: conflict ? "Sovereign authority has already been initialized." : "The one-time sovereign appointment failed. The incomplete account was rolled back." }, { status: conflict ? 409 : 500 });
   }
 
+  await notifySovereign();
   const supabase = await createClient();
   const { error: sessionError } = await supabase.auth.signInWithPassword({ email, password });
   if (sessionError) {
