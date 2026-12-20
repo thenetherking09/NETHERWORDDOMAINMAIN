@@ -23,7 +23,7 @@ export default async function CastleLayout({
     <>
       {children}
       <AmbientAudioDock
-        enabled={member.ambientAudioEnabled}
+        enabled={member.ambientAudioEnabled && member.globalAudioEnabled}
         initialVolume={member.masterVolume}
         initialLevels={member.ambienceLevels}
       />
