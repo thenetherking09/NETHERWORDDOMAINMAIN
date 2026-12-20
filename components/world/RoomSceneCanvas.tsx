@@ -57,10 +57,14 @@ export function RoomSceneCanvas({
   roomName,
   floor,
   description,
+  navigationMode,
+  reducedMotion,
 }: {
   roomName: string;
   floor: string;
   description: string;
+  navigationMode: "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
+  reducedMotion: boolean;
 }) {
   const [movement, setMovement] = useState<MovementVector>({ x: 0, z: 0 });
   const stopMovement = () => setMovement({ x: 0, z: 0 });
@@ -70,7 +74,12 @@ export function RoomSceneCanvas({
     <section className="room-scene-shell" aria-label={`${roomName} 3D room`}>
       <div className="room-scene-canvas">
         <SceneErrorBoundary fallback={fallback}>
-          <Scene3D floor={floor} movement={movement} />
+          <Scene3D
+            floor={floor}
+            movement={movement}
+            navigationMode={navigationMode}
+            reducedMotion={reducedMotion}
+          />
         </SceneErrorBoundary>
       </div>
 
@@ -78,7 +87,15 @@ export function RoomSceneCanvas({
         <p className="eyebrow">{floor} FLOOR · SPATIAL ROOM</p>
         <h1>{roomName}</h1>
         <p>{description}</p>
-        <span className="room-location-id">CLICK OR TAP THE FLOOR TO MOVE · WASD / ARROWS TO WALK</span>
+        <span className="room-location-id">
+          {navigationMode === "KEYBOARD"
+            ? "WASD / ARROWS TO WALK"
+            : navigationMode === "CLICK_TO_MOVE"
+              ? "CLICK OR TAP THE FLOOR TO MOVE"
+              : navigationMode === "TOUCH"
+                ? "TAP THE FLOOR OR USE TOUCH CONTROLS"
+                : "CLICK / TAP TO MOVE · WASD / ARROWS TO WALK"}
+        </span>
       </div>
 
       <div className="room-scene-bottom-note">
@@ -87,6 +104,7 @@ export function RoomSceneCanvas({
         <span>TOUCH ADAPTIVE</span>
       </div>
 
+      {navigationMode === "TOUCH" || navigationMode === "ADAPTIVE" ? (
       <div className="mobile-movement-pad" aria-label="Touch movement controls">
         <button
           type="button"
@@ -123,6 +141,7 @@ export function RoomSceneCanvas({
           >→</button>
         </div>
       </div>
+      ) : null}
     </section>
   );
 }
