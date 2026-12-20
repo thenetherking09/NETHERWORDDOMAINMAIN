@@ -4173,3 +4173,41 @@ a.doorway-link:hover {
 .telegram-signin iframe {
   max-width: 100%;
 }
+
+
+.telegram-signin .signet-name-label {
+  width: 100%;
+  text-align: left;
+  color: #c5b697;
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+.telegram-signin .signet-name-label .auth-input {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 2px;
+  padding: 13px 14px;
+  border-color: rgba(196, 165, 111, .48);
+  background: #080809;
+  color: #f0e6d5;
+  font-size: 16px;
+  pointer-events: auto;
+  user-select: text;
+}
+
+.telegram-signin .signet-name-label .auth-input::placeholder {
+  color: #71695e;
+}
+
+.telegram-signin .signet-name-label .auth-input:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.signet-name-help {
+  width: 100%;
+  margin: -8px 0 12px;
+  text-align: left;
+}
