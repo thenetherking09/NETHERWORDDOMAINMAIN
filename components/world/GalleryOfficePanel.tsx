@@ -16,6 +16,7 @@ const errors: Record<string, string> = {
   "invalid-media": "Choose an image or video up to 50 MB and provide a title no longer than 180 characters.",
   "media-upload-failed": "The media upload failed. Confirm the castle-media Storage bucket and its upload policy.",
   "media-record-failed": "The file uploaded but its media record could not be created.",
+  "gallery-permission-required": "Only ADMIN_GALLERY or sovereign authority may register castle gallery media.",
   "invalid-exhibit": "Check the gallery corridor, media asset and exhibit fields.",
   "media-asset-unavailable": "The selected media asset is unavailable to this authorized office.",
   "exhibit-create-failed": "The exhibit could not be created. Confirm ADMIN_GALLERY.",
