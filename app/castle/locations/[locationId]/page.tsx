@@ -12,6 +12,7 @@ import { ProfileChamberPanel } from "@/components/world/ProfileChamberPanel";
 import { PersonalCollectionsPanel } from "@/components/world/PersonalCollectionsPanel";
 import { PersonalChroniclePanel } from "@/components/world/PersonalChroniclePanel";
 import { PersonalArchivePanel } from "@/components/world/PersonalArchivePanel";
+import { ImperialChamberPanel } from "@/components/world/ImperialChamberPanel";
 import { ConnectionChamberPanel } from "@/components/world/ConnectionChamberPanel";
 import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
 import { BroadcastOfficePanel } from "@/components/world/BroadcastOfficePanel";
@@ -157,6 +158,18 @@ export default async function CastleRoomPage({ params, searchParams }: RoomPageP
         memberTitle={member.titleDisplay}
         accessibleDestinations={accessibleDestinations}
       />
+
+      {locationId === "THIRD_IMPERIAL_CHAMBER" ||
+      locationId === "THIRD_EMPRESS_CHAMBER" ||
+      locationId === "THIRD_IMPERIAL_COUNCIL" ? (
+        <ImperialChamberPanel
+          supabase={supabase}
+          memberId={member.memberId}
+          memberTitle={member.titleDisplay}
+          sovereign={member.sovereign}
+          locationId={locationId}
+        />
+      ) : null}
 
       {locationId === "THIRD_REALM_CONTROL" || locationId === "THIRD_REALM_CONTROL_CONSOLE" ? (
         <RealmControlPanel
