@@ -3610,3 +3610,197 @@ a.doorway-link:hover {
   .gallery-admin-card .administration-form { grid-template-columns: 1fr; }
   .gallery-admin-card .administration-form > button { width: 100%; }
 }
+
+
+.chamber-admin-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.chamber-admin-row {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid rgba(196,165,111,.18);
+  background: rgba(11,10,11,.82);
+}
+
+.chamber-admin-row > div > span {
+  color: #9a8867;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+
+.chamber-admin-row h3 {
+  margin: 7px 0;
+  color: #dfd1ba;
+  font: 20px Georgia, "Times New Roman", serif;
+}
+
+.chamber-admin-row p {
+  margin: 0;
+  color: #918678;
+  font-size: 9px;
+}
+
+.chamber-admin-row form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.chamber-admin-row label {
+  display: grid;
+  gap: 6px;
+  color: #b7a78f;
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.chamber-admin-row select {
+  min-height: 34px;
+  padding: 6px;
+  border: 1px solid rgba(196,165,111,.24);
+  background: #090809;
+  color: #d9cbb2;
+  font-size: 9px;
+}
+
+.chamber-admin-row button,
+.gallery-item-admin-form button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid rgba(196,165,111,.36);
+  background: rgba(95,70,42,.16);
+  color: #d9c49e;
+  cursor: pointer;
+  font-size: 8px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.atmosphere-admin-form .atmosphere-audio-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+}
+
+.atmosphere-audio-check input { width: 16px; min-height: 16px; accent-color: #b99968; }
+
+.user-registry-summary,
+.statistics-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.user-registry-summary > div,
+.statistics-summary > div {
+  display: grid;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid rgba(196,165,111,.18);
+  background: rgba(11,10,11,.82);
+}
+
+.user-registry-summary span,
+.statistics-summary span {
+  color: #9b8968;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+
+.user-registry-summary strong,
+.statistics-summary strong {
+  color: #e0d1b8;
+  font: 28px Georgia, "Times New Roman", serif;
+}
+
+.user-registry-list {
+  display: grid;
+  gap: 8px;
+}
+
+.user-registry-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid rgba(196,165,111,.15);
+  background: rgba(11,10,11,.78);
+}
+
+.user-registry-list article > div > span {
+  color: #9a8868;
+  font-size: 8px;
+  letter-spacing: .12em;
+}
+
+.user-registry-list h3 {
+  margin: 7px 0;
+  color: #e0d2bb;
+  font: 18px Georgia, "Times New Roman", serif;
+}
+
+.user-registry-list p {
+  margin: 0;
+  color: #968b7a;
+  font-size: 9px;
+}
+
+.user-registry-signet {
+  color: #b7a17d;
+  font-size: 9px;
+}
+
+.statistics-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.statistics-columns > div {
+  padding: 18px;
+  border: 1px solid rgba(196,165,111,.18);
+  background: rgba(11,10,11,.82);
+}
+
+.statistics-columns h3 {
+  margin: 0 0 14px;
+  color: #dfd1ba;
+  font: 21px Georgia, "Times New Roman", serif;
+}
+
+.statistics-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgba(196,165,111,.12);
+  color: #a99c88;
+  font-size: 9px;
+}
+
+.statistics-row strong {
+  color: #d5c29f;
+  font-weight: 500;
+}
+
+@media (max-width: 850px) {
+  .chamber-admin-row form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chamber-admin-row form button { min-height: 36px; }
+}
+@media (max-width: 650px) {
+  .user-registry-summary,
+  .statistics-summary { grid-template-columns: 1fr; }
+  .statistics-columns { grid-template-columns: 1fr; }
+  .user-registry-list article { align-items: flex-start; flex-direction: column; }
+  .chamber-admin-row form { grid-template-columns: 1fr; }
+}
