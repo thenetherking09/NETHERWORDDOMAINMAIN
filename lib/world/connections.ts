@@ -108,12 +108,37 @@ for (const connection of WORLD_CONNECTIONS) {
   connectionIds.add(connection.id);
 }
 
-export function getAdjacentConnections(locationId: string): WorldConnection[] {
-  return WORLD_CONNECTIONS.filter(
+function isMemberChamberId(locationId: string): boolean {
+  return /^MEMBER_CHAMBER:[a-zA-Z0-9-]+$/.test(locationId);
+}
+
+export function getAdjacentConnections(
+  locationId: string,
+  memberChamberId?: string,
+): WorldConnection[] {
+  const adjacent = WORLD_CONNECTIONS.filter(
     (connection) =>
       connection.from === locationId ||
       (connection.twoWay && connection.to === locationId),
   );
+
+  if (memberChamberId && isMemberChamberId(memberChamberId)) {
+    const chamberConnection: WorldConnection = {
+      id: `BASEMENT_TO_MEMBER_CHAMBER_${memberChamberId.slice("MEMBER_CHAMBER:".length)}`,
+      from: "BASEMENT_MAIN_CORRIDOR",
+      to: memberChamberId,
+      doorId: `DOOR_MEMBER_CHAMBER_${memberChamberId.slice("MEMBER_CHAMBER:".length)}`,
+      movement: "DOOR",
+      transition: "BOTH",
+      twoWay: true,
+    };
+    if (
+      locationId === chamberConnection.from ||
+      locationId === chamberConnection.to
+    ) adjacent.push(chamberConnection);
+  }
+
+  return adjacent;
 }
 
 /**
@@ -125,7 +150,9 @@ export function findWorldRoute(
   destinationId: string,
   canPreviewDestination: (locationId: string) => boolean,
 ): string[] | null {
-  if (!knownLocationIds.has(startId) || !knownLocationIds.has(destinationId)) return null;
+  const memberChamberId = [startId, destinationId].find(isMemberChamberId);
+  const isKnown = (id: string) => knownLocationIds.has(id) || isMemberChamberId(id);
+  if (!isKnown(startId) || !isKnown(destinationId)) return null;
   if (startId === destinationId) return [startId];
 
   const queue: string[][] = [[startId]];
@@ -136,7 +163,7 @@ export function findWorldRoute(
     if (!path) continue;
     const current = path[path.length - 1];
 
-    for (const edge of getAdjacentConnections(current)) {
+    for (const edge of getAdjacentConnections(current, memberChamberId)) {
       const next = edge.from === current ? edge.to : edge.from;
       if (visited.has(next) || !canPreviewDestination(next)) continue;
       const nextPath = [...path, next];
