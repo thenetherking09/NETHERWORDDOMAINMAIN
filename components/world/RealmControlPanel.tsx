@@ -90,7 +90,7 @@ export async function RealmControlPanel({
         <>
           <div className="realm-permission-grant">
             <h3>Delegate an Administrative Permission</h3>
-            <p>Delegation does not change the member's title, floor, chamber or sovereign status. The Emperor remains the sole authority for these assignments.</p>
+            <p>Delegation does not change the member&apos;s title, floor, chamber or sovereign status. The Emperor remains the sole authority for these assignments.</p>
             <form action={setMemberPermissionAction} className="administration-form">
               <label><span>Active member</span><select name="memberId" defaultValue="" required><option value="" disabled>Select a member</option>{(profiles ?? []).map((profile) => <option value={profile.id} key={profile.id}>{profile.display_name}</option>)}</select></label>
               <label><span>Permission</span><select name="permissionCode" defaultValue="" required><option value="" disabled>Select permission</option>{(permissions ?? []).map((permission) => <option value={permission.permission_code} key={permission.permission_code}>{permission.permission_code} · {permission.description}</option>)}</select></label>
