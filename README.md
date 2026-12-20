@@ -7,8 +7,8 @@ An immersive, cinematic Gothic castle experience. The castle is the entire world
 - Next.js 16.5.3
 - React 19.3.1
 - TypeScript
-- Supabase (PostgreSQL, Auth and Storage; SSR authentication integrated, schema pending manual installation)
-- Vercel (deployment; new project to be linked)
+- Supabase (PostgreSQL 17, Auth, Storage and SSR authentication; canonical schema installed and reconciled)
+- Vercel (deployment target; deployment intentionally remains operator-controlled)
 
 ## Requirements
 
@@ -49,17 +49,21 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] One-time secret-protected sovereign bootstrap endpoint
 - [x] Build a resumable, dry-run-first importer for the legacy OTM image and Git LFS video archive (actual transfer remains an operator-run step)
 - [x] Connect sovereign lighting, time-of-day, fog and weather profiles to the live 3D renderer
+- [x] Canonical 39-table PostgreSQL schema installed in the configured Supabase project
+- [x] All 39 public tables protected by RLS; security and performance advisors clean at last check
+- [x] Exactly ten gallery corridors, eight nobility ranks, 17 titles, nine granular admin permissions and 24 capacity configurations seeded
+- [x] Private one-time sovereign bootstrap implementation; service-role-only public RPC wrapper
 - [x] Automated PostgreSQL schema/RLS assertions
 - [x] Production-server HTTP security smoke tests
 - [x] Desktop and mobile Chromium browser acceptance tests for Signet entry, route protection and responsive layout
-- [ ] Link a new Vercel project and deploy
+- [ ] Operator configures Vercel environment variables and deploys
 
-The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned as Commoner with a personal chamber; registration never grants sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. Protected room access and administrative actions are checked server-side and again by database row-level security or guarded database procedures.
+The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned as Commoner with a personal chamber; registration never grants sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. The public bootstrap RPC is invoker-only and executable solely by `service_role`; its implementation resides in the private schema. Protected room access and administrative actions are checked server-side and again by database row-level security or guarded database procedures.
 
 
 ## Database bootstrap
 
-The consolidated SQL installation is at `database/netherworld_castle_completion.sql`. Review it and run it manually in the intended Supabase project's SQL Editor only after confirming the project reference. It creates the application schema, RLS policies, static castle registry, new-member provisioning trigger, and a private `castle-media` Storage bucket with owner-scoped upload and authorized-read policies. It does **not** create an Emperor, assign sovereign authority, or create Auth users. The CI-only PostgreSQL test harness is under `database/tests/`.
+The canonical SQL installation is at `database/netherworld_castle_completion.sql`. It is installed in the connected Supabase project (`fjipcfsdbwxtkptxsvyy`) and defines the 39-table application schema, RLS policies, static castle registry, new-member provisioning trigger, and private `castle-media` Storage bucket. The previous incompatible schema was reconciled and retired after its non-empty settings and gallery records were migrated. There are currently no Auth users or member profiles, and no Emperor has been appointed. Do not rerun the initial-install SQL against the already initialized project. The CI-only PostgreSQL test harness is under `database/tests/`.
 
 ## Legacy media archive import
 
