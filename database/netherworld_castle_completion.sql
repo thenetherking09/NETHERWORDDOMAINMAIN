@@ -591,7 +591,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog
-as $
+as $fn$
   select exists (
     select 1
     from public.authority_assignments aa
@@ -599,7 +599,7 @@ as $
       and aa.authority_code = 'SOVEREIGN'
       and aa.revoked_at is null
   );
-$;
+$fn$;
 
 create or replace function private.is_active_member()
 returns boolean
@@ -607,13 +607,13 @@ language sql
 stable
 security definer
 set search_path = pg_catalog
-as $
+as $fn$
   select exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid())
       and p.account_status = 'ACTIVE'
   );
-$;
+$fn$;
 
 create or replace function private.owns_chamber(p_chamber_id uuid)
 returns boolean
@@ -688,10 +688,10 @@ language sql
 stable
 security definer
 set search_path = pg_catalog
-as $
+as $fn$
   select (select private.is_active_member())
     and (select private.can_access_chamber(p_chamber_id));
-$;
+$fn$;
 
 revoke all on function public.can_access_chamber(uuid) from public, anon;
 grant execute on function public.can_access_chamber(uuid) to authenticated;
@@ -755,7 +755,7 @@ returns void
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $fn$
 begin
   if p_member_id is null or not exists (
     select 1 from public.profiles p
@@ -796,7 +796,7 @@ begin
     p_member_id, 'emperor', 'emperor', 'male', true, p_member_id, 'One-time founder bootstrap'
   );
 end;
-$;
+$fn$;
 
 revoke all on function public.bootstrap_sovereign(uuid) from public, anon, authenticated;
 grant execute on function public.bootstrap_sovereign(uuid) to service_role;
@@ -1955,7 +1955,7 @@ with check (owner_id = (select auth.uid()));
 
 -- Restrictive active-account gate: a suspended or banned member can still
 -- inspect their own profile, but cannot use any other authenticated table.
-do $
+do $block$
 declare
   t record;
 begin
@@ -1975,7 +1975,7 @@ begin
     );
   end loop;
 end;
-$;
+$block$;
 
 -- ---------------------------------------------------------------------------
 -- DATA API GRANTS: EXPLICIT, MINIMUM REQUIRED ACCESS
