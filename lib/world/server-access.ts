@@ -27,6 +27,10 @@ export interface MemberContext {
   globalAudioEnabled: boolean;
   masterVolume: number;
   ambienceLevels: AmbienceLevels;
+  lightingProfile: "MOONLIT" | "TORCHLIT" | "CANDLELIT" | "IMPERIAL" | "CUSTOM";
+  weatherProfile: "CLEAR" | "MIST" | "FOG" | "RAIN";
+  timeOfDay: "DAWN" | "DAY" | "DUSK" | "NIGHT";
+  fogDensity: number;
   colorContrast: "STANDARD" | "HIGH";
   textScale: "NORMAL" | "LARGE" | "EXTRA_LARGE";
 }
@@ -110,7 +114,7 @@ export async function loadMemberContext(
         .maybeSingle(),
       supabase
         .from("atmosphere_settings")
-        .select("global_audio_enabled")
+        .select("lighting_profile, weather_profile, time_of_day, fog_density, global_audio_enabled")
         .eq("singleton", true)
         .maybeSingle(),
     ]);
@@ -164,6 +168,13 @@ export async function loadMemberContext(
     globalAudioEnabled: atmosphereResult.data?.global_audio_enabled ?? false,
     masterVolume: Number(preferencesResult.data?.master_volume ?? 0.35),
     ambienceLevels: normalizeAmbienceLevels(preferencesResult.data?.ambience_levels),
+    lightingProfile:
+      (atmosphereResult.data?.lighting_profile as MemberContext["lightingProfile"]) ?? "MOONLIT",
+    weatherProfile:
+      (atmosphereResult.data?.weather_profile as MemberContext["weatherProfile"]) ?? "FOG",
+    timeOfDay:
+      (atmosphereResult.data?.time_of_day as MemberContext["timeOfDay"]) ?? "NIGHT",
+    fogDensity: Number(atmosphereResult.data?.fog_density ?? 0.25),
     colorContrast:
       (preferencesResult.data?.color_contrast as MemberContext["colorContrast"]) ??
       "STANDARD",
