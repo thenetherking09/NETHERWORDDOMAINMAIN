@@ -94,9 +94,8 @@ function createLoop(key: AmbienceKey, context: AudioContext, destination: AudioN
     nodes.push(source, filter);
   }
 
-  handlesRef.current.set(key, { nodes, gain });
-  }
-
+  return { nodes, gain };
+}
 
 export function AmbientAudioDock({
   enabled,
