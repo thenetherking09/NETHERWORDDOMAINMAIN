@@ -21,6 +21,9 @@ interface SceneProps {
   navigationMode: NavigationMode;
   reducedMotion: boolean;
   lightingProfile: LightingProfile;
+  galleryPrimaryAccent?: string;
+  gallerySecondaryAccent?: string;
+  isHallOfFame?: boolean;
   weatherProfile: WeatherProfile;
   timeOfDay: TimeOfDay;
   fogDensity: number;
@@ -96,17 +99,25 @@ function Architecture({
   reducedMotion,
   lightingProfile,
   torchIntensity,
+  galleryPrimaryAccent,
+  gallerySecondaryAccent,
+  isHallOfFame,
 }: {
   floor: string;
   reducedMotion: boolean;
   lightingProfile: LightingProfile;
   torchIntensity: number;
+  galleryPrimaryAccent?: string;
+  gallerySecondaryAccent?: string;
+  isHallOfFame?: boolean;
 }) {
   const accent =
-    lightingProfile === "IMPERIAL" || floor === "THIRD" ? "#e2b96e" :
+    galleryPrimaryAccent ??
+    (lightingProfile === "IMPERIAL" || floor === "THIRD" ? "#e2b96e" :
     floor === "SECOND" ? "#b39ad5" :
     floor === "BASEMENT" ? "#8b9aa6" :
-    "#d89a55";
+    "#d89a55");
+  const windowAccent = gallerySecondaryAccent ?? (floor === "THIRD" ? "#6b5837" : "#303b4b");
 
   return (
     <group>
@@ -176,7 +187,7 @@ function Architecture({
         <group key={`window-${x}`} position={[x, 3.4, -14.58]}>
           <mesh>
             <boxGeometry args={[1.45, 3.2, 0.08]} />
-            <meshStandardMaterial color={floor === "THIRD" ? "#6b5837" : "#303b4b"} emissive={floor === "THIRD" ? "#382816" : "#172437"} emissiveIntensity={0.55} roughness={0.5} />
+            <meshStandardMaterial color={windowAccent} emissive={windowAccent} emissiveIntensity={gallerySecondaryAccent ? 0.12 : 0.55} roughness={0.5} />
           </mesh>
           <mesh position={[0, 0, 0.06]}>
             <boxGeometry args={[0.055, 3.25, 0.06]} />
@@ -194,7 +205,7 @@ function Architecture({
         <group key={`banner-${x}`} position={[x, 4.45, -13.8]}>
           <mesh>
             <planeGeometry args={[1.25, 2.25]} />
-            <meshStandardMaterial color={floor === "THIRD" ? "#5a4325" : "#431b22"} roughness={0.95} side={THREE.DoubleSide} />
+            <meshStandardMaterial color={galleryPrimaryAccent ?? (floor === "THIRD" ? "#5a4325" : "#431b22")} roughness={0.95} side={THREE.DoubleSide} />
           </mesh>
           <mesh position={[0, 1.17, 0]}>
             <boxGeometry args={[1.38, 0.09, 0.09]} />
@@ -228,6 +239,30 @@ function Architecture({
         })}
       </group>
 
+      {isHallOfFame ? (
+        <group>
+          {[-5.2, 0, 5.2].map((x) => (
+            <group key={`hall-pedestal-${x}`} position={[x, 0, -5.5]}>
+              <mesh position={[0, 0.42, 0]} castShadow>
+                <boxGeometry args={[1.45, 0.84, 1.15]} />
+                <meshStandardMaterial color="#30271d" roughness={0.76} />
+              </mesh>
+              <mesh position={[0, 0.88, 0]}>
+                <boxGeometry args={[1.58, 0.12, 1.28]} />
+                <meshStandardMaterial color="#b99a60" metalness={0.62} roughness={0.4} />
+              </mesh>
+              <mesh position={[0, 1.38, 0]}>
+                <boxGeometry args={[0.82, 0.82, 0.72]} />
+                <meshStandardMaterial color="#d9c9a5" roughness={0.68} />
+              </mesh>
+              <mesh position={[0, 1.9, 0]}>
+                <sphereGeometry args={[0.32, 12, 12]} />
+                <meshStandardMaterial color="#b99a60" metalness={0.55} roughness={0.42} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ) : null}
       <Torch x={-5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
       <Torch x={5.7} z={-4.4} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
       <Torch x={-5.7} z={5.5} accent={accent} reducedMotion={reducedMotion} intensity={torchIntensity} />
@@ -424,6 +459,9 @@ export function Scene3D({
   navigationMode,
   reducedMotion,
   lightingProfile,
+  galleryPrimaryAccent,
+  gallerySecondaryAccent,
+  isHallOfFame,
   weatherProfile,
   timeOfDay,
   fogDensity,
@@ -469,6 +507,9 @@ export function Scene3D({
         reducedMotion={reducedMotion}
         lightingProfile={lightingProfile}
         torchIntensity={lighting.torch}
+        galleryPrimaryAccent={galleryPrimaryAccent}
+        gallerySecondaryAccent={gallerySecondaryAccent}
+        isHallOfFame={isHallOfFame}
       />
       {!reducedMotion && weatherProfile === "MIST" ? (
         <Sparkles count={42} scale={[16, 4, 28]} size={2.2} speed={0.035} opacity={0.11} color="#aeb8c5" position={[0, 1.8, -1]} />
