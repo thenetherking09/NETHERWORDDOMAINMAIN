@@ -276,3 +276,12 @@ export async function canEnterLocation(
   if (error || !registeredLocation?.is_active) return false;
   return canEnterStaticLocation(member, locationId);
 }
+
+export function getActivePermissionGrants<T extends { expires_at: string | null }>(
+  grants: T[] | null | undefined,
+): T[] {
+  const now = Date.now();
+  return (grants ?? []).filter(
+    (grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > now,
+  );
+}
