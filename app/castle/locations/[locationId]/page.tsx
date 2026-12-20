@@ -1,0 +1,170 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { hasSupabasePublicConfig } from "@/lib/supabase/env";
+import { signOutAction } from "@/app/realm/actions";
+import {
+  canEnterLocation,
+  loadMemberContext,
+} from "@/lib/world/server-access";
+import {
+  createMemberChamberLocation,
+  getWorldLocation,
+} from "@/lib/world/locations";
+import { getAdjacentConnections } from "@/lib/world/connections";
+
+export const dynamic = "force-dynamic";
+
+type RoomPageProps = {
+  params: Promise<{ locationId: string }>;
+};
+
+const FLOOR_NAMES: Record<string, string> = {
+  ENTRANCE: "The Outer Gate",
+  BASEMENT: "The Chamber of Souls",
+  FIRST: "The First Floor",
+  SECOND: "The Second Floor",
+  THIRD: "The Third Floor",
+};
+
+const ROOM_DESCRIPTIONS: Record<string, string> = {
+  FIRST_GRAND_HALL: "A vast reception hall beneath towering Gothic arches. The public heart of the castle and the point from which its inner routes unfold.",
+  FIRST_GUEST_HALL: "A reception chamber for visitors, orientation and public information.",
+  FIRST_ROYAL_REGISTRY: "The public register of recognized members, titles and the order of the domain.",
+  FIRST_ORACLE_WALKWAY: "A quiet corridor leading to the Oracle chambers. No quests, tribute or expedition systems exist here.",
+  FIRST_ENVOY_WALKWAY: "A diplomatic passage connecting the castle's community and social chambers.",
+  FIRST_COMMUNITY_HALL: "A shared hall for member discussion, announcements and community gatherings.",
+  SECOND_GALLERY_CONCOURSE: "A long gallery passage from which the ten permanent exhibition corridors can be entered.",
+  SECOND_GALLERY_HALL_OF_FAME: "The highest gallery of distinction, appointed with gold, ivory, dark wood, statues and commemorative plaques.",
+  THIRD_IMPERIAL_SANCTUM: "The sovereign heart of the domain. Its doors answer only to the Emperor's authority.",
+  THIRD_IMPERIAL_CHAMBER: "The private imperial chamber, protected by sovereign access rules.",
+  THIRD_EMPRESS_CHAMBER: "The Empress's appointed private chamber. Its title grants chamber access, not sovereign authority.",
+};
+
+export default async function CastleRoomPage({ params }: RoomPageProps) {
+  if (!hasSupabasePublicConfig()) redirect("/realm");
+
+  const { locationId } = await params;
+  const supabase = await createClient();
+  const { data: { claims } } = await supabase.auth.getClaims();
+  if (!claims?.sub) redirect("/realm");
+
+  const member = await loadMemberContext(supabase, claims.sub);
+  if (!member || !member.accountActive) redirect("/castle");
+
+  const accessible = await canEnterLocation(supabase, member, locationId);
+  if (!accessible) notFound();
+
+  const isMemberChamber = locationId.startsWith("MEMBER_CHAMBER:");
+  const ownerId = isMemberChamber
+    ? locationId.slice("MEMBER_CHAMBER:".length)
+    : undefined;
+  const location = isMemberChamber
+    ? ownerId
+      ? createMemberChamberLocation(ownerId)
+      : undefined
+    : getWorldLocation(locationId);
+
+  if (!location) notFound();
+
+  const dynamicChamberId = isMemberChamber
+    ? locationId
+    : `MEMBER_CHAMBER:${member.memberId}`;
+
+  const adjacent = getAdjacentConnections(locationId, dynamicChamberId);
+  const adjacentResults = await Promise.all(
+    adjacent.map(async (connection) => {
+      const nextId =
+        connection.from === locationId ? connection.to : connection.from;
+      return {
+        connection,
+        nextId,
+        accessible: await canEnterLocation(supabase, member, nextId),
+      };
+    }),
+  );
+
+  return (
+    <main className="room-page">
+      <header className="castle-topbar room-topbar">
+        <Link className="castle-wordmark" href="/castle">NETHERWORLD DOMAIN</Link>
+        <div className="castle-member-strip">
+          <span>{member.titleDisplay}</span>
+          <span className="castle-strip-divider" />
+          <strong>{member.displayName}</strong>
+        </div>
+        <form action={signOutAction}>
+          <button className="castle-signout" type="submit">Release Signet</button>
+        </form>
+      </header>
+
+      <div className={`room-stage room-floor-${location.floor.toLowerCase()}`}>
+        <div className="room-atmosphere" aria-hidden="true" />
+        <div className="room-arch room-arch-back" aria-hidden="true" />
+        <div className="room-arch room-arch-front" aria-hidden="true" />
+        <div className="room-pillar room-pillar-left" aria-hidden="true" />
+        <div className="room-pillar room-pillar-right" aria-hidden="true" />
+        <div className="room-torch room-torch-left" aria-hidden="true" />
+        <div className="room-torch room-torch-right" aria-hidden="true" />
+        <div className="room-stage-copy">
+          <p className="eyebrow">{FLOOR_NAMES[location.floor]} · {location.kind.toUpperCase()}</p>
+          <h1>{location.name.split(" ").map((part, index) => (
+            <span key={`${part}-${index}`}>{part} </span>
+          ))}</h1>
+          <p>
+            {ROOM_DESCRIPTIONS[location.id] ??
+              (isMemberChamber
+                ? ownerId === member.memberId
+                  ? "Your private chamber. Personal records and saved content remain scoped to your own member identity."
+                  : "A resident's chamber. Only content explicitly shared with your identity may be revealed."
+                : "This room is registered within the castle's canonical world. Its feature contents are being connected to the shared domain services.")}
+          </p>
+          <span className="room-location-id">{location.id}</span>
+        </div>
+        <div className="room-stage-floor" aria-hidden="true" />
+      </div>
+
+      <section className="room-navigation">
+        <div className="castle-section-heading">
+          <div>
+            <p className="eyebrow">REGISTERED DOORWAYS</p>
+            <h2>Adjacent Chambers</h2>
+          </div>
+          <Link className="text-link" href="/castle">Open Castle Directory</Link>
+        </div>
+        <div className="doorway-list">
+          {adjacentResults.map(({ connection, nextId, accessible: canEnter }) => {
+            const nextLocation = getWorldLocation(nextId);
+            const nextName = nextLocation?.name ?? "Personal Chamber";
+            return canEnter ? (
+              <Link
+                className="doorway-link"
+                key={connection.id}
+                href={`/castle/locations/${encodeURIComponent(nextId)}`}
+              >
+                <span className="doorway-type">{connection.movement}</span>
+                <strong>{nextName}</strong>
+                <span className="doorway-state">OPEN TO YOU ↗</span>
+              </Link>
+            ) : (
+              <div className="doorway-link doorway-locked" key={connection.id}>
+                <span className="doorway-type">{connection.movement}</span>
+                <strong>{nextName}</strong>
+                <span className="doorway-state">SEALED</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="room-navigation-note">
+          Directory travel and physical doorways use the same registered destinations.
+          A sealed doorway cannot be bypassed by a direct URL.
+        </p>
+      </section>
+
+      <footer className="castle-footer">
+        <span>LOCATION {location.id}</span>
+        <span>SERVER-SIDE ACCESS VERIFIED</span>
+      </footer>
+    </main>
+  );
+}
