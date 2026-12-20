@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type TelegramAuthData = {
   id: number;
@@ -24,11 +24,19 @@ export function TelegramSignIn({ botUsername }: Props) {
   const [signetName, setSignetName] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [widgetReady, setWidgetReady] = useState(false);
+  const [widgetAttempt, setWidgetAttempt] = useState(0);
   const signetNameRef = useRef("");
   const busyRef = useRef(false);
+  const mountRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!botUsername) return;
+    if (!botUsername || !mountRef.current) return;
+
+    let active = true;
+    setWidgetReady(false);
+    setStatus("");
+    mountRef.current.replaceChildren();
 
     window.onTelegramAuth = async (user) => {
       const chosenSignet = signetNameRef.current.trim();
@@ -58,25 +66,37 @@ export function TelegramSignIn({ botUsername }: Props) {
       }
     };
 
-    const scriptId = "telegram-login-widget";
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement("script");
-      script.id = scriptId;
-      script.src = "https://telegram.org/js/telegram-widget.js?22";
-      script.async = true;
-      script.setAttribute("data-telegram-login", botUsername);
-      script.setAttribute("data-size", "large");
-      script.setAttribute("data-radius", "2");
-      script.setAttribute("data-userpic", "false");
-      script.setAttribute("data-request-access", "write");
-      script.setAttribute("data-onauth", "onTelegramAuth(user)");
-      document.getElementById("telegram-signin-mount")?.appendChild(script);
-    }
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://telegram.org/js/telegram-widget.js?22";
+    script.setAttribute("data-telegram-login", botUsername);
+    script.setAttribute("data-size", "large");
+    script.setAttribute("data-radius", "4");
+    script.setAttribute("data-userpic", "false");
+    script.setAttribute("data-request-access", "write");
+    script.setAttribute("data-onauth", "onTelegramAuth(user)");
+    script.onload = () => {
+      if (active) setWidgetReady(true);
+    };
+    script.onerror = () => {
+      if (active) {
+        setWidgetReady(false);
+        setStatus("Telegram's sign-in button could not load. Check the bot domain in BotFather, then select Retry Telegram sign-in.");
+      }
+    };
+    mountRef.current.appendChild(script);
 
     return () => {
+      active = false;
       delete window.onTelegramAuth;
+      mountRef.current?.replaceChildren();
     };
-  }, [botUsername]);
+  }, [botUsername, widgetAttempt]);
+
+  const retryWidget = useCallback(() => {
+    setStatus("Reloading Telegram sign-in…");
+    setWidgetAttempt((attempt) => attempt + 1);
+  }, []);
 
   if (!botUsername) {
     return (
@@ -112,7 +132,19 @@ export function TelegramSignIn({ botUsername }: Props) {
       <p className="auth-note signet-name-help">
         This is the name displayed on your Castle identity. You can type it yourself.
       </p>
-      <div id="telegram-signin-mount" />
+
+      <div className="telegram-login-area" aria-live="polite">
+        <div ref={mountRef} id="telegram-signin-mount" />
+        <button
+          className="auth-button telegram-widget-retry"
+          type="button"
+          onClick={retryWidget}
+          disabled={busy}
+        >
+          {widgetReady ? "Reload Telegram sign-in" : "Retry Telegram sign-in"}
+        </button>
+      </div>
+
       {busy ? <span className="auth-note" role="status">Verifying your identity…</span> : null}
       {status && !busy ? <p className="auth-error" role="alert">{status}</p> : null}
       <noscript>Enable JavaScript to enter with Telegram.</noscript>
