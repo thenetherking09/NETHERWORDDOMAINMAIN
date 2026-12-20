@@ -24,7 +24,7 @@ npm run dev
 
 Open http://localhost:3000.
 
-Before deployment, configure environment variables using the names in `.env.example`. Never commit real secrets.
+Before deployment, configure environment variables using the names in `.env.example`. Prefer the Supabase publishable key and server-only secret key; legacy anon/service_role keys are listed only for compatibility with existing backups. Never commit real secrets.
 
 ## Current implementation status
 
