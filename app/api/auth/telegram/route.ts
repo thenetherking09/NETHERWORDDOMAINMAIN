@@ -93,7 +93,8 @@ export async function POST(request: NextRequest) {
   try {
     const payload = await request.json() as Record<string, unknown>;
     signetName = safeText(payload.signet_name, 80).replace(/[\\u0000-\\u001f\\u007f]/g, "");
-    const { signet_name: _signetName, ...telegramPayload } = payload;
+    const telegramPayload = { ...payload };
+    delete telegramPayload.signet_name;
     user = telegramPayload as unknown as TelegramUser;
   } catch {
     return NextResponse.json({ error: "Invalid Telegram response." }, { status: 400 });
