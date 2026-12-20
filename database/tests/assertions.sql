@@ -27,7 +27,11 @@ values
   ('00000000-0000-4000-8000-000000000001','first@example.test','{"display_name":"First Member"}'::jsonb),
   ('00000000-0000-4000-8000-000000000002','second@example.test','{"display_name":"Second Member"}'::jsonb);
 
-do $$
+update public.profiles
+set account_status = 'SUSPENDED'
+where id = '00000000-0000-4000-8000-000000000002';
+
+do $
 begin
   if (select count(*) from public.profiles) <> 2 then
     raise exception 'Auth user trigger did not create both member profiles.';
@@ -71,6 +75,25 @@ begin
   end if;
   if exists (select 1 from public.authority_assignments) then
     raise exception 'A new member unexpectedly received authority.';
+  end if;
+end;
+$$;
+
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+
+do $$
+begin
+  if (select count(*) from public.profiles) <> 1 then
+    raise exception 'A suspended member must still be able to inspect their own profile.';
+  end if;
+  if (select count(*) from public.world_locations) <> 0 then
+    raise exception 'A suspended member must not access authenticated castle data.';
+  end if;
+  if (select count(*) from public.member_chambers) <> 0 then
+    raise exception 'A suspended member must not access discoverable chamber metadata.';
   end if;
 end;
 $$;
