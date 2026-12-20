@@ -35,7 +35,7 @@ export async function ChamberOfficePanel({
           <article className="chamber-admin-row" key={chamber.id}>
             <div>
               <span>{chamber.theme_tier} APPEARANCE · {chamber.owner_id.slice(0, 8)}</span>
-              <h3>{nameById.get(chamber.owner_id) ?? "Private Resident"}'s Chamber</h3>
+              <h3>{nameById.get(chamber.owner_id) ?? "Private Resident"}&apos;s Chamber</h3>
               <p>Updated {new Date(chamber.updated_at).toLocaleString()}</p>
             </div>
             <form action={updateChamberConfigurationAction}>
