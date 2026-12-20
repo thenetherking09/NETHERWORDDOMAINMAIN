@@ -752,7 +752,7 @@ $$;
 -- One-time founder bootstrap. This is callable only by the server-side
 -- service_role client after the HTTP endpoint verifies the bootstrap secret,
 -- authenticated member identity, and exact sovereign signet.
-create or replace function public.bootstrap_sovereign(p_member_id uuid)
+create or replace function private.bootstrap_sovereign(p_member_id uuid)
 returns void
 language plpgsql
 security definer
@@ -799,6 +799,20 @@ begin
   );
 end;
 $fn$;
+
+revoke all on function private.bootstrap_sovereign(uuid) from public, anon, authenticated;
+grant usage on schema private to service_role;
+grant execute on function private.bootstrap_sovereign(uuid) to service_role;
+
+-- Public Data API wrapper is invoker-only and executable solely by service_role.
+create or replace function public.bootstrap_sovereign(p_member_id uuid)
+returns void
+language sql
+security invoker
+set search_path = pg_catalog
+as $bootstrap_rpc$
+  select private.bootstrap_sovereign(p_member_id);
+$bootstrap_rpc$;
 
 revoke all on function public.bootstrap_sovereign(uuid) from public, anon, authenticated;
 grant execute on function public.bootstrap_sovereign(uuid) to service_role;
