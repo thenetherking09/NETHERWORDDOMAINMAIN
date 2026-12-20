@@ -19,6 +19,16 @@ begin
   if (select rank_challenge_mode from public.realm_settings where singleton) <> 'OFF' then
     raise exception 'Rank challenge mode must default to OFF.';
   end if;
+  if (select global_audio_enabled from public.atmosphere_settings where singleton) is distinct from false then
+    raise exception 'Global ambient audio must default to disabled.';
+  end if;
+  if has_function_privilege('anon', 'public.bootstrap_sovereign(uuid)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.bootstrap_sovereign(uuid)', 'EXECUTE') then
+    raise exception 'The sovereign bootstrap function must not be callable by public or authenticated roles.';
+  end if;
+  if not has_function_privilege('service_role', 'public.bootstrap_sovereign(uuid)', 'EXECUTE') then
+    raise exception 'The server-only service role must be able to execute the bootstrap function.';
+  end if;
 end;
 $$;
 
