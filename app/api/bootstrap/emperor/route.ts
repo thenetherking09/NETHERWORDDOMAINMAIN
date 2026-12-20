@@ -68,7 +68,8 @@ export async function POST(request: NextRequest) {
   }
 
   const sessionClient = await createClient();
-  const { data: { claims }, error: claimsError } = await sessionClient.auth.getClaims();
+  const { data: claimsData, error: claimsError } = await sessionClient.auth.getClaims();
+  const claims = claimsData?.claims;
 
   if (claimsError || !claims?.sub) {
     return NextResponse.json({ error: "A verified member session is required." }, { status: 401 });
