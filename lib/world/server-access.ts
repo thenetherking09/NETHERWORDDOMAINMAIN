@@ -24,6 +24,7 @@ export interface MemberContext {
   transitionMode: "CINEMATIC" | "INSTANT" | "BOTH";
   reducedMotion: boolean;
   ambientAudioEnabled: boolean;
+  globalAudioEnabled: boolean;
   masterVolume: number;
   ambienceLevels: AmbienceLevels;
   colorContrast: "STANDARD" | "HIGH";
@@ -76,6 +77,7 @@ export async function loadMemberContext(
     permissionsResult,
     authorityResult,
     preferencesResult,
+    atmosphereResult,
   ] = await Promise.all([
       supabase
         .from("profiles")
@@ -105,6 +107,11 @@ export async function loadMemberContext(
         .from("member_preferences")
         .select("navigation_mode, transition_mode, reduced_motion, ambient_audio_enabled, master_volume, ambience_levels, color_contrast, text_scale")
         .eq("member_id", memberId)
+        .maybeSingle(),
+      supabase
+        .from("atmosphere_settings")
+        .select("global_audio_enabled")
+        .eq("singleton", true)
         .maybeSingle(),
     ]);
 
@@ -154,6 +161,7 @@ export async function loadMemberContext(
       "BOTH",
     reducedMotion: preferencesResult.data?.reduced_motion ?? false,
     ambientAudioEnabled: preferencesResult.data?.ambient_audio_enabled ?? false,
+    globalAudioEnabled: atmosphereResult.data?.global_audio_enabled ?? false,
     masterVolume: Number(preferencesResult.data?.master_volume ?? 0.35),
     ambienceLevels: normalizeAmbienceLevels(preferencesResult.data?.ambience_levels),
     colorContrast:
