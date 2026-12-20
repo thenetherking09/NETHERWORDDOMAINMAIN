@@ -113,7 +113,7 @@ export function PreferencesPanel(props: PreferencesPanelProps) {
         </label>
 
         <div className="preferences-submit">
-          <button className="auth-button" type="submit">Inscrire Preferences</button>
+          <button className="auth-button" type="submit">Seal Preferences</button>
           <p>These settings apply to your member session and do not change your rank, title or permissions.</p>
         </div>
       </form>
