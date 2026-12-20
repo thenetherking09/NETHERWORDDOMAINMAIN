@@ -49,8 +49,9 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] One-time secret-protected sovereign bootstrap endpoint
 - [x] Build a resumable, dry-run-first importer for the legacy OTM image and Git LFS video archive (actual transfer remains an operator-run step)
 - [x] Connect sovereign lighting, time-of-day, fog and weather profiles to the live 3D renderer
-- [x] Automated PostgreSQL schema/RLS assertions and production-server HTTP security smoke tests
-- [ ] Complete full browser-driven end-to-end testing
+- [x] Automated PostgreSQL schema/RLS assertions
+- [x] Production-server HTTP security smoke tests
+- [x] Desktop and mobile Chromium browser acceptance tests for Signet entry, route protection and responsive layout
 - [ ] Link a new Vercel project and deploy
 
 The Signet Portal uses Supabase SSR when environment keys are configured. New registrations are provisioned as Commoner with a personal chamber; registration never grants sovereign or administrative authority. The one-time bootstrap endpoint is `POST /api/bootstrap/emperor`; it requires a verified member session, the exact sovereign signet, a 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`, and a server-only Supabase secret key. Protected room access and administrative actions are checked server-side and again by database row-level security or guarded database procedures.
