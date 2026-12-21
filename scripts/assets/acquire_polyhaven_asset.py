@@ -28,18 +28,19 @@ def fetch_json(url: str):
         return json.loads(response.read())
 
 
-def find_gltf_entries(node, resolution):
+def find_gltf_entries(node, resolution, path=()):
     found = []
     if isinstance(node, dict):
         for key, value in node.items():
-            if key.lower() in {"gltf", "glb"} and isinstance(value, dict):
-                if "url" in value:
-                    found.append((key.lower(), value))
+            next_path = path + (str(key).lower(),)
+            if str(key).lower() in {"gltf", "glb"} and isinstance(value, dict) and "url" in value:
+                if resolution.lower() in next_path:
+                    found.append((str(key).lower(), value))
             else:
-                find_gltf_entries(value, resolution)
+                found.extend(find_gltf_entries(value, resolution, next_path))
     elif isinstance(node, list):
-        for value in node:
-            find_gltf_entries(value, resolution)
+        for index, value in enumerate(node):
+            found.extend(find_gltf_entries(value, resolution, path + (str(index),)))
     return found
 
 
