@@ -18,7 +18,7 @@ export async function GalleryCorridorPanel({
   if (corridorError || !corridor) {
     return (
       <section className="gallery-panel gallery-panel-unavailable">
-        <p className="eyebrow">SECOND FLOOR · GALLERY WING</p>
+        <p className="eyebrow">GALLERY · COLLECTIONS</p>
         <h2>Gallery record unavailable</h2>
         <p>The corridor is registered, but its display record could not be loaded.</p>
       </section>
@@ -63,12 +63,12 @@ export async function GalleryCorridorPanel({
     >
       <div className="gallery-panel-heading">
         <div>
-          <p className="eyebrow">SECOND FLOOR · PERMANENT COLLECTION</p>
+          <p className="eyebrow">GALLERY · PERMANENT COLLECTION</p>
           <h2 id="gallery-corridor-title">{corridor.display_name}</h2>
           <p>
             {corridor.prestige === "HIGHEST"
-              ? "The highest distinction in the Gallery Wing. Works displayed here are preserved as part of the Hall of Fame."
-              : "A permanent exhibition corridor within the castle's Gallery Wing."}
+              ? "The highest distinction in the Gallery. Featured works are preserved in the Hall of Fame."
+              : "A permanent collection in your Gallery."}
           </p>
         </div>
         {corridor.prestige === "HIGHEST" ? (
