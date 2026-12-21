@@ -141,6 +141,9 @@ export async function POST(request: NextRequest) {
   }
 
   const normalized = signet.toLocaleLowerCase("en-US");
+  if (mode === "register" && normalized === "netherworld domain emperor") {
+    return jsonError("That Signet is reserved for the one-time founder setup.", 403);
+  }
   const email = accountEmail(normalized);
   // Escape SQL LIKE's underscore wildcard while preserving case-insensitive Signet names.
   const signetPattern = signet.replaceAll("_", "\\_");
