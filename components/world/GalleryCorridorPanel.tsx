@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function GalleryCorridorPanel({
@@ -33,21 +33,25 @@ export async function GalleryCorridorPanel({
     .order("created_at", { ascending: false });
 
   const assetIds = (items ?? []).map((item) => item.media_asset_id);
-  const { data: assets } = assetIds.length
+  const { data: assets, error: assetsError } = assetIds.length
     ? await supabase
         .from("media_assets")
-        .select("id, storage_bucket, storage_path, media_type")
+        .select("id, storage_bucket, storage_path, media_type, processing_state")
         .in("id", assetIds)
-    : { data: [] };
+    : { data: [], error: null };
   const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
   const signedUrlById = new Map<string, string>();
+  const signedUrlErrors = new Map<string, string>();
   await Promise.all(
-    (assets ?? []).map(async (asset) => {
-      const { data } = await supabase.storage
-        .from(asset.storage_bucket)
-        .createSignedUrl(asset.storage_path, 3600);
-      if (data?.signedUrl) signedUrlById.set(asset.id, data.signedUrl);
-    }),
+    (assets ?? [])
+      .filter((asset) => asset.processing_state === "READY")
+      .map(async (asset) => {
+        const { data, error } = await supabase.storage
+          .from(asset.storage_bucket)
+          .createSignedUrl(asset.storage_path, 3600);
+        if (data?.signedUrl) signedUrlById.set(asset.id, data.signedUrl);
+        if (error) signedUrlErrors.set(asset.id, error.message);
+      }),
   );
 
   const style = {
@@ -78,7 +82,11 @@ export async function GalleryCorridorPanel({
 
       {itemsError ? (
         <p className="auth-error" role="alert">
-          Gallery items could not be retrieved. Confirm the database access policies.
+          Gallery items could not be retrieved. Check the gallery_items read policy and database connection.
+        </p>
+      ) : assetsError ? (
+        <p className="auth-error" role="alert">
+          Gallery entries were found, but their media records could not be retrieved. Check the media_assets read policy.
         </p>
       ) : items && items.length > 0 ? (
         <div className="gallery-item-grid">
@@ -88,23 +96,37 @@ export async function GalleryCorridorPanel({
                 {(() => {
                   const asset = assetById.get(item.media_asset_id);
                   const signedUrl = signedUrlById.get(item.media_asset_id);
-                  if (!asset || !signedUrl) {
+                  if (!asset) {
                     return (
-                      <div className="gallery-item-placeholder" aria-label="Media preview unavailable">
-                        <span>{String(index + 1).padStart(2, "0")}</span>
-                        <span>MEDIA UNAVAILABLE</span>
+                      <div className="gallery-item-placeholder" role="img" aria-label="Media record unavailable">
+                        <span>MEDIA RECORD MISSING</span>
+                        <small>The exhibit points to a media asset that no longer exists.</small>
                       </div>
                     );
                   }
-                  return asset.media_type === "VIDEO" ? (
-                    <video src={signedUrl} controls preload="metadata" aria-label={item.title} />
-                  ) : (
-                    <Image
+                  if (asset.processing_state !== "READY") {
+                    return (
+                      <div className="gallery-item-placeholder" role="status">
+                        <span>MEDIA PROCESSING</span>
+                        <small>This exhibit is not ready to preview yet.</small>
+                      </div>
+                    );
+                  }
+                  if (!signedUrl) {
+                    return (
+                      <div className="gallery-item-placeholder" role="img" aria-label="Media preview unavailable">
+                        <span>PREVIEW UNAVAILABLE</span>
+                        <small>{signedUrlErrors.has(asset.id)
+                          ? "Storage could not create a preview link. Check the object path and Storage read policy."
+                          : "No preview link was returned for this media file."}</small>
+                      </div>
+                    );
+                  }
+                  return (
+                    <GalleryAssetPreview
                       src={signedUrl}
                       alt={item.title}
-                      width={720}
-                      height={480}
-                      unoptimized
+                      mediaType={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"}
                     />
                   );
                 })()}
