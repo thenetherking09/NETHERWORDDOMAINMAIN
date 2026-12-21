@@ -44,9 +44,9 @@ async function notifySovereign(signet: string, event: "NEW MEMBER" | "SIGN-IN" |
       body: JSON.stringify({
         chat_id: chatId,
         text: [
-          event === "NEW MEMBER" ? "🏰 <b>New member entered Netherworld Castle</b>" :
+          event === "NEW MEMBER" ? "🏰 <b>New member entered Netherworld Netherworld Domain</b>" :
             event === "PASSWORD RECOVERED" ? "🔐 <b>Member recovered a Signet</b>" :
-              "🔑 <b>Member signed into Netherworld Castle</b>",
+              "🔑 <b>Member signed into Netherworld Netherworld Domain</b>",
           "Signet: " + escapeHtml(signet),
           "Event: " + event,
           "Time: " + new Date().toISOString(),
@@ -169,7 +169,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     if (profileLookupError) throw profileLookupError;
     if (!profile) return jsonError("Signet or credentials are incorrect.", 401);
-    if (profile.account_status !== "ACTIVE") return jsonError("This Signet is restricted. Contact an authorized Castle administrator.", 403);
+    if (profile.account_status !== "ACTIVE") return jsonError("This Signet is restricted. Contact an support.", 403);
 
     if (mode === "recover") {
       const suppliedKey = (body.recoveryKey as string).trim();
