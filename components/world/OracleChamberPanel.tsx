@@ -49,7 +49,7 @@ export async function OracleChamberPanel({
       <div className="castle-section-heading">
         <div>
           <p className="eyebrow">ORACLE · REFLECTION AND RECORD</p>
-          <h2 id="oracle-title">{isArchive ? "Oracle Archive" : "The Oracle Chamber"}</h2>
+          <h2 id="oracle-title">{isArchive ? "Oracle Archive" : "The Oracle"}</h2>
         </div>
         <span className="directory-count">PRIVATE REFLECTIONS</span>
       </div>
