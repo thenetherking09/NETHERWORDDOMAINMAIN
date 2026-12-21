@@ -20,7 +20,7 @@ export async function GalleryCorridorPanel({
       <section className="gallery-panel gallery-panel-unavailable">
         <p className="eyebrow">GALLERY · COLLECTIONS</p>
         <h2>Gallery record unavailable</h2>
-        <p>The corridor is registered, but its display record could not be loaded.</p>
+        <p>This collection's display record could not be loaded.</p>
       </section>
     );
   }
@@ -123,8 +123,8 @@ export async function GalleryCorridorPanel({
       ) : (
         <div className="gallery-empty-state">
           <span className="gallery-empty-mark" aria-hidden="true">✧</span>
-          <h3>The corridor awaits its first exhibition.</h3>
-          <p>No works are currently displayed here. The corridor remains open and reserved for its collection.</p>
+          <h3>This collection awaits its first exhibition.</h3>
+          <p>No works are currently displayed here. This collection is ready for its first works.</p>
         </div>
       )}
     </section>
