@@ -1,6 +1,7 @@
 import argparse
 import math
 import os
+import sys
 import bpy
 from mathutils import Vector
 
@@ -8,10 +9,10 @@ def aim(obj, target):
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat('-Z', 'Y').to_euler()
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--", dest="remainder", nargs="*")
 parser.add_argument("--asset", required=True)
 parser.add_argument("--output", required=True)
-args, _ = parser.parse_known_args()
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+args = parser.parse_args(argv)
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
