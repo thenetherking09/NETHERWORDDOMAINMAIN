@@ -66,14 +66,20 @@ async function run() {
 
   const directory = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
   assert.equal(directory.status, 307, "A protected legacy route must redirect an unauthenticated visitor.");
-  assert.equal(redirectPath(directory), "/realm");
+  assert.equal(redirectPath(directory), "/workspace", "The retired castle directory must route members to the new Landing page.");
+  const protectedLanding = await fetch(`${baseUrl}${redirectPath(directory)}`, { redirect: "manual" });
+  assert.equal(protectedLanding.status, 307, "The new Landing page must still require an authenticated member.");
+  assert.equal(redirectPath(protectedLanding), "/realm");
 
   const restrictedRoute = await fetch(
     `${baseUrl}/castle/locations/THIRD_IMPERIAL_SANCTUM`,
     { redirect: "manual" },
   );
   assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
-  assert.equal(redirectPath(restrictedRoute), "/realm");
+  assert.equal(redirectPath(restrictedRoute), "/workspace", "Retired castle locations must route through the new member Landing page.");
+  const protectedLegacyDestination = await fetch(`${baseUrl}${redirectPath(restrictedRoute)}`, { redirect: "manual" });
+  assert.equal(protectedLegacyDestination.status, 307, "A legacy destination must not bypass member authentication.");
+  assert.equal(redirectPath(protectedLegacyDestination), "/realm");
 
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
