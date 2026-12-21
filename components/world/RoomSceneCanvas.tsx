@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 type NavigationMode = "KEYBOARD" | "CLICK_TO_MOVE" | "TOUCH" | "ADAPTIVE";
 type LightingProfile = "MOONLIT" | "TORCHLIT" | "CANDLELIT" | "IMPERIAL" | "CUSTOM";
 type WeatherProfile = "CLEAR" | "MIST" | "FOG" | "RAIN";
@@ -44,7 +46,7 @@ export function RoomSceneCanvas({
       data-time={timeOfDay.toLowerCase()}
       data-fog={Math.max(0, Math.min(1, fogDensity))}
     >
-      <div className="static-room-art" aria-hidden="true" style={{ "--room-accent": accent, "--room-secondary": secondary } as React.CSSProperties}>
+      <div className="static-room-art" aria-hidden="true" style={{ "--room-accent": accent, "--room-secondary": secondary } as CSSProperties}>
         <div className="static-room-moon" />
         <div className="static-room-window static-room-window-left" />
         <div className="static-room-window static-room-window-right" />
