@@ -35,9 +35,9 @@ export async function OracleChamberPanel({
   if (!configuration?.enabled) {
     return (
       <section className="oracle-panel">
-        <p className="eyebrow">FIRST FLOOR · ORACLE WALKWAY</p>
+        <p className="eyebrow">ORACLE · REFLECTION AND RECORD</p>
         <h2>The Oracle is resting.</h2>
-        <p>The Oracle chamber is currently closed by its configuration.</p>
+        <p>The Oracle is currently unavailable.</p>
       </section>
     );
   }
@@ -48,7 +48,7 @@ export async function OracleChamberPanel({
     <section className="oracle-panel" aria-labelledby="oracle-title">
       <div className="castle-section-heading">
         <div>
-          <p className="eyebrow">FIRST FLOOR · REFLECTION AND RECORD</p>
+          <p className="eyebrow">ORACLE · REFLECTION AND RECORD</p>
           <h2 id="oracle-title">{isArchive ? "Oracle Archive" : "The Oracle Chamber"}</h2>
         </div>
         <span className="directory-count">PRIVATE REFLECTIONS</span>
@@ -56,7 +56,7 @@ export async function OracleChamberPanel({
 
       <p className="oracle-introduction">
         The Oracle is a quiet place for reflection, perspective and preserving personal thoughts.
-        It offers no quests, tribute, expeditions, combat or reward loops.
+        Your entries remain private to your account.
       </p>
 
       {message === "reflection-saved" ? <p className="auth-message" role="status">Your reflection has been preserved in your private archive.</p> : null}
