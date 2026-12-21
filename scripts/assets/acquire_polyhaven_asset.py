@@ -16,7 +16,7 @@ import os
 import re
 import urllib.request
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlparse, urljoin
 
 BASE = "https://api.polyhaven.com"
 UA = "NetherworldCastle/1.0 (https://github.com/thenetherking09/NETHERWORLDDOMAINMAIN; open asset acquisition)"
@@ -93,6 +93,36 @@ def main():
 
     if primary is None:
         raise SystemExit("The requested glTF package did not contain a .gltf or .glb scene file.")
+
+    # Fetch external glTF buffers and texture images referenced by URI.
+    primary_entry = next(item for item in downloaded if item["file"] == primary)
+    scene_path = output / primary
+    if primary.lower().endswith(".gltf"):
+        scene = json.loads(scene_path.read_text(encoding="utf-8"))
+        dependencies = [
+            resource["uri"]
+            for resource in list(scene.get("buffers", [])) + list(scene.get("images", []))
+            if resource.get("uri") and not resource["uri"].startswith(("data:", "blob:"))
+        ]
+        for relative_uri in dependencies:
+            dependency_url = urljoin(primary_entry["url"], relative_uri)
+            relative_path = unquote(urlparse(dependency_url).path.split("/" + args.asset_id + "/", 1)[-1])
+            if relative_path.startswith("/") or ".." in Path(relative_path).parts:
+                raise SystemExit(f"Unsafe glTF dependency path: {relative_uri}")
+            dependency_path = output / relative_path
+            dependency_path.parent.mkdir(parents=True, exist_ok=True)
+            request = urllib.request.Request(dependency_url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(request, timeout=180) as response, dependency_path.open("wb") as target:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    target.write(chunk)
+            downloaded.append({
+                "file": str(dependency_path.relative_to(output)),
+                "md5": hashlib.md5(dependency_path.read_bytes()).hexdigest(),
+                "url": dependency_url,
+            })
 
     metadata = {
         "asset_id": args.asset_id,
