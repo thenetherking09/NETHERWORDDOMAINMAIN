@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -144,7 +145,7 @@ export function ContactConversation({
   }, [contactId, hasEarlierMessages, loadingEarlier, markIncomingAsRead, memberId, messages, signAttachments, supabase]);
 
   useEffect(() => {
-    void loadLatestMessages();
+    queueMicrotask(() => { void loadLatestMessages(); });
     const channel = supabase
       .channel(`contacts-${memberId}-${contactId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "contact_messages" }, () => {
@@ -293,7 +294,7 @@ export function ContactConversation({
           <h2>{contactName}</h2>
           <p>Messages and attachments are visible only to the two connected members.</p>
         </div>
-        <a href="/contacts" className="contact-chat-back">All contacts</a>
+        <Link href="/contacts" className="contact-chat-back">All contacts</Link>
       </div>
 
       <div className="contact-message-list" aria-live="polite">
