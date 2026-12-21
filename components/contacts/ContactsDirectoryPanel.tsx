@@ -59,7 +59,7 @@ export async function ContactsDirectoryPanel({
 
   return (
     <section className="connections-panel" aria-labelledby="connections-title">
-      <div className="castle-section-heading">
+      <div className="contacts-section-heading">
         <div>
           <p className="eyebrow">YOUR CONTACTS · CONNECTIONS</p>
           <h2 id="connections-title">Contacts and Connections</h2>
