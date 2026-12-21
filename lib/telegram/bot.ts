@@ -25,18 +25,6 @@ function mediaFrom(message: NonNullable<TelegramUpdate["message"]>): TelegramMed
   return null;
 }
 
-function mentionsOwner(message: NonNullable<TelegramUpdate["message"]>): boolean {
-  const owner = (process.env.TELEGRAM_OWNER_USERNAME ?? "").replace(/^@/, "").toLowerCase();
-  if (!owner) return false;
-  const text = message.text ?? message.caption ?? "";
-  if (text.toLowerCase().includes(`@${owner}`)) return true;
-  const ownerId = Number(process.env.TELEGRAM_PERSONAL_CHAT_ID);
-  return Boolean(
-    message.reply_to_message?.from?.username?.toLowerCase() === owner ||
-    (Number.isSafeInteger(ownerId) && ownerId > 0 && message.reply_to_message?.from?.id === ownerId)
-  );
-}
-
 function relevantEvent(update: TelegramUpdate): TelegramEvent | null {
   const message = update.message ?? update.channel_post;
   if (!message?.chat) return null;
