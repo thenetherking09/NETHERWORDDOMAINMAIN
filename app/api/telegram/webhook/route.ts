@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { processTelegramUpdate } from "@/lib/telegram/bot";
 import type { TelegramUpdate } from "@/lib/telegram/types";
