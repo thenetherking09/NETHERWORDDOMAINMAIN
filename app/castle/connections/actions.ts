@@ -23,7 +23,7 @@ export async function requestConnectionAction(formData: FormData) {
     targetMemberId === requesterId ||
     !RELATIONSHIPS.includes(relationshipType as (typeof RELATIONSHIPS)[number])
   ) {
-    redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?error=invalid-connection");
+    redirect("/contacts?error=invalid-connection");
   }
 
   const { error } = await supabase.from("family_connections").insert({
@@ -33,8 +33,8 @@ export async function requestConnectionAction(formData: FormData) {
     status: "PENDING",
   });
 
-  if (error) redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?error=connection-request-failed");
-  redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?message=connection-requested");
+  if (error) redirect("/contacts?error=connection-request-failed");
+  redirect("/contacts?message=connection-requested");
 }
 
 export async function respondToConnectionAction(formData: FormData) {
@@ -49,7 +49,7 @@ export async function respondToConnectionAction(formData: FormData) {
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(connectionId) ||
     !["ACCEPTED", "DECLINED"].includes(decision)
   ) {
-    redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?error=invalid-response");
+    redirect("/contacts?error=invalid-response");
   }
 
   const { data, error } = await supabase
@@ -61,6 +61,6 @@ export async function respondToConnectionAction(formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error || !data) redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?error=response-failed");
-  redirect("/castle/locations/BASEMENT_CONNECTION_CHAMBER?message=connection-updated");
+  if (error || !data) redirect("/contacts?error=response-failed");
+  redirect("/contacts?message=connection-updated");
 }
