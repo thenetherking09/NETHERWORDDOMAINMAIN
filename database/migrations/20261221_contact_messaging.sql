@@ -144,6 +144,20 @@ with check (
   and (select private.is_active_member())
 );
 
+drop policy if exists contact_media_cleanup_unlinked_upload on storage.objects;
+create policy contact_media_cleanup_unlinked_upload on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'contact-media'
+  and owner_id = (select auth.uid()::text)
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+  and (select private.is_active_member())
+  and not exists (
+    select 1 from public.contact_messages cm
+    where cm.attachment_path = storage.objects.name
+  )
+);
+
 drop policy if exists contact_media_participant_read on storage.objects;
 create policy contact_media_participant_read on storage.objects
 for select to authenticated
