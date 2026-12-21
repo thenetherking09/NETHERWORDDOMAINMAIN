@@ -481,19 +481,7 @@ function PlayerController({
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       <group ref={playerRef} position={[0, 0, 8]}>
-        <mesh position={[0, 0.98, 0]} castShadow>
-          <capsuleGeometry args={[0.3, 0.85, 5, 8]} />
-          <meshStandardMaterial color="#151316" roughness={0.86} />
-        </mesh>
-        <mesh position={[0, 1.72, 0]}>
-          <sphereGeometry args={[0.2, 12, 12]} />
-          <meshStandardMaterial color="#262126" roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 1.75, -0.18]}>
-          <sphereGeometry args={[0.045, 8, 8]} />
-          <meshBasicMaterial color="#c7a36a" />
-        </mesh>
-        <pointLight position={[0, 1.6, 0]} color="#bd9860" intensity={0.12} distance={2.5} />
+        <pointLight position={[0.18, 1.25, -0.25]} color="#bd9860" intensity={0.18} distance={3.2} />
       </group>
     </>
   );
