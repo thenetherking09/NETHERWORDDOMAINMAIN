@@ -31,7 +31,7 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Next.js / React / TypeScript foundation and Gothic visual system
 - [x] Dark Castle Gate and Signet Portal authentication
 - [x] Canonical world-location registry and protected castle directory
-- [x] Procedural 3D Gothic room renderer and collision-aware movement
+- [x] Cinematic 2D Gothic room artwork in the main website (the standalone 3D renderer and asset pipeline are maintained in `NETHERWORDDOMAIN3D`)
 - [x] Keyboard, click-to-move, touch and adaptive navigation
 - [x] Cinematic doorway transitions and instant directory travel
 - [x] Personal navigation, accessibility, contrast and text-size preferences
@@ -48,14 +48,13 @@ Before deployment, configure environment variables using the names in `.env.exam
 - [x] Audited account status controls with permanent Emperor account protection
 - [x] One-time secret-protected sovereign bootstrap endpoint
 - [x] Build a resumable, dry-run-first importer for the legacy OTM image and Git LFS video archive (actual transfer remains an operator-run step)
-- [x] Connect sovereign lighting, time-of-day, fog and weather profiles to the live 3D renderer
 - [x] Canonical 39-table PostgreSQL schema installed in the configured Supabase project
 - [x] All 39 public tables protected by RLS; security and performance advisors clean at last check
 - [x] Exactly ten gallery corridors, eight nobility ranks, 17 titles, nine granular admin permissions and 24 capacity configurations seeded
 - [x] Private one-time sovereign bootstrap implementation; service-role-only public RPC wrapper
 - [x] Automated PostgreSQL schema/RLS assertions
 - [x] Production-server HTTP security smoke tests
-- [x] Desktop and mobile Chromium browser acceptance tests for Signet entry, route protection and responsive layout
+- [x] Desktop and mobile Chromium browser acceptance tests for Signet entry, unauthenticated route protection and the Signet screen's narrow-viewport layout
 - [ ] Operator configures Vercel environment variables and deploys
 
 The Signet Portal uses direct Signet-name and password authentication through Supabase Auth. Members choose a unique Signet name and password (minimum 12 characters); the server generates a one-time recovery key at registration, stores only its SHA-256 hash, and rotates it after password recovery. The recovery key is displayed once and must be stored privately by the member. Telegram is optional: signed-in members may link their Telegram identity from the Signet member panel; it is never required to register or sign in. Set `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` and `TELEGRAM_TOKEN` only when enabling optional linking and NetherSpirit bot features. The identity-link table is inaccessible to browser roles. The fixed Emperor Signet is `NETHERWORLD DOMAIN EMPEROR`; its one-time founder setup is `POST /api/bootstrap/emperor/register`, authorized by the server-only 32+ character `NETHER_EMPEROR_BOOTSTRAP_KEY`. The founder chooses a separate permanent password and receives a separately generated recovery key. The bootstrap key is not the Emperor password or recovery key. Ordinary registration cannot claim the reserved Emperor Signet. The public bootstrap RPC is invoker-only and executable solely by `service_role`; its implementation resides in the private schema. Protected room access and administrative actions are checked server-side and again by database row-level security or guarded database procedures.
