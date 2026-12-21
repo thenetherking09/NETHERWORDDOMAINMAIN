@@ -78,16 +78,16 @@ function Pillar({ x, z, stone }: { x: number; z: number; stone: THREE.Texture | 
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, 2.85, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.48, 0.68, 5.7, 12]} />
-        <meshStandardMaterial color="#29272a" roughness={0.92} metalness={0.12} />
+        <cylinderGeometry args={[0.48, 0.68, 5.7, 24]} />
+        <meshStandardMaterial map={stone} color="#aaa39a" roughness={0.96} metalness={0.02} />
       </mesh>
       <mesh position={[0, 5.75, 0]} castShadow>
         <boxGeometry args={[1.5, 0.32, 1.5]} />
-        <meshStandardMaterial color="#3b3535" roughness={0.84} />
+        <meshStandardMaterial map={stone} color="#91877c" roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.18, 0]} castShadow>
         <boxGeometry args={[1.55, 0.36, 1.55]} />
-        <meshStandardMaterial color="#171619" roughness={0.9} />
+        <meshStandardMaterial map={stone} color="#756d65" roughness={0.98} />
       </mesh>
       <mesh position={[0, 0.43, 0]} castShadow>
         <cylinderGeometry args={[0.72, 0.72, 0.18, 12]} />
