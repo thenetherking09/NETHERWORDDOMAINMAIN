@@ -51,7 +51,10 @@ export async function ConnectionChamberPanel({
   const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   const allConnections = [...(outgoing ?? []), ...(incoming ?? [])];
   const connectionByTarget = new Map(
-    (outgoing ?? []).map((connection) => [connection.target_member_id, connection]),
+    allConnections.map((connection) => [
+      connection.requester_id === memberId ? connection.target_member_id : connection.requester_id,
+      connection,
+    ]),
   );
 
   return (
