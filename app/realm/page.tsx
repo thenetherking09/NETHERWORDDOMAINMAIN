@@ -5,141 +5,77 @@ import { signOutAction } from "./actions";
 import { SignetPortal } from "@/components/auth/SignetPortal";
 import { LinkTelegramAccount } from "@/components/auth/LinkTelegramAccount";
 
-export const metadata = {
-  title: "The Signet Threshold",
-};
+export const metadata = { title: "Account access" };
 
-type RealmPageProps = {
-  searchParams: Promise<{
-    message?: string;
-    error?: string;
-  }>;
-};
+type PageProps = { searchParams: Promise<{ message?: string; error?: string }> };
 
 const messages: Record<string, string> = {
-  welcome: "Your Signet has been recognized. The threshold is open.",
-  "confirm-email": "A confirmation message has been sent. Confirm your email before entering.",
-  "account-created": "Your account has been created. Your Commoner profile and personal chamber are provisioned.",
-  "signed-out": "Your Signet has been released from this session.",
+  welcome: "Your account is ready.",
+  "confirm-email": "A confirmation message has been sent.",
+  "account-created": "Your account has been created.",
+  "signed-out": "You have signed out.",
 };
-
 const errors: Record<string, string> = {
-  "portal-not-configured": "The Signet Portal is awaiting its secure Supabase connection.",
+  "portal-not-configured": "Secure account access is not configured yet.",
 };
 
-export default async function RealmThresholdPage({ searchParams }: RealmPageProps) {
+export default async function AccountPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const message = params.message ? messages[params.message] : undefined;
   const error = params.error ? errors[params.error] : undefined;
 
   if (!hasSupabasePublicConfig()) {
     return (
-      <main className="threshold-page">
-        <div className="threshold-vault" aria-hidden="true">
-          <div className="vault-rune">N</div>
+      <main className="threshold-page"><div className="threshold-content">
+        <p className="eyebrow">NETHERWORLD DOMAIN · ACCOUNT ACCESS</p>
+        <h1>Secure<br /><em>Sign in.</em></h1>
+        <div className="threshold-panel">
+          <h2>Account service unavailable</h2>
+          <p>Configure the Supabase project URL and publishable key to activate registration and sign-in. This preview does not authenticate members.</p>
         </div>
-        <div className="threshold-content">
-          <p className="eyebrow">NETHERWORLD DOMAIN · REALM ENTRY</p>
-          <h1>The Signet<br /><em>Threshold</em></h1>
-          <p className="threshold-intro">
-            The Gate has been approached. The Signet Portal is ready for its
-            secure identity connection.
-          </p>
-          <div className="threshold-panel">
-            <span className="panel-seal" aria-hidden="true">✦</span>
-            <h2>Portal connection required</h2>
-            <p>
-              Configure the Supabase project URL and publishable key in the
-              deployment environment to activate registration and sign-in.
-              This preview does not authenticate members or grant access.
-            </p>
-            <span className="panel-status">SIGNET PORTAL · AWAITING CONNECTION</span>
-          </div>
-          <Link className="text-link" href="/">Return to the outer gate</Link>
-        </div>
-      </main>
+        <Link className="text-link" href="/">Return home</Link>
+      </div></main>
     );
   }
 
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
-  const claims = claimsData?.claims;
+  const memberId = claimsData?.claims?.sub;
 
-  if (claims?.sub) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("display_name, signet, account_status")
-      .eq("id", claims.sub)
-      .maybeSingle();
-
-    const accountActive = profile?.account_status === "ACTIVE";
-
+  if (memberId) {
+    const { data: profile } = await supabase.from("profiles")
+      .select("display_name, signet, account_status").eq("id", memberId).maybeSingle();
+    const active = profile?.account_status === "ACTIVE";
     return (
-      <main className="threshold-page">
-        <div className="threshold-vault" aria-hidden="true">
-          <div className="vault-rune">N</div>
+      <main className="threshold-page"><div className="threshold-content">
+        <p className="eyebrow">NETHERWORLD DOMAIN · ACCOUNT</p>
+        <h1>{active ? <>Welcome<br /><em>back.</em></> : <>Account<br /><em>restricted.</em></>}</h1>
+        <div className="threshold-panel threshold-member-card">
+          <h2>{profile?.display_name ?? "Account verified"}</h2>
+          <p className="member-signet">{profile?.signet ?? "Signet not available"}</p>
+          <p>{!profile ? "Your session is verified, but your account profile is unavailable." : active ? "Your account is active." : "This account is suspended or restricted. Contact support."}</p>
+          {active ? <div className="optional-telegram-link">
+            <h3>Telegram connection</h3>
+            <p className="auth-note">Link Telegram to connect supported bot services. This is optional.</p>
+            <LinkTelegramAccount botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />
+          </div> : null}
+          <form action={signOutAction}><button className="auth-button auth-button-secondary" type="submit">Sign out</button></form>
         </div>
-        <div className="threshold-content">
-          <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET VERIFIED</p>
-          <h1>{accountActive ? <>Welcome<br /><em>Within.</em></> : <>Access<br /><em>Restricted.</em></>}</h1>
-          <div className="threshold-panel threshold-member-card">
-            <span className="panel-seal" aria-hidden="true">✦</span>
-            <h2>{profile?.display_name ?? "Identity Verified"}</h2>
-            <p className="member-signet">
-              {profile?.signet ?? "Personal Signet not yet inscribed"}
-            </p>
-            <p>
-              {!profile
-                ? "Your identity is verified, but the member registry record is unavailable. The database installation or account-provisioning trigger may still be pending."
-                : accountActive
-                  ? "Your identity session is verified. Room entry and administrative authority are evaluated separately by the castle access system."
-                  : "This account is suspended or restricted. Castle data and room access remain unavailable. Contact an authorized administrator."}
-            </p>
-            <span className="panel-status">{accountActive ? "IDENTITY VERIFIED · AUTHORITY NOT IMPLIED" : "ACCOUNT ACCESS RESTRICTED"}</span>
-            {accountActive ? (
-              <Link className="gate-action realm-enter-action" href="/castle">
-                <span>Enter the Grand Hall</span>
-                <span className="action-arrow" aria-hidden="true">↗</span>
-              </Link>
-            ) : null}
-            <div className="optional-telegram-link">
-              <h3>Optional Telegram connection</h3>
-              <p className="auth-note">Link Telegram if you want Castle notifications and account association. It is not required to sign in.</p>
-              <LinkTelegramAccount botUsername={(process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "").replace(/^@/, "")} />
-            </div>
-            <form action={signOutAction}>
-              <button className="auth-button auth-button-secondary" type="submit">
-                Release Signet
-              </button>
-            </form>
-          </div>
-          {message ? <p className="auth-message">{message}</p> : null}
-          <Link className="text-link" href="/">Return to the outer gate</Link>
-        </div>
-      </main>
+        {message ? <p className="auth-message" role="status">{message}</p> : null}
+        <Link className="text-link" href="/">Return home</Link>
+      </div></main>
     );
   }
 
   return (
-    <main className="threshold-page threshold-auth-page">
-      <div className="threshold-vault" aria-hidden="true">
-        <div className="vault-rune">N</div>
-      </div>
-      <div className="threshold-content threshold-auth-content">
-        <p className="eyebrow">NETHERWORLD DOMAIN · SIGNET PORTAL</p>
-        <h1>Bind Your<br /><em>Signet.</em></h1>
-        <p className="threshold-intro">
-          Inscribe your personal Signet and enter with your own secure password.
-          Telegram can be linked later from your member settings.
-        </p>
-
-        {message ? <p className="auth-message" role="status">{message}</p> : null}
-        {error ? <p className="auth-error" role="alert">{error}</p> : null}
-
-        <SignetPortal />
-
-        <Link className="text-link" href="/">Return to the outer gate</Link>
-      </div>
-    </main>
+    <main className="threshold-page threshold-auth-page"><div className="threshold-content threshold-auth-content">
+      <p className="eyebrow">NETHERWORLD DOMAIN · ACCOUNT ACCESS</p>
+      <h1>Your account.<br /><em>Your identity.</em></h1>
+      <p className="threshold-intro">Create a Signet account or sign in. Telegram can be connected later.</p>
+      {message ? <p className="auth-message" role="status">{message}</p> : null}
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      <SignetPortal />
+      <Link className="text-link" href="/">Return home</Link>
+    </div></main>
   );
 }
