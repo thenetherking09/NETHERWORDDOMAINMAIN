@@ -40,7 +40,17 @@ export function SignetPortal() {
     } finally { setBusy(false); }
   };
 
-  const copyRecoveryKey = async () => {\n    try {\n      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");\n      await navigator.clipboard.writeText(newRecoveryKey);\n      setStatus("Recovery key copied. Store it somewhere private and safe.");\n      setError("");\n    } catch {\n      setError("Automatic copy is unavailable. Select the recovery key above and copy it manually.");\n    }\n  };\n\n  const changeMode = (next: Mode) => {
+  const copyRecoveryKey = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");
+      await navigator.clipboard.writeText(newRecoveryKey);
+      setStatus("Recovery key copied. Store it somewhere private and safe.");
+      setError("");
+    } catch {
+      setError("Automatic copy is unavailable. Select the recovery key above and copy it manually.");
+    }
+  };
+\n  const changeMode = (next: Mode) => {
     setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword("");
   };
 
