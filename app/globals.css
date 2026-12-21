@@ -4341,3 +4341,66 @@ a.doorway-link:hover {
   font-size: 15px;
   font-weight: 500;
 }
+
+
+/* Static 2D Gothic room artwork — no WebGL or live 3D runtime. */
+.room-scene-static { background: #080809; }
+.room-scene-static .static-room-art {
+  position: absolute; inset: 0; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--room-accent) 17%, transparent), transparent 34%),
+    linear-gradient(180deg, #19171a 0%, #09090b 68%, #050506 100%);
+}
+.static-room-moon {
+  position: absolute; width: clamp(90px, 15vw, 190px); aspect-ratio: 1; border-radius: 50%;
+  top: 8%; left: 50%; transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(222,215,197,.22), rgba(160,157,150,.07) 55%, transparent 72%);
+  filter: blur(2px);
+}
+.static-room-arch {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  border: 1px solid rgba(194,177,147,.25); border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
+}
+.static-room-arch-back { top: 8%; width: min(60vw, 760px); height: 100%; border-width: 18px; box-shadow: inset 0 0 80px #000, 0 0 45px rgba(0,0,0,.65); }
+.static-room-arch-front { top: 18%; width: min(42vw, 520px); height: 85%; border-width: 8px; border-color: color-mix(in srgb, var(--room-accent) 28%, transparent); }
+.static-room-door {
+  position: absolute; left: 50%; top: 34%; transform: translateX(-50%);
+  width: clamp(130px, 21vw, 270px); height: 49%;
+  border: 7px solid #302a27; border-bottom: 0; border-radius: 48% 48% 0 0 / 25% 25% 0 0;
+  background: linear-gradient(90deg, #090809, #211a18 48%, #080708);
+  box-shadow: inset 0 0 45px #000, 0 0 35px rgba(0,0,0,.8);
+}
+.static-room-door-seam { position:absolute; top:12%; bottom:0; left:50%; width:2px; background:rgba(180,145,91,.25); }
+.static-room-door-handle { position:absolute; top:55%; left:53%; width:9px; height:9px; border-radius:50%; background:#b39764; box-shadow:0 0 12px var(--room-accent); }
+.static-room-window {
+  position:absolute; top:26%; width:clamp(40px,7vw,100px); height:28%;
+  border:4px solid #41372f; border-radius:50% 50% 0 0;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--room-secondary) 70%, #0b0b0d), #09090b);
+  box-shadow:0 0 28px color-mix(in srgb, var(--room-secondary) 28%, transparent);
+}
+.static-room-window-left { left:18%; }
+.static-room-window-right { right:18%; }
+.static-room-pillar { position:absolute; top:8%; bottom:0; width:clamp(24px,4vw,54px); background:linear-gradient(90deg,#171517,#554b43 48%,#211e1d); box-shadow:0 0 24px #000; }
+.static-room-pillar-left { left:10%; }
+.static-room-pillar-right { right:10%; }
+.static-room-banner { position:absolute; top:19%; width:clamp(28px,4vw,58px); height:20%; background:linear-gradient(90deg,#241318,var(--room-accent),#28161a); clip-path:polygon(0 0,100% 0,100% 82%,50% 100%,0 82%); opacity:.65; }
+.static-room-banner-left { left:27%; }
+.static-room-banner-right { right:27%; }
+.static-room-floor { position:absolute; left:-15%; right:-15%; bottom:-24%; height:54%; transform:perspective(280px) rotateX(42deg); transform-origin:top; background:repeating-linear-gradient(90deg,transparent 0 9.8%,rgba(180,155,120,.12) 10%,transparent 10.2%),repeating-linear-gradient(0deg,#100e0e 0 44px,#29221d 45px,#100e0e 47px); border-top:1px solid rgba(190,165,125,.25); }
+.static-room-torch { position:absolute; top:49%; width:5px; height:54px; background:#59442e; box-shadow:0 0 24px 7px color-mix(in srgb, var(--room-accent) 25%, transparent); }
+.static-room-torch::before { content:""; position:absolute; width:15px; height:24px; left:-5px; top:-19px; border-radius:50% 50% 45% 45%; background:radial-gradient(ellipse,#fff0c2 0%,var(--room-accent) 38%,transparent 75%); filter:blur(1px); }
+.static-room-torch-left { left:23%; }
+.static-room-torch-right { right:23%; }
+.static-room-haze { position:absolute; inset:40% 0 0; background:linear-gradient(180deg,transparent,rgba(190,180,160,.035),rgba(0,0,0,.6)); pointer-events:none; }
+.room-scene-static .room-scene-overlay { z-index:3; }
+.room-scene-static .room-scene-bottom-note { z-index:3; }
+.room-scene-hall-of-fame .static-room-art { filter: sepia(.12) saturate(.9); }
+@media (max-width:640px) {
+  .static-room-pillar-left { left:4%; }
+  .static-room-pillar-right { right:4%; }
+  .static-room-window-left { left:12%; }
+  .static-room-window-right { right:12%; }
+  .static-room-banner-left { left:21%; }
+  .static-room-banner-right { right:21%; }
+}
