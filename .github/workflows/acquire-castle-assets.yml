@@ -11,6 +11,10 @@ on:
         description: Download resolution
         required: true
         default: 1k
+  push:
+    paths:
+      - "scripts/assets/acquire_polyhaven_asset.py"
+      - ".github/workflows/acquire-castle-assets.yml"
 
 permissions:
   contents: read
@@ -24,12 +28,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Download and verify Poly Haven asset
+        env:
+          ASSET_ID: ${{ inputs.asset_id || 'modular_fort_01' }}
+          RESOLUTION: ${{ inputs.resolution || '1k' }}
         run: |
-          python scripts/assets/acquire_polyhaven_asset.py "${{ inputs.asset_id }}" --resolution "${{ inputs.resolution }}" --output-dir acquired-assets
+          python scripts/assets/acquire_polyhaven_asset.py "$ASSET_ID" --resolution "$RESOLUTION" --output-dir acquired-assets
       - name: Upload original source package and licence metadata
         uses: actions/upload-artifact@v4
         with:
-          name: polyhaven-${{ inputs.asset_id }}-${{ inputs.resolution }}
+          name: polyhaven-${{ inputs.asset_id || 'modular_fort_01' }}-${{ inputs.resolution || '1k' }}
           path: acquired-assets/
           if-no-files-found: error
           retention-days: 30
