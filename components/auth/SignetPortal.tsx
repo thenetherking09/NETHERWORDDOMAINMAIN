@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Mode = "login" | "register" | "recover";
 
 export function SignetPortal() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [signet, setSignet] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +34,7 @@ export function SignetPortal() {
         setPassword(""); setRecoveryKey("");
         return;
       }
-      window.location.assign("/realm?message=welcome");
+      router.push("/realm?message=welcome");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Account authentication failed.");
     } finally { setBusy(false); }
