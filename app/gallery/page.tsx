@@ -1,4 +1,5 @@
-import type { Metadata, CSSProperties } from "react";
+import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
@@ -28,7 +29,7 @@ export default async function GalleryPage() {
             className="workspace-gallery-card"
             href={`/gallery/${slugify(gallery.name)}`}
             key={gallery.id}
-            style={{ "--gallery-accent": gallery.primaryAccent, "--gallery-highlight": gallery.secondaryAccent } as React.CSSProperties}
+            style={{ "--gallery-accent": gallery.primaryAccent, "--gallery-highlight": gallery.secondaryAccent } as CSSProperties}
           >
             <span className="workspace-card-kicker">{gallery.prestige === "HIGHEST" ? "PRESTIGE COLLECTION" : "COLLECTION"}</span>
             <strong>{gallery.name}</strong>
