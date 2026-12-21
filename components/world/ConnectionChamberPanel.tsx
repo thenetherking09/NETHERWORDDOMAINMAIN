@@ -65,7 +65,7 @@ export async function ConnectionChamberPanel({
       </div>
 
       <p className="connections-note">
-        Connections represent personal relationships only. They do not grant rank, title, chamber access, administrative permissions or sovereign authority.
+        Connections are personal relationship records. They do not change account access.
       </p>
 
       {message && messages[message] ? <p className="auth-message" role="status">{messages[message]}</p> : null}
