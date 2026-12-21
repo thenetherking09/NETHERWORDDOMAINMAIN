@@ -452,8 +452,8 @@ function PlayerController({
 
     cameraGoalRef.current.set(
       player.position.x,
-      player.position.y + 2.75,
-      player.position.z + 6.2,
+      player.position.y + 1.68,
+      player.position.z + 0.08,
     );
     if (reducedMotion) {
       camera.position.copy(cameraGoalRef.current);
