@@ -76,11 +76,11 @@ function validateOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
   try {
+    const requestOrigin = request.nextUrl.origin;
     const configured = process.env.NEXT_PUBLIC_SITE_URL;
-    const expectedOrigin = configured
-      ? new URL(configured).origin
-      : request.nextUrl.origin;
-    return new URL(origin).origin === expectedOrigin;
+    const allowedOrigins = new Set([requestOrigin]);
+    if (configured) allowedOrigins.add(new URL(configured).origin);
+    return allowedOrigins.has(new URL(origin).origin);
   } catch {
     return false;
   }
