@@ -33,7 +33,7 @@ function escapeHtml(value: string): string {
   })[character] ?? character);
 }
 
-async function notifySovereign(signet: string, event: "NEW MEMBER" | "SIGN-IN" | "PASSWORD RECOVERED") {
+async function notifyAccountOwner(signet: string, event: "NEW MEMBER" | "SIGN-IN" | "PASSWORD RECOVERED") {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_PERSONAL_CHAT_ID || process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
@@ -44,9 +44,9 @@ async function notifySovereign(signet: string, event: "NEW MEMBER" | "SIGN-IN" |
       body: JSON.stringify({
         chat_id: chatId,
         text: [
-          event === "NEW MEMBER" ? "🏰 <b>New member entered Netherworld Netherworld Domain</b>" :
-            event === "PASSWORD RECOVERED" ? "🔐 <b>Member recovered a Signet</b>" :
-              "🔑 <b>Member signed into Netherworld Netherworld Domain</b>",
+          event === "NEW MEMBER" ? "👤 <b>New Netherworld Domain member registered</b>" :
+            event === "PASSWORD RECOVERED" ? "🔐 <b>A member recovered their Signet password</b>" :
+              "🔑 <b>A member signed in to Netherworld Domain</b>",
           "Signet: " + escapeHtml(signet),
           "Event: " + event,
           "Time: " + new Date().toISOString(),
@@ -57,9 +57,9 @@ async function notifySovereign(signet: string, event: "NEW MEMBER" | "SIGN-IN" |
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) console.error("Signet Telegram owner notification failed:", response.status);
+    if (!response.ok) console.error("Signet Telegram account notification failed:", response.status);
   } catch (error) {
-    console.error("Signet Telegram owner notification could not be delivered:", error);
+    console.error("Signet Telegram account notification could not be delivered:", error);
   }
 }
 
@@ -91,10 +91,6 @@ export async function POST(request: NextRequest) {
     return jsonError("Signet names must be 2–40 characters and use letters, numbers, spaces, dots, underscores or hyphens.");
   }
 
-  if (mode === "register" && signet.toLocaleUpperCase("en-US") === "NETHERWORLD DOMAIN EMPEROR") {
-    return jsonError("The Emperor Signet is reserved for the one-time founder bootstrap.", 403);
-  }
-
   if ((mode === "register" || mode === "recover") && (password.length < PASSWORD_MIN || password.length > 128)) {
     return jsonError(`Choose a password between ${PASSWORD_MIN} and 128 characters.`);
   }
@@ -121,7 +117,7 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      if (existing) return jsonError("That Signet name is already inscribed. Choose another.", 409);
+      if (existing) return jsonError("That Signet name is already registered. Choose another.", 409);
 
       const recoveryKey = randomBytes(24).toString("base64url");
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -137,7 +133,7 @@ export async function POST(request: NextRequest) {
         if (createError?.message.toLowerCase().includes("already")) {
           return jsonError("That Signet is already registered. Sign in or recover its password.", 409);
         }
-        throw createError ?? new Error("The Signet could not be created.");
+        throw createError ?? new Error("The Signet account could not be created.");
       }
 
       const { error: profileError } = await admin
@@ -156,7 +152,7 @@ export async function POST(request: NextRequest) {
       const supabase = await createClient();
       const { error: sessionError } = await supabase.auth.signInWithPassword({ email, password });
       if (sessionError) throw new Error("Your Signet was created, but its session could not be opened. Please sign in.");
-      await notifySovereign(signet, "NEW MEMBER");
+      await notifyAccountOwner(signet, "NEW MEMBER");
 
       return NextResponse.json({ ok: true, recoveryKey, recoveryKeyNotice: "Save this recovery key now. It will not be shown again." });
     }
@@ -169,7 +165,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     if (profileLookupError) throw profileLookupError;
     if (!profile) return jsonError("Signet or credentials are incorrect.", 401);
-    if (profile.account_status !== "ACTIVE") return jsonError("This Signet is restricted. Contact an support.", 403);
+    if (profile.account_status !== "ACTIVE") return jsonError("This Signet account is restricted. Contact support.", 403);
 
     if (mode === "recover") {
       const suppliedKey = (body.recoveryKey as string).trim();
@@ -190,7 +186,7 @@ export async function POST(request: NextRequest) {
       const supabase = await createClient();
       const { error: sessionError } = await supabase.auth.signInWithPassword({ email, password });
       if (sessionError) throw new Error("Password changed. Please sign in again.");
-      await notifySovereign(signet, "PASSWORD RECOVERED");
+      await notifyAccountOwner(signet, "PASSWORD RECOVERED");
 
       return NextResponse.json({
         ok: true,
@@ -202,7 +198,7 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) return jsonError("Signet or password is incorrect.", 401);
-    await notifySovereign(signet, "SIGN-IN");
+    await notifyAccountOwner(signet, "SIGN-IN");
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Signet authentication failed:", error);
