@@ -137,6 +137,9 @@ export async function ConnectionChamberPanel({
               <span>{other?.display_name ?? "Member"}</span>
               <span>{item.relationship_type}</span>
               <strong>{item.status}</strong>
+              {item.status === "ACCEPTED" ? (
+                <a className="connection-open-chat" href={`/contacts/${otherId}`}>Open conversation</a>
+              ) : null}
             </div>
           );
         }) : <p>No connection requests have been made or received.</p>}
