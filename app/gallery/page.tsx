@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, CSSProperties } from "react";
 import Link from "next/link";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
