@@ -7,6 +7,45 @@
  * has been created, reviewed, and committed.
  */
 
+export type EnvironmentSource = {
+  name: string;
+  url: string;
+  creator: string;
+  license: "CC0-1.0" | "CC-BY-4.0";
+  intendedUse: string;
+  integrationStatus: "candidate" | "downloaded" | "reviewed" | "integrated";
+  attribution?: string;
+};
+
+export const GRAND_HALL_ASSET_SOURCES: readonly EnvironmentSource[] = [
+  {
+    name: "Gothic Architectural Structures",
+    url: "https://sketchfab.com/3d-models/gothic-architectural-structures-affc5b590531447788aafc23a011154c",
+    creator: "Samuel F. Angrick-Johanns (Oneironauticus)",
+    license: "CC-BY-4.0",
+    intendedUse: "Archways and columns as modular architectural details in the Grand Hall.",
+    integrationStatus: "candidate",
+    attribution: "Gothic Architectural Structures by Samuel F. Angrick-Johanns (Oneironauticus), licensed CC BY.",
+  },
+  {
+    name: "Gothic Cathedral",
+    url: "https://sketchfab.com/3d-models/gothic-cathedral-8b8f08c852e949ecba39ca0dd29448f0",
+    creator: "Gnemegorl",
+    license: "CC-BY-4.0",
+    intendedUse: "Architectural reference and possible source of modular Gothic details after topology and scale review.",
+    integrationStatus: "candidate",
+    attribution: "Gothic Cathedral by Gnemegorl, licensed CC BY.",
+  },
+  {
+    name: "Modular Fort 01",
+    url: "https://polyhaven.com/a/modular_fort_01",
+    creator: "Rico Cilliers",
+    license: "CC0-1.0",
+    intendedUse: "Exterior gate, weathered stonework and fortress modules; not a Grand Hall interior asset.",
+    integrationStatus: "candidate",
+  },
+] as const;
+
 export type CastleEnvironmentAsset = {
   id: string;
   path: string;
