@@ -228,6 +228,20 @@ function Architecture({
         <meshStandardMaterial color="#65543e" metalness={0.8} roughness={0.4} />
       </mesh>
 
+      {/* Repeating stone vault ribs create a high Gothic ceiling rhythm. */}
+      {[-10.5, -5.25, 0, 5.25, 10.5].map((z) => (
+        <group key={"vault-rib-" + z} position={[0, 5.78, z]}>
+          <mesh position={[-4.5, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <torusGeometry args={[4.5, 0.13, 10, 32, Math.PI]} />
+            <meshStandardMaterial map={stone} color="#716960" roughness={0.98} />
+          </mesh>
+          <mesh position={[4.5, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+            <torusGeometry args={[4.5, 0.13, 10, 32, Math.PI]} />
+            <meshStandardMaterial map={stone} color="#716960" roughness={0.98} />
+          </mesh>
+        </group>
+      ))}
+
       {/* Tall, restrained stained-glass panels. */}
       {[-5.1, 5.1].map((x) => (
         <group key={`window-${x}`} position={[x, 3.4, -14.58]}>
