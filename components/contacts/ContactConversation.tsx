@@ -14,10 +14,13 @@ type MessageRow = {
   attachment_name: string | null;
   attachment_mime_type: string | null;
   created_at: string;
+  read_at: string | null;
   signedUrl?: string;
 };
 
+const PAGE_SIZE = 50;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+const MAX_RECORDING_SECONDS = 120;
 const ALLOWED_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp", "image/gif",
   "video/mp4", "video/webm",
@@ -30,6 +33,16 @@ function attachmentKind(file: File): MessageType {
   if (file.type.startsWith("video/")) return "VIDEO";
   if (file.type.startsWith("audio/")) return "VOICE";
   return "FILE";
+}
+
+function mergeMessages(current: MessageRow[], incoming: MessageRow[]) {
+  const byId = new Map(current.map((message) => [message.id, message]));
+  for (const message of incoming) byId.set(message.id, { ...byId.get(message.id), ...message });
+  return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+function formatRecordingTime(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 export function ContactConversation({
@@ -46,52 +59,106 @@ export function ContactConversation({
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [hasEarlierMessages, setHasEarlierMessages] = useState(false);
+  const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const discardRecordingRef = useRef(false);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recordingStartedAtRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const loadMessages = useCallback(async () => {
+  const signAttachments = useCallback(async (rows: MessageRow[]) => {
+    return Promise.all(rows.map(async (message) => {
+      if (!message.attachment_path) return message;
+      const { data: signed, error: signedError } = await supabase.storage
+        .from("contact-media")
+        .createSignedUrl(message.attachment_path, 15 * 60);
+      return { ...message, signedUrl: signedError ? undefined : signed?.signedUrl };
+    }));
+  }, [supabase]);
+
+  const markIncomingAsRead = useCallback(async (rows: MessageRow[]) => {
+    const unreadIds = rows
+      .filter((message) => message.sender_id === contactId && message.recipient_id === memberId && !message.read_at)
+      .map((message) => message.id);
+    if (!unreadIds.length) return;
+    const { error: readError } = await supabase
+      .from("contact_messages")
+      .update({ read_at: new Date().toISOString() })
+      .in("id", unreadIds);
+    if (readError) setNotice("Messages loaded. Read receipts could not be updated.");
+  }, [contactId, memberId, supabase]);
+
+  const loadLatestMessages = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from("contact_messages")
-      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at")
+      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at")
       .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
-      .order("created_at", { ascending: true })
-      .limit(300);
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
 
     if (queryError) {
-      setError("Messages could not be loaded. Check that the Contacts messaging migration has been applied.");
+      setError("Messages could not be loaded. Apply the Contacts messaging SQL migration, then try again.");
       return;
     }
 
-    const rows = (data ?? []) as MessageRow[];
-    const withUrls = await Promise.all(rows.map(async (message) => {
-      if (!message.attachment_path) return message;
-      const { data: signed } = await supabase.storage
-        .from("contact-media")
-        .createSignedUrl(message.attachment_path, 60 * 60);
-      return { ...message, signedUrl: signed?.signedUrl };
-    }));
-    setMessages(withUrls);
+    const latest = ((data ?? []) as MessageRow[]).reverse();
+    await markIncomingAsRead(latest);
+    const withUrls = await signAttachments(latest);
+    setMessages((current) => mergeMessages(current, withUrls));
+    setHasEarlierMessages(latest.length === PAGE_SIZE);
     setError("");
     requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }));
-  }, [contactId, memberId, supabase]);
+  }, [contactId, markIncomingAsRead, memberId, signAttachments, supabase]);
+
+  const loadEarlierMessages = useCallback(async () => {
+    const oldest = messages[0]?.created_at;
+    if (!oldest || loadingEarlier || !hasEarlierMessages) return;
+    setLoadingEarlier(true);
+    const { data, error: queryError } = await supabase
+      .from("contact_messages")
+      .select("id,sender_id,recipient_id,message_type,body,attachment_path,attachment_name,attachment_mime_type,created_at,read_at")
+      .or(`and(sender_id.eq.${memberId},recipient_id.eq.${contactId}),and(sender_id.eq.${contactId},recipient_id.eq.${memberId})`)
+      .lt("created_at", oldest)
+      .order("created_at", { ascending: false })
+      .limit(PAGE_SIZE);
+
+    if (queryError) {
+      setError("Earlier messages could not be loaded.");
+      setLoadingEarlier(false);
+      return;
+    }
+
+    const earlier = ((data ?? []) as MessageRow[]).reverse();
+    await markIncomingAsRead(earlier);
+    const withUrls = await signAttachments(earlier);
+    setMessages((current) => mergeMessages(current, withUrls));
+    setHasEarlierMessages(earlier.length === PAGE_SIZE);
+    setLoadingEarlier(false);
+    setError("");
+  }, [contactId, hasEarlierMessages, loadingEarlier, markIncomingAsRead, memberId, messages, signAttachments, supabase]);
 
   useEffect(() => {
-    void loadMessages();
+    void loadLatestMessages();
     const channel = supabase
       .channel(`contacts-${memberId}-${contactId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "contact_messages" }, () => {
-        void loadMessages();
+        void loadLatestMessages();
       })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+      discardRecordingRef.current = true;
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
-  }, [loadMessages, memberId, contactId, supabase]);
+  }, [loadLatestMessages, memberId, contactId, supabase]);
 
   async function sendText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,6 +166,7 @@ export function ContactConversation({
     if (!message || busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
     const { error: insertError } = await supabase.from("contact_messages").insert({
       sender_id: memberId,
       recipient_id: contactId,
@@ -111,7 +179,7 @@ export function ContactConversation({
       return;
     }
     setBody("");
-    await loadMessages();
+    await loadLatestMessages();
   }
 
   async function sendAttachment(file: File, forcedType?: MessageType) {
@@ -123,14 +191,16 @@ export function ContactConversation({
     setBusy(true);
     setError("");
     setNotice("");
-    const extension = file.name.includes(".") ? file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) : "bin";
+    const extension = file.name.includes(".")
+      ? file.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)
+      : "bin";
     const path = `${memberId}/${crypto.randomUUID()}.${extension || "bin"}`;
     const { error: uploadError } = await supabase.storage
       .from("contact-media")
       .upload(path, file, { contentType: file.type, upsert: false });
     if (uploadError) {
       setBusy(false);
-      setError("The attachment could not be uploaded. Check the Contacts media migration and storage policies.");
+      setError("The attachment could not be uploaded. Apply the Contacts media SQL migration and check storage access.");
       return;
     }
 
@@ -152,7 +222,7 @@ export function ContactConversation({
     }
     setBusy(false);
     setNotice(kind === "VOICE" ? "Voice message sent." : "Attachment sent.");
-    await loadMessages();
+    await loadLatestMessages();
   }
 
   async function startRecording() {
@@ -170,27 +240,47 @@ export function ContactConversation({
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       recorderRef.current = recorder;
       chunksRef.current = [];
+      discardRecordingRef.current = false;
+      recordingStartedAtRef.current = Date.now();
       recorder.ondataavailable = (event) => {
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onstop = () => {
+        const shouldDiscard = discardRecordingRef.current;
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         const extension = blob.type.includes("ogg") ? "ogg" : blob.type.includes("mp4") ? "m4a" : "webm";
         const file = new File([blob], `voice-message.${extension}`, { type: blob.type });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
+        if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
         setRecording(false);
-        if (file.size > 0) void sendAttachment(file, "VOICE");
+        setRecordingSeconds(0);
+        if (!shouldDiscard && file.size > 0) void sendAttachment(file, "VOICE");
       };
       recorder.start();
       setRecording(true);
+      setRecordingSeconds(0);
+      recordingTimerRef.current = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - recordingStartedAtRef.current) / 1000);
+        setRecordingSeconds(elapsed);
+        if (elapsed >= MAX_RECORDING_SECONDS && recorder.state === "recording") recorder.stop();
+      }, 250);
     } catch {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       setError("Microphone access was denied or is unavailable. Allow microphone access and try again.");
     }
   }
 
   function stopRecording() {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+  }
+
+  function cancelRecording() {
+    discardRecordingRef.current = true;
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    setNotice("Voice recording discarded.");
   }
 
   return (
@@ -205,6 +295,11 @@ export function ContactConversation({
       </div>
 
       <div className="contact-message-list" aria-live="polite">
+        {hasEarlierMessages ? (
+          <button type="button" className="contact-load-earlier" disabled={loadingEarlier} onClick={() => void loadEarlierMessages()}>
+            {loadingEarlier ? "Loading…" : "Load earlier messages"}
+          </button>
+        ) : null}
         {messages.length ? messages.map((message) => {
           const mine = message.sender_id === memberId;
           return (
@@ -231,6 +326,7 @@ export function ContactConversation({
                 <time dateTime={message.created_at}>
                   {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(message.created_at))}
                 </time>
+                {mine && message.read_at ? <span className="contact-message-seen">Seen</span> : null}
               </div>
             </article>
           );
@@ -271,13 +367,17 @@ export function ContactConversation({
             <span>Attach image / file</span>
           </label>
           {recording ? (
-            <button type="button" className="contact-record-button is-recording" onClick={stopRecording}>Stop recording</button>
+            <>
+              <span className="contact-recording-timer" role="status">Recording {formatRecordingTime(recordingSeconds)} / 2:00</span>
+              <button type="button" className="contact-record-button is-recording" onClick={stopRecording}>Send voice</button>
+              <button type="button" className="contact-record-cancel" onClick={cancelRecording}>Cancel</button>
+            </>
           ) : (
             <button type="button" className="contact-record-button" disabled={busy} onClick={() => void startRecording()}>Record voice</button>
           )}
           <button type="submit" disabled={busy || !body.trim()}>{busy ? "Sending…" : "Send message"}</button>
         </div>
-        <p className="contact-composer-help">Images, video, audio and documents up to 20 MB. Voice recording requires microphone permission and a secure HTTPS connection.</p>
+        <p className="contact-composer-help">Images, video, audio and documents up to 20 MB. Voice messages are limited to 2 minutes. Recording requires microphone permission and a secure HTTPS connection.</p>
       </form>
     </section>
   );
