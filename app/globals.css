@@ -4466,3 +4466,42 @@ a.doorway-link:hover {
  .member-gallery-grid { grid-template-columns:1fr 1fr; }
  .member-gallery-grid .workspace-gallery-card { min-height:150px; }
 }
+
+
+/* Private Contacts conversations */
+.contact-chat { width:100%; border:1px solid rgba(205,177,137,.22); background:rgba(8,8,10,.68); }
+.contact-chat-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; padding:22px; border-bottom:1px solid rgba(205,177,137,.18); }
+.contact-chat-heading h2 { margin:8px 0; color:#eee5d7; font:400 clamp(1.7rem,3vw,2.4rem) Georgia,serif; }
+.contact-chat-heading p:last-child { margin:0; color:#a99f91; font-size:.88rem; line-height:1.6; }
+.contact-chat-back,.connection-open-chat { color:#d8bd91; text-decoration:none; border:1px solid rgba(205,177,137,.36); padding:9px 13px; font-size:.78rem; white-space:nowrap; }
+.contact-message-list { display:flex; flex-direction:column; gap:12px; min-height:280px; max-height:62vh; overflow-y:auto; padding:22px; }
+.contact-message { display:flex; width:100%; }
+.contact-message.is-mine { justify-content:flex-end; }
+.contact-message.is-theirs { justify-content:flex-start; }
+.contact-message-bubble { max-width:min(78%,560px); display:grid; gap:8px; padding:12px 14px; border:1px solid rgba(205,177,137,.2); background:#171516; color:#e8dfd1; overflow-wrap:anywhere; }
+.contact-message.is-mine .contact-message-bubble { border-color:rgba(190,157,105,.42); background:linear-gradient(145deg,#292019,#171516); }
+.contact-message-bubble p { margin:0; white-space:pre-wrap; line-height:1.6; }
+.contact-message-bubble time { color:#988c7b; font-size:.68rem; text-align:right; }
+.contact-message-bubble img,.contact-message-bubble video { display:block; max-width:100%; max-height:340px; object-fit:contain; }
+.contact-message-bubble audio { width:min(320px,100%); }
+.contact-message-bubble a { color:#d9bd91; overflow-wrap:anywhere; }
+.contact-chat-empty { margin:auto; max-width:420px; padding:44px 18px; text-align:center; }
+.contact-chat-empty>span { color:#c5a77c; font-size:2rem; }
+.contact-chat-empty h3 { color:#e5d7c2; font:400 1.5rem Georgia,serif; }
+.contact-chat-empty p { color:#a99f91; line-height:1.7; }
+.contact-composer { display:grid; gap:12px; padding:18px 22px 22px; border-top:1px solid rgba(205,177,137,.18); }
+.contact-composer textarea { width:100%; min-height:76px; resize:vertical; padding:13px; color:#eee8df; background:#09090b; border:1px solid rgba(205,177,137,.3); font:inherit; }
+.contact-composer-actions { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.contact-composer-actions button,.contact-attach-button { display:inline-flex; min-height:40px; align-items:center; justify-content:center; padding:9px 13px; border:1px solid rgba(205,177,137,.36); background:#171411; color:#e4d2b4; font:inherit; font-size:.78rem; cursor:pointer; }
+.contact-composer-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.contact-attach-button input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+.contact-record-button.is-recording { border-color:#b34c4c; color:#ffc5bd; background:#351719; }
+.contact-composer-help { margin:0; color:#928777; font-size:.72rem; line-height:1.6; }
+.connection-history-row { flex-wrap:wrap; }
+@media(max-width:600px) {
+ .contact-chat-heading { flex-direction:column; padding:16px; }
+ .contact-message-list { padding:14px; }
+ .contact-message-bubble { max-width:90%; }
+ .contact-composer { padding:14px; }
+ .contact-composer-actions>* { flex:1 1 42%; }
+}
