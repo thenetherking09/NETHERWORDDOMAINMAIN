@@ -59,7 +59,7 @@ async function run() {
   const entrance = await fetch(`${baseUrl}/realm`);
   assert.equal(entrance.status, 200, "The Signet account page must render before Supabase is connected.");
   const entranceHtml = await entrance.text();
-  assert.match(entranceHtml, /Bind Your/);
+  assert.match(entranceHtml, /Your account\./);
   assert.match(entranceHtml, /Signet name/);
   assert.match(entranceHtml, /signet-account-name/);
   assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
