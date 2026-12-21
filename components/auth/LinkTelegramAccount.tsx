@@ -26,6 +26,7 @@ export function LinkTelegramAccount({ botUsername }: { botUsername: string }) {
 
   useEffect(() => {
     if (!botUsername || !mountRef.current) return;
+    const mountNode = mountRef.current;
     let active = true;
     window.onTelegramAccountLink = async (user) => {
       if (busyRef.current) return;
@@ -58,11 +59,11 @@ export function LinkTelegramAccount({ botUsername }: { botUsername: string }) {
     script.setAttribute("data-request-access", "write");
     script.setAttribute("data-onauth", "onTelegramAccountLink(user)");
     script.onerror = () => active && setStatus("Telegram sign-in widget could not load.");
-    mountRef.current.appendChild(script);
+    mountNode.appendChild(script);
     return () => {
       active = false;
       delete window.onTelegramAccountLink;
-      mountRef.current?.replaceChildren();
+      mountNode.replaceChildren();
     };
   }, [botUsername]);
 
