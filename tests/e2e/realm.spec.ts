@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("the Signet Threshold renders before the Supabase connection is configured", async ({ page }) => {
+test("the Signet account access page explains when Supabase is not configured", async ({ page }) => {
   await page.goto("/realm");
-  await expect(page.getByRole("heading", { name: /the signet threshold/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Portal connection required" })).toBeVisible();
-  await expect(page.getByText("SIGNET PORTAL · AWAITING CONNECTION")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Account service unavailable" })).toBeVisible();
+  await expect(page.getByText(/configure the supabase project url and publishable key/i)).toBeVisible();
 });
 
 test("an unauthenticated visitor cannot enter the castle directory", async ({ page }) => {
   await page.goto("/castle");
   await expect(page).toHaveURL(/\/realm$/);
-  await expect(page.getByRole("heading", { name: /the signet threshold/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
 
 test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ page }) => {
@@ -19,7 +19,7 @@ test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ p
   await expect(page.getByRole("heading", { name: /the signet threshold/i })).toBeVisible();
 });
 
-test("the public Emperor signet cannot replace the founder bootstrap secret", async ({ request }) => {
+test("the retired founder bootstrap endpoint cannot be used to create an Emperor account", async ({ request }) => {
   const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
       origin: "http://127.0.0.1:3174",
@@ -31,9 +31,9 @@ test("the public Emperor signet cannot replace the founder bootstrap secret", as
     },
   });
 
-  expect(response.status()).toBe(403);
+  expect(response.status()).toBe(410);
   await expect(response.json()).resolves.toMatchObject({
-    error: "Founder credentials could not be verified.",
+    error: "This account bootstrap endpoint has been retired. Use standard Signet registration.",
   });
 });
 
@@ -42,7 +42,7 @@ test("the founder bootstrap route does not accept GET requests", async ({ reques
   expect(response.status()).toBe(405);
 });
 
-test("the Signet Threshold fits a narrow mobile viewport without horizontal overflow", async ({ page }) => {
+test("the Signet account page fits a narrow mobile viewport without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/realm");
   const dimensions = await page.evaluate(() => ({
