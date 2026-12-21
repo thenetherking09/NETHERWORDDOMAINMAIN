@@ -7,8 +7,8 @@ function getSafeNextPath(value: string | null): string {
   }
 
   try {
-    const resolved = new URL(value, "https://castle.invalid");
-    return resolved.origin === "https://castle.invalid"
+    const resolved = new URL(value, "https://netherworld.invalid");
+    return resolved.origin === "https://netherworld.invalid"
       ? `${resolved.pathname}${resolved.search}${resolved.hash}`
       : "/realm";
   } catch {
