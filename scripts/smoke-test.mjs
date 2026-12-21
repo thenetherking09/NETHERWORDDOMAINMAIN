@@ -4,7 +4,6 @@ import { spawn } from "node:child_process";
 const port = 3173;
 const host = "127.0.0.1";
 const baseUrl = `http://${host}:${port}`;
-const bootstrapSecret = "ci-only-founder-bootstrap-secret-32-characters-minimum";
 
 const server = spawn(
   process.execPath,
@@ -22,7 +21,6 @@ const server = spawn(
       SUPABASE_SECRET_KEY: "",
       SUPABASE_SERVICE_ROLE_KEY: "",
       TELEGRAM_TOKEN: "ci-only-telegram-bot-token",
-      NETHER_EMPEROR_BOOTSTRAP_KEY: bootstrapSecret,
       NEXT_TELEMETRY_DISABLED: "1",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -59,7 +57,7 @@ async function run() {
   await waitForServer();
 
   const entrance = await fetch(`${baseUrl}/realm`);
-  assert.equal(entrance.status, 200, "The Signet Threshold must render before Supabase is connected.");
+  assert.equal(entrance.status, 200, "The Signet account page must render before Supabase is connected.");
   const entranceHtml = await entrance.text();
   assert.match(entranceHtml, /Bind Your/);
   assert.match(entranceHtml, /Signet name/);
@@ -67,21 +65,21 @@ async function run() {
   assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
 
   const directory = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
-  assert.equal(directory.status, 307, "The protected directory must redirect an unauthenticated visitor.");
+  assert.equal(directory.status, 307, "A protected legacy route must redirect an unauthenticated visitor.");
   assert.equal(redirectPath(directory), "/realm");
 
-  const imperialSanctum = await fetch(
+  const restrictedRoute = await fetch(
     `${baseUrl}/castle/locations/THIRD_IMPERIAL_SANCTUM`,
     { redirect: "manual" },
   );
-  assert.equal(imperialSanctum.status, 307, "A direct Imperial Sanctum URL must not bypass the Signet Portal.");
-  assert.equal(redirectPath(imperialSanctum), "/realm");
+  assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
+  assert.equal(redirectPath(restrictedRoute), "/realm");
 
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
     { redirect: "manual" },
   );
-  assert.equal(invalidConfirmation.status, 307, "An invalid email confirmation must return to the Signet Portal.");
+  assert.equal(invalidConfirmation.status, 307, "An invalid auth confirmation must return to the Signet account page.");
   assert.equal(redirectPath(invalidConfirmation), "/realm", "The auth callback must never redirect to an external next URL.");
 
   const retiredTelegramSignIn = await fetch(`${baseUrl}/api/auth/telegram`, {
@@ -116,22 +114,9 @@ async function run() {
     method: "GET",
     redirect: "manual",
   });
-  assert.equal(unsupportedBootstrapMethod.status, 405, "The one-time sovereign bootstrap must not expose a GET route.");
+  assert.equal(unsupportedBootstrapMethod.status, 405, "The retired bootstrap endpoint must not expose a GET route.");
 
-  const signetAlone = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
-    method: "POST",
-    headers: {
-      origin: baseUrl,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      bootstrapKey: "not-the-founder-secret",
-      password: "not-a-real-founder-password",
-    }),
-  });
-  assert.equal(signetAlone.status, 403, "An invalid founder bootstrap key must never grant sovereign authority.");
-
-  const retiredBootstrapRoute = await fetch(`${baseUrl}/api/bootstrap/emperor`, {
+  const retiredBootstrap = await fetch(`${baseUrl}/api/bootstrap/emperor/register`, {
     method: "POST",
     headers: {
       origin: baseUrl,
@@ -139,9 +124,9 @@ async function run() {
     },
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
-  assert.equal(retiredBootstrapRoute.status, 404, "The obsolete Emperor bootstrap route must remain unavailable.");
+  assert.equal(retiredBootstrap.status, 410, "The obsolete Emperor bootstrap endpoint must explicitly report that it is retired.");
 
-  process.stdout.write("Castle HTTP smoke tests passed: entrance, protected directory, callback guard, retired Telegram sign-in, authenticated-only Telegram linking, current bootstrap route, invalid founder key and retired legacy route.\n");
+  process.stdout.write("HTTP smoke tests passed: Signet page, protected legacy routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and retired founder bootstrap.\n");
 }
 
 try {
