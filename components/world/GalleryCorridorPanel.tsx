@@ -20,7 +20,7 @@ export async function GalleryCorridorPanel({
       <section className="gallery-panel gallery-panel-unavailable">
         <p className="eyebrow">GALLERY · COLLECTIONS</p>
         <h2>Gallery record unavailable</h2>
-        <p>This collection's display record could not be loaded.</p>
+        <p>This collection&apos;s display record could not be loaded.</p>
       </section>
     );
   }
