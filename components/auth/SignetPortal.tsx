@@ -26,7 +26,7 @@ export function SignetPortal() {
         credentials: "same-origin",
         body: JSON.stringify({ mode, signet: signet.trim(), password, ...(mode === "recover" ? { recoveryKey } : {}) }),
       });
-      const result = await response.json() as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
+      const result = await response.json().catch(() => ({})) as { error?: string; recoveryKey?: string; recoveryKeyNotice?: string };
       if (!response.ok) throw new Error(result.error || "Account authentication failed.");
       if (result.recoveryKey) {
         setNewRecoveryKey(result.recoveryKey);
@@ -40,7 +40,7 @@ export function SignetPortal() {
     } finally { setBusy(false); }
   };
 
-  const changeMode = (next: Mode) => {
+  const copyRecoveryKey = async () => {\n    try {\n      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable.");\n      await navigator.clipboard.writeText(newRecoveryKey);\n      setStatus("Recovery key copied. Store it somewhere private and safe.");\n      setError("");\n    } catch {\n      setError("Automatic copy is unavailable. Select the recovery key above and copy it manually.");\n    }\n  };\n\n  const changeMode = (next: Mode) => {
     setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword("");
   };
 
@@ -50,13 +50,13 @@ export function SignetPortal() {
       <h2 id="signet-auth-title">{mode === "register" ? "Create an account" : mode === "recover" ? "Recover your account" : "Sign in"}</h2>
       <p className="auth-note">
         {mode === "register" ? "Choose a unique Signet name and password. A one-time recovery key will be generated." :
-          mode === "recover" ? "Use your Signet name and saved recovery key to choose a new password." :
+          mode === "recover" ? "Use your Signet name and saved recovery key to choose a new password. Telegram access is not required." :
           "Enter the Signet name and password you registered with."}
       </p>
       <div className="signet-mode-switch" role="group" aria-label="Account operation">
-        <button type="button" className={mode === "login" ? "is-active" : ""} onClick={() => changeMode("login")}>Sign in</button>
-        <button type="button" className={mode === "register" ? "is-active" : ""} onClick={() => changeMode("register")}>Create account</button>
-        <button type="button" className={mode === "recover" ? "is-active" : ""} onClick={() => changeMode("recover")}>Recover</button>
+        <button type="button" className={mode === "login" ? "is-active" : ""} onClick={() => changeMode("login")} disabled={busy || Boolean(newRecoveryKey)}>Sign in</button>
+        <button type="button" className={mode === "register" ? "is-active" : ""} onClick={() => changeMode("register")} disabled={busy || Boolean(newRecoveryKey)}>Create account</button>
+        <button type="button" className={mode === "recover" ? "is-active" : ""} onClick={() => changeMode("recover")} disabled={busy || Boolean(newRecoveryKey)}>Recover</button>
       </div>
       <form className="signet-form" onSubmit={submit}>
         <label className="auth-label" htmlFor="signet-account-name">Signet name</label>
@@ -74,7 +74,7 @@ export function SignetPortal() {
       {newRecoveryKey ? <div className="recovery-key-panel">
         <strong>Your recovery key</strong><code>{newRecoveryKey}</code>
         <p>Copy and store this key privately. It will not be shown again.</p>
-        <button type="button" className="auth-button auth-button-secondary" onClick={() => navigator.clipboard.writeText(newRecoveryKey)}>Copy recovery key</button>
+        <button type="button" className="auth-button auth-button-secondary" onClick={copyRecoveryKey}>Copy recovery key</button>
         <button type="button" className="auth-button" onClick={() => window.location.assign("/realm?message=welcome")}>I have saved it — continue</button>
       </div> : null}
     </section>
