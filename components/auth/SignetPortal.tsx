@@ -49,7 +49,7 @@ export function SignetPortal() {
       <p className="auth-note">
         {mode === "register" ? "Choose a unique Signet name and password. A one-time recovery key will be generated." :
           mode === "recover" ? "Use your Signet name and saved recovery key to choose a new password." :
-          "Enter the Signet name and password associated with your account."}
+          "Enter the Signet name and password you registered with."}
       </p>
       <div className="signet-mode-switch" role="group" aria-label="Account operation">
         <button type="button" className={mode === "login" ? "is-active" : ""} onClick={() => changeMode("login")}>Sign in</button>
