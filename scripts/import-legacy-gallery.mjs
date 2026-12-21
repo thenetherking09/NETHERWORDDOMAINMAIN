@@ -14,7 +14,7 @@ for (const file of [".env.local", ".env"]) {
 
 const APPLY = process.argv.includes("--apply");
 const INCLUDE_CLIPS = process.argv.includes("--include-clips");
-const REPOSITORY = process.env.LEGACY_MEDIA_REPOSITORY ?? "thenetherking09/NETHERWORDDOMAINMAIN";
+const REPOSITORY = process.env.LEGACY_MEDIA_REPOSITORY ?? "thenetherking09/NETHERWORLDDOMAINMAIN";
 const REF = process.env.LEGACY_MEDIA_REF ?? "main";
 const CORRIDOR_ID = "SECOND_GALLERY_OTM";
 const BUCKET = "castle-media";
