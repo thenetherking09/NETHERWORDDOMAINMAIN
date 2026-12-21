@@ -4513,3 +4513,18 @@ a.doorway-link:hover {
 .contact-recording-timer { color:#ffc5bd; font-size:.78rem; font-variant-numeric:tabular-nums; }
 .contact-record-cancel { display:inline-flex; min-height:40px; align-items:center; justify-content:center; padding:9px 13px; border:1px solid rgba(205,177,137,.25); background:transparent; color:#c7bba9; font:inherit; font-size:.78rem; cursor:pointer; }
 .contact-message-seen { color:#c9a879; font-size:.66rem; text-align:right; letter-spacing:.04em; }
+
+
+.contacts-section-heading {
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:20px;
+}
+.contacts-section-heading h2 {
+  margin:0;
+  color:#e5d9c5;
+  font-size:clamp(27px,3vw,38px);
+  font-weight:400;
+  letter-spacing:-.025em;
+}
