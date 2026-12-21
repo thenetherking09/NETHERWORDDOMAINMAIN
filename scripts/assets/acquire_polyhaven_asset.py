@@ -1,49 +1,58 @@
 #!/usr/bin/env python3
-"""Download a CC0 model from Poly Haven and preserve its source metadata.
-
-Usage:
-  python scripts/assets/acquire_polyhaven_asset.py modular_fort_01 --resolution 1k
-
-The script downloads the original Poly Haven package; it does not silently
-convert or claim to integrate the asset into the production renderer.
-"""
+"""Acquire a complete Poly Haven glTF package, including API-declared dependencies."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
-import os
 import re
 import urllib.request
 from pathlib import Path
-from urllib.parse import unquote, urlparse, urljoin
+from urllib.parse import unquote, urlparse
 
 BASE = "https://api.polyhaven.com"
-UA = "NetherworldCastle/1.0 (https://github.com/thenetherking09/NETHERWORLDDOMAINMAIN; open asset acquisition)"
+UA = "NetherworldCastle/1.1 (https://github.com/thenetherking09/NETHERWORLDDOMAINMAIN; castle environment asset pipeline)"
 
 
 def fetch_json(url: str):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=60) as response:
+    request = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(request, timeout=60) as response:
         return json.loads(response.read())
 
 
-def find_gltf_package_entries(node, resolution, path=()):
-    """Collect every downloadable file belonging to the requested glTF resolution."""
-    found = []
-    if isinstance(node, dict):
-        for key, value in node.items():
-            next_path = path + (str(key).lower(),)
-            if isinstance(value, dict) and "url" in value:
-                joined = "/".join(next_path)
-                if resolution.lower() in next_path and "gltf" in joined:
-                    found.append((next_path, value))
-            else:
-                found.extend(find_gltf_package_entries(value, resolution, next_path))
-    elif isinstance(node, list):
-        for index, value in enumerate(node):
-            found.extend(find_gltf_package_entries(value, resolution, path + (str(index),)))
-    return found
+def find_gltf_package(files: dict, resolution: str):
+    """Find the glTF package record and its explicit API include dependencies."""
+    matches = []
+
+    def walk(node, path=()):
+        if isinstance(node, dict):
+            if "url" in node and "gltf" in "/".join(path).lower() and resolution.lower() in path:
+                matches.append((path, node))
+                return
+            for key, value in node.items():
+                walk(value, path + (str(key).lower(),))
+
+    walk(files)
+    if not matches:
+        raise SystemExit(f"No glTF package found at {resolution}.")
+    matches.sort(key=lambda item: len(item[0]))
+    return matches[0]
+
+
+def download(url: str, destination: Path, expected_md5: str | None):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    request = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(request, timeout=240) as response, destination.open("wb") as target:
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            target.write(chunk)
+    digest = hashlib.md5(destination.read_bytes()).hexdigest()
+    if expected_md5 and digest.lower() != expected_md5.lower():
+        destination.unlink(missing_ok=True)
+        raise SystemExit(f"MD5 mismatch for {destination.name}: expected {expected_md5}, got {digest}")
+    return digest
 
 
 def main():
@@ -52,77 +61,57 @@ def main():
     parser.add_argument("--resolution", default="1k")
     parser.add_argument("--output-dir", default="acquired-assets")
     args = parser.parse_args()
-
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.asset_id):
         raise SystemExit("Invalid Poly Haven asset ID")
+
     info = fetch_json(f"{BASE}/info/{args.asset_id}")
     files = fetch_json(f"{BASE}/files/{args.asset_id}")
-    entries = find_gltf_package_entries(files, args.resolution)
-    if not entries:
-        raise SystemExit(f"No glTF package entries found for {args.asset_id} at {args.resolution}.")
-
-    # Prefer a self-contained GLB. For glTF, download every dependency exposed
-    # by the API so buffers and textures are not silently omitted.
-    entries.sort(key=lambda item: ("glb" not in "/".join(item[0]), len(item[0])))
+    package_path, package = find_gltf_package(files, args.resolution)
     output = Path(args.output_dir) / args.asset_id
     output.mkdir(parents=True, exist_ok=True)
-    downloaded = []
-    primary = None
-    for entry_path, entry in entries:
-        url = entry["url"]
-        filename = Path(unquote(urlparse(url).path)).name
-        if not filename:
-            raise SystemExit(f"Download URL has no filename: {url}")
-        destination = output / filename
-        request = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(request, timeout=180) as response, destination.open("wb") as target:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                target.write(chunk)
 
-        digest = hashlib.md5(destination.read_bytes()).hexdigest()
-        expected = entry.get("md5")
-        if expected and digest.lower() != expected.lower():
-            destination.unlink(missing_ok=True)
-            raise SystemExit(f"MD5 mismatch for {filename}: expected {expected}, got {digest}")
-        downloaded.append({"file": filename, "md5": digest, "url": url})
-        if filename.lower().endswith((".glb", ".gltf")) and primary is None:
-            primary = filename
+    main_url = package["url"]
+    main_name = Path(unquote(urlparse(main_url).path)).name
+    if not main_name.lower().endswith((".gltf", ".glb")):
+        raise SystemExit(f"Expected glTF/GLB package, got {main_name}")
+    downloaded = [{
+        "file": main_name,
+        "md5": download(main_url, output / main_name, package.get("md5")),
+        "url": main_url,
+    }]
 
-    if primary is None:
-        raise SystemExit("The requested glTF package did not contain a .gltf or .glb scene file.")
+    # Poly Haven's documented fileWithIncludes.include map contains exact
+    # dependency paths and URLs. Do not guess CDN paths from glTF URIs.
+    include = package.get("include") or {}
+    if not isinstance(include, dict):
+        raise SystemExit("Unexpected Poly Haven include structure; refusing an incomplete package.")
+    for relative_name, dependency in include.items():
+        if not isinstance(dependency, dict) or not dependency.get("url"):
+            raise SystemExit(f"Invalid dependency entry: {relative_name}")
+        relative_path = Path(str(relative_name))
+        if relative_path.is_absolute() or ".." in relative_path.parts:
+            raise SystemExit(f"Unsafe dependency path: {relative_name}")
+        digest = download(dependency["url"], output / relative_path, dependency.get("md5"))
+        downloaded.append({
+            "file": relative_path.as_posix(),
+            "md5": digest,
+            "url": dependency["url"],
+        })
 
-    # Fetch external glTF buffers and texture images referenced by URI.
-    primary_entry = next(item for item in downloaded if item["file"] == primary)
-    scene_path = output / primary
-    if primary.lower().endswith(".gltf"):
-        scene = json.loads(scene_path.read_text(encoding="utf-8"))
-        dependencies = [
-            resource["uri"]
-            for resource in list(scene.get("buffers", [])) + list(scene.get("images", []))
-            if resource.get("uri") and not resource["uri"].startswith(("data:", "blob:"))
-        ]
-        for relative_uri in dependencies:
-            dependency_url = urljoin(primary_entry["url"], relative_uri)
-            relative_path = unquote(urlparse(dependency_url).path.split("/" + args.asset_id + "/", 1)[-1])
-            if relative_path.startswith("/") or ".." in Path(relative_path).parts:
-                raise SystemExit(f"Unsafe glTF dependency path: {relative_uri}")
-            dependency_path = output / relative_path
-            dependency_path.parent.mkdir(parents=True, exist_ok=True)
-            request = urllib.request.Request(dependency_url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(request, timeout=180) as response, dependency_path.open("wb") as target:
-                while True:
-                    chunk = response.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    target.write(chunk)
-            downloaded.append({
-                "file": str(dependency_path.relative_to(output)),
-                "md5": hashlib.md5(dependency_path.read_bytes()).hexdigest(),
-                "url": dependency_url,
-            })
+    # Validate every external URI in the glTF resolves to a downloaded file.
+    if main_name.lower().endswith(".gltf"):
+        scene = json.loads((output / main_name).read_text(encoding="utf-8"))
+        present = {item["file"] for item in downloaded}
+        missing = []
+        for resource in list(scene.get("buffers", [])) + list(scene.get("images", [])):
+            uri = resource.get("uri")
+            if not uri or uri.startswith(("data:", "blob:")):
+                continue
+            decoded = unquote(uri)
+            if decoded not in present and Path(decoded).name not in {Path(p).name for p in present}:
+                missing.append(uri)
+        if missing:
+            raise SystemExit("Poly Haven include list did not satisfy glTF dependencies: " + ", ".join(missing))
 
     metadata = {
         "asset_id": args.asset_id,
@@ -132,15 +121,15 @@ def main():
         "license": "CC0",
         "license_url": "https://polyhaven.com/license",
         "resolution": args.resolution,
-        "format": Path(primary).suffix.lstrip("."),
-        "file": primary,
+        "format": Path(main_name).suffix.lstrip("."),
+        "file": main_name,
         "downloaded_files": downloaded,
-        "note": "Original source package. Inspect geometry, materials, dependencies and scale before production integration.",
+        "note": "Complete original source package; inspect geometry, materials and scale before production integration.",
     }
-    (output / "ASSET-METADATA.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    (output / "ASSET-METADATA.json").write_text(json.dumps(metadata, indent=2) + "\\n", encoding="utf-8")
     (output / "LICENSE.txt").write_text(
-        "Poly Haven assets are licensed CC0. Source: https://polyhaven.com/license\n"
-        "Asset page: " + metadata["source"] + "\n",
+        "Poly Haven assets are licensed CC0. Source: https://polyhaven.com/license\\n"
+        "Asset page: " + metadata["source"] + "\\n",
         encoding="utf-8",
     )
     print(json.dumps(metadata, indent=2))
