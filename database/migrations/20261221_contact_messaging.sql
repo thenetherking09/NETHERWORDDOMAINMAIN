@@ -23,6 +23,7 @@ create table if not exists public.contact_messages (
     or
     (message_type <> 'TEXT' and attachment_path is not null
       and attachment_mime_type is not null
+      and attachment_size_bytes is not null
       and attachment_size_bytes between 1 and 20971520)
   ),
   check (attachment_path is null or char_length(attachment_path) <= 512),
