@@ -42,7 +42,8 @@ function useCastleStoneTexture() {
     context.fillRect(0, 0, 512, 512);
     const image = context.getImageData(0, 0, 512, 512);
     for (let i = 0; i < image.data.length; i += 4) {
-      const grain = (Math.random() - 0.5) * 34;
+      const noise = Math.sin(i * 0.013 + Math.floor(i / 2048) * 0.71) * Math.cos(i * 0.0031);
+      const grain = noise * 17;
       image.data[i] = Math.max(0, Math.min(255, 119 + grain));
       image.data[i + 1] = Math.max(0, Math.min(255, 113 + grain));
       image.data[i + 2] = Math.max(0, Math.min(255, 105 + grain));
