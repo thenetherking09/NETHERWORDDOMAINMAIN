@@ -50,7 +50,7 @@ export function SignetPortal() {
       setError("Automatic copy is unavailable. Select the recovery key above and copy it manually.");
     }
   };
-\n  const changeMode = (next: Mode) => {
+  const changeMode = (next: Mode) => {
     setMode(next); setStatus(""); setError(""); setNewRecoveryKey(""); setRecoveryKey(""); setPassword("");
   };
 
