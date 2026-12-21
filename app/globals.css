@@ -1776,7 +1776,7 @@ a.doorway-link:hover {
   box-shadow: 0 0 30px color-mix(in srgb, var(--gallery-primary) 18%, transparent);
 }
 
-.gallery-item-art > div {
+.gallery-item-art > div:not(.gallery-item-placeholder) {
   position: absolute;
   right: 22%;
   bottom: 0;
