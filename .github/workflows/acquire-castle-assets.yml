@@ -1,0 +1,35 @@
+name: Acquire open castle environment assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      asset_id:
+        description: Poly Haven asset ID
+        required: true
+        default: modular_fort_01
+      resolution:
+        description: Download resolution
+        required: true
+        default: 1k
+
+permissions:
+  contents: read
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download and verify Poly Haven asset
+        run: |
+          python scripts/assets/acquire_polyhaven_asset.py "${{ inputs.asset_id }}" --resolution "${{ inputs.resolution }}" --output-dir acquired-assets
+      - name: Upload original source package and licence metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: polyhaven-${{ inputs.asset_id }}-${{ inputs.resolution }}
+          path: acquired-assets/
+          if-no-files-found: error
+          retention-days: 30
