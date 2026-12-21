@@ -28,19 +28,21 @@ def fetch_json(url: str):
         return json.loads(response.read())
 
 
-def find_gltf_entries(node, resolution, path=()):
+def find_gltf_package_entries(node, resolution, path=()):
+    """Collect every downloadable file belonging to the requested glTF resolution."""
     found = []
     if isinstance(node, dict):
         for key, value in node.items():
             next_path = path + (str(key).lower(),)
-            if str(key).lower() in {"gltf", "glb"} and isinstance(value, dict) and "url" in value:
-                if resolution.lower() in next_path:
-                    found.append((str(key).lower(), value))
+            if isinstance(value, dict) and "url" in value:
+                joined = "/".join(next_path)
+                if resolution.lower() in next_path and "gltf" in joined:
+                    found.append((next_path, value))
             else:
-                found.extend(find_gltf_entries(value, resolution, next_path))
+                found.extend(find_gltf_package_entries(value, resolution, next_path))
     elif isinstance(node, list):
         for index, value in enumerate(node):
-            found.extend(find_gltf_entries(value, resolution, path + (str(index),)))
+            found.extend(find_gltf_package_entries(value, resolution, path + (str(index),)))
     return found
 
 
@@ -55,31 +57,42 @@ def main():
         raise SystemExit("Invalid Poly Haven asset ID")
     info = fetch_json(f"{BASE}/info/{args.asset_id}")
     files = fetch_json(f"{BASE}/files/{args.asset_id}")
-    entries = find_gltf_entries(files, args.resolution)
+    entries = find_gltf_package_entries(files, args.resolution)
     if not entries:
-        raise SystemExit(f"No glTF/GLB download entry found for {args.asset_id}; inspect the API response before proceeding.")
+        raise SystemExit(f"No glTF package entries found for {args.asset_id} at {args.resolution}.")
 
-    # Prefer GLB when the source provides it; otherwise preserve the GLTF package.
-    entries.sort(key=lambda item: item[0] != "glb")
-    fmt, entry = entries[0]
-    url = entry["url"]
+    # Prefer a self-contained GLB. For glTF, download every dependency exposed
+    # by the API so buffers and textures are not silently omitted.
+    entries.sort(key=lambda item: ("glb" not in "/".join(item[0]), len(item[0])))
     output = Path(args.output_dir) / args.asset_id
     output.mkdir(parents=True, exist_ok=True)
-    filename = Path(unquote(urlparse(url).path)).name or f"{args.asset_id}.{fmt}"
-    destination = output / filename
-    request = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(request, timeout=180) as response, destination.open("wb") as target:
-        while True:
-            chunk = response.read(1024 * 1024)
-            if not chunk:
-                break
-            target.write(chunk)
+    downloaded = []
+    primary = None
+    for entry_path, entry in entries:
+        url = entry["url"]
+        filename = Path(unquote(urlparse(url).path)).name
+        if not filename:
+            raise SystemExit(f"Download URL has no filename: {url}")
+        destination = output / filename
+        request = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(request, timeout=180) as response, destination.open("wb") as target:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                target.write(chunk)
 
-    digest = hashlib.md5(destination.read_bytes()).hexdigest()
-    expected = entry.get("md5")
-    if expected and digest.lower() != expected.lower():
-        destination.unlink(missing_ok=True)
-        raise SystemExit(f"MD5 mismatch for {filename}: expected {expected}, got {digest}")
+        digest = hashlib.md5(destination.read_bytes()).hexdigest()
+        expected = entry.get("md5")
+        if expected and digest.lower() != expected.lower():
+            destination.unlink(missing_ok=True)
+            raise SystemExit(f"MD5 mismatch for {filename}: expected {expected}, got {digest}")
+        downloaded.append({"file": filename, "md5": digest, "url": url})
+        if filename.lower().endswith((".glb", ".gltf")) and primary is None:
+            primary = filename
+
+    if primary is None:
+        raise SystemExit("The requested glTF package did not contain a .gltf or .glb scene file.")
 
     metadata = {
         "asset_id": args.asset_id,
@@ -89,10 +102,9 @@ def main():
         "license": "CC0",
         "license_url": "https://polyhaven.com/license",
         "resolution": args.resolution,
-        "format": fmt,
-        "download_url": url,
-        "md5": digest,
-        "file": filename,
+        "format": Path(primary).suffix.lstrip("."),
+        "file": primary,
+        "downloaded_files": downloaded,
         "note": "Original source package. Inspect geometry, materials, dependencies and scale before production integration.",
     }
     (output / "ASSET-METADATA.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
