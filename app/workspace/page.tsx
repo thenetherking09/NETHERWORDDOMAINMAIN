@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { GalleryPortalCard } from "@/components/workspace/GalleryPortalCard";
 import { requireActiveMember } from "@/lib/workspace/member";
