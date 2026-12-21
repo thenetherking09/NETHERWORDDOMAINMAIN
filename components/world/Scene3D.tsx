@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
 import * as THREE from "three";
@@ -29,7 +29,52 @@ interface SceneProps {
   fogDensity: number;
 }
 
-function Pillar({ x, z }: { x: number; z: number }) {
+
+function useCastleStoneTexture() {
+  return useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+
+    context.fillStyle = "#77716a";
+    context.fillRect(0, 0, 512, 512);
+    const image = context.getImageData(0, 0, 512, 512);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const grain = (Math.random() - 0.5) * 34;
+      image.data[i] = Math.max(0, Math.min(255, 119 + grain));
+      image.data[i + 1] = Math.max(0, Math.min(255, 113 + grain));
+      image.data[i + 2] = Math.max(0, Math.min(255, 105 + grain));
+      image.data[i + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    context.strokeStyle = "rgba(25,22,20,.62)";
+    context.lineWidth = 3;
+    for (let row = 0; row < 8; row++) {
+      const y = row * 64 + 1;
+      context.beginPath(); context.moveTo(0, y); context.lineTo(512, y); context.stroke();
+      const offset = row % 2 ? 0 : 32;
+      for (let x = offset; x < 512; x += 128) {
+        context.beginPath(); context.moveTo(x, y); context.lineTo(x, y + 64); context.stroke();
+      }
+    }
+    context.strokeStyle = "rgba(205,195,179,.13)";
+    context.lineWidth = 1;
+    for (let row = 0; row < 8; row++) {
+      context.beginPath(); context.moveTo(0, row * 64 + 4); context.lineTo(512, row * 64 + 4); context.stroke();
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    return texture;
+  }, []);
+}
+
+function Pillar({ x, z, stone }: { x: number; z: number; stone: THREE.Texture | null }) {
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, 2.85, 0]} castShadow receiveShadow>
@@ -117,13 +162,13 @@ function Architecture({
     floor === "SECOND" ? "#b39ad5" :
     floor === "BASEMENT" ? "#8b9aa6" :
     "#d89a55");
-  const windowAccent = gallerySecondaryAccent ?? (floor === "THIRD" ? "#6b5837" : "#303b4b");
+  const windowAccent = gallerySecondaryAccent ?? (floor === "THIRD" ? "#6b5837" : "#303b4b");\n  const stone = useCastleStoneTexture();
 
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.08, 0]} receiveShadow>
         <planeGeometry args={[18, 30]} />
-        <meshStandardMaterial color="#1c1a1d" roughness={0.9} metalness={0.08} />
+        <meshStandardMaterial map={stone} color="#aaa39a" roughness={0.97} metalness={0.01} />
       </mesh>
 
       {Array.from({ length: 13 }).map((_, index) => (
@@ -141,11 +186,11 @@ function Architecture({
 
       <mesh position={[0, 3, -15]} receiveShadow>
         <boxGeometry args={[18, 6.4, 0.55]} />
-        <meshStandardMaterial color="#171619" roughness={0.95} />
+        <meshStandardMaterial map={stone} color="#999187" roughness={0.98} />
       </mesh>
       <mesh position={[-9, 3, 0]} receiveShadow>
         <boxGeometry args={[0.55, 6.4, 30]} />
-        <meshStandardMaterial color="#171619" roughness={0.95} />
+        <meshStandardMaterial map={stone} color="#999187" roughness={0.98} />
       </mesh>
       <mesh position={[9, 3, 0]} receiveShadow>
         <boxGeometry args={[0.55, 6.4, 30]} />
@@ -153,19 +198,19 @@ function Architecture({
       </mesh>
       <mesh position={[0, 6.25, 0]}>
         <boxGeometry args={[18, 0.5, 30]} />
-        <meshStandardMaterial color="#100f12" roughness={0.98} />
+        <meshStandardMaterial map={stone} color="#77716b" roughness={0.98} />
       </mesh>
 
       {[-7, -2.5, 2.5, 7].flatMap((x) =>
         [-10.5, -3.5, 3.5, 10.5].map((z) => (
-          <Pillar key={`pillar-${x}-${z}`} x={x} z={z} />
+          <Pillar key={`pillar-${x}-${z}`} x={x} z={z} stone={stone} />
         )),
       )}
 
       {/* A pointed central arch and the heavy inner door. */}
       <mesh position={[0, 3.15, -14.55]} rotation={[0, 0, 0]}>
-        <torusGeometry args={[2.35, 0.2, 10, 32, Math.PI]} />
-        <meshStandardMaterial color="#574b42" roughness={0.72} metalness={0.22} />
+        <torusGeometry args={[2.35, 0.24, 14, 48, Math.PI]} />
+        <meshStandardMaterial map={stone} color="#b1a697" roughness={0.93} metalness={0.02} />
       </mesh>
       <mesh position={[0, 1.65, -14.5]} castShadow>
         <boxGeometry args={[3.9, 3.3, 0.34]} />
@@ -489,8 +534,8 @@ export function Scene3D({
   return (
     <Canvas
       camera={{ position: [0, 3, 14], fov: 56, near: 0.1, far: 70 }}
-      dpr={[1, 1.5]}
-      gl={{ antialias: true, powerPreference: "low-power" }}
+      dpr={[1, 1.75]}
+      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
     >
       <color attach="background" args={[time.background]} />
       <fog attach="fog" args={[time.background, fogNear, fogFar]} />
