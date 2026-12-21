@@ -14,6 +14,7 @@ on:
   push:
     paths:
       - "scripts/assets/acquire_polyhaven_asset.py"
+      - "scripts/blender/render_asset_preview.py"
       - ".github/workflows/acquire-castle-assets.yml"
 
 permissions:
@@ -33,10 +34,17 @@ jobs:
           RESOLUTION: ${{ inputs.resolution || '1k' }}
         run: |
           python scripts/assets/acquire_polyhaven_asset.py "$ASSET_ID" --resolution "$RESOLUTION" --output-dir acquired-assets
-      - name: Upload original source package and licence metadata
+      - name: Install headless Blender renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Render architectural preview
+        run: |
+          blender --background --python scripts/blender/render_asset_preview.py -- --asset acquired-assets/modular_fort_01/modular_fort_01_1k.gltf --output acquired-assets/first-castle-asset-preview.png
+      - name: Upload source package and rendered preview
         uses: actions/upload-artifact@v4
         with:
-          name: polyhaven-${{ inputs.asset_id || 'modular_fort_01' }}-${{ inputs.resolution || '1k' }}
+          name: castle-asset-first-render-${{ inputs.asset_id || 'modular_fort_01' }}-${{ inputs.resolution || '1k' }}
           path: acquired-assets/
           if-no-files-found: error
           retention-days: 30
