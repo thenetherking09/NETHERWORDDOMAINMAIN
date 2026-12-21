@@ -260,7 +260,7 @@ export function ContactConversation({
           <label className="contact-attach-button">
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,application/pdf,text/plain"
+              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,application/pdf,text/plain"
               disabled={busy || recording}
               onChange={(event) => {
                 const file = event.target.files?.[0];
