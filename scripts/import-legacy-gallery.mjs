@@ -79,7 +79,7 @@ async function readAllRows(client, table, columns, configure = (query) => query)
 }
 
 function safeStorageName(sourcePath) {
-  const relativePath = sourcePath.replace(/^gallery\/Otm\//, "");
+  const relativePath = sourcePath.replace(/^gallery\/otm\//i, "");
   const safePath = relativePath
     .split("/")
     .map((part) => part.replace(/[^a-zA-Z0-9._-]/g, "_"))
@@ -99,12 +99,12 @@ async function main() {
   const tree = await treeResponse.json();
   if (!Array.isArray(tree.tree)) throw new Error("GitHub did not return a repository tree.");
 
-  const legacyRoot = "gallery/Otm/";
+  const legacyRootPattern = /^gallery\/otm\//i;
   const imageEntries = tree.tree
-    .filter((entry) => entry.type === "blob" && entry.path.startsWith(legacyRoot) && /\.jpe?g$/i.test(entry.path))
+    .filter((entry) => entry.type === "blob" && legacyRootPattern.test(entry.path) && /\.(?:jpe?g|png|webp|gif)$/i.test(entry.path))
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   const clipEntries = tree.tree.filter(
-    (entry) => entry.type === "blob" && entry.path.startsWith(legacyRoot) && /\.mp4$/i.test(entry.path),
+    (entry) => entry.type === "blob" && legacyRootPattern.test(entry.path) && /\.(?:mp4|webm)$/i.test(entry.path),
   );
   const importEntries = INCLUDE_CLIPS
     ? [...imageEntries, ...clipEntries].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }))
@@ -112,8 +112,8 @@ async function main() {
   const totalBytes = importEntries.reduce((sum, entry) => sum + (entry.size ?? 0), 0);
 
   log(`Legacy repository: ${REPOSITORY}@${REF}`);
-  log(`OTM JPEG archive: ${imageEntries.length} files`);
-  log(`Legacy MP4 entries: ${clipEntries.length} (Git LFS-backed; use --include-clips after git lfs pull)`);
+  log(`OTM image archive: ${imageEntries.length} files (JPEG, PNG, WebP, GIF)`);
+  log(`Legacy video entries: ${clipEntries.length} (MP4/WebM; use --include-clips after git lfs pull)`);
   log(`Selected for import: ${importEntries.length} entries · Git tree size estimate ${(totalBytes / 1024 / 1024).toFixed(2)} MiB`);
   log("Imported images will be PRIVATE media assets and ARCHIVED exhibits; nothing is published automatically.");
 
@@ -167,10 +167,10 @@ async function main() {
       let asset = assetBySource.get(entry.path) ?? assetByStoragePath.get(storagePath);
       if (!asset) {
         let bytes;
-        const isVideo = /\.mp4$/i.test(entry.path);
+        const isVideo = /\.(?:mp4|webm)$/i.test(entry.path);
         if (isVideo) {
           if (!existsSync(entry.path)) {
-            throw new Error("Local MP4 bytes are missing. Clone the repository and run git lfs pull first.");
+            throw new Error("Local video bytes are missing. Clone the repository and run git lfs pull first.");
           }
           bytes = new Uint8Array(await readFile(entry.path));
         } else {
@@ -188,7 +188,10 @@ async function main() {
           throw new Error(`Unexpected media size: ${bytes.byteLength} bytes.`);
         }
 
-        const contentType = isVideo ? "video/mp4" : "image/jpeg";
+        const extension = entry.path.split(".").pop()?.toLowerCase() ?? "";
+        const contentTypeByExtension = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm" };
+        const contentType = contentTypeByExtension[extension];
+        if (!contentType) throw new Error(`Unsupported media extension: .${extension}`);
         const mediaType = isVideo ? "VIDEO" : "IMAGE";
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, {
           contentType,
