@@ -16,7 +16,7 @@ test("an unauthenticated visitor cannot enter the castle directory", async ({ pa
 test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ page }) => {
   await page.goto("/castle/locations/THIRD_IMPERIAL_SANCTUM");
   await expect(page).toHaveURL(/\/realm$/);
-  await expect(page.getByRole("heading", { name: /the signet threshold/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
 
 test("the retired founder bootstrap endpoint cannot be used to create an Emperor account", async ({ request }) => {
