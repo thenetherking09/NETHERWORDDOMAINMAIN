@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ConnectionChamberPanel } from "@/components/world/ConnectionChamberPanel";
+import { ContactsDirectoryPanel } from "@/components/contacts/ContactsDirectoryPanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
@@ -23,7 +23,7 @@ export default async function ContactsPage({ searchParams }: PageProps) {
         <p>Find people, manage connection requests and keep your personal relationships in one place.</p>
       </section>
       <div className="member-page-content">
-        <ConnectionChamberPanel
+        <ContactsDirectoryPanel
           supabase={supabase}
           memberId={memberId}
           message={query.message}
