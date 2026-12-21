@@ -58,8 +58,8 @@ export async function ConnectionChamberPanel({
     <section className="connections-panel" aria-labelledby="connections-title">
       <div className="castle-section-heading">
         <div>
-          <p className="eyebrow">BASEMENT · PERSONAL CONNECTIONS</p>
-          <h2 id="connections-title">Family and Household Connections</h2>
+          <p className="eyebrow">YOUR CONTACTS · CONNECTIONS</p>
+          <h2 id="connections-title">Contacts and Connections</h2>
         </div>
         <span className="directory-count">{allConnections.length} RECORDS</span>
       </div>
@@ -78,7 +78,7 @@ export async function ConnectionChamberPanel({
             <article className="connection-request" key={item.id}>
               <div>
                 <span>INCOMING · {item.relationship_type}</span>
-                <h3>{profile?.display_name ?? "Castle Resident"}</h3>
+                <h3>{profile?.display_name ?? "Member"}</h3>
                 <p>Requests a personal connection.</p>
               </div>
               <div className="connection-response-actions">
@@ -134,7 +134,7 @@ export async function ConnectionChamberPanel({
           const other = profileById.get(otherId);
           return (
             <div className="connection-history-row" key={item.id}>
-              <span>{other?.display_name ?? "Resident"}</span>
+              <span>{other?.display_name ?? "Member"}</span>
               <span>{item.relationship_type}</span>
               <strong>{item.status}</strong>
             </div>
