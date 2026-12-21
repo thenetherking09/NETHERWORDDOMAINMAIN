@@ -48,6 +48,8 @@ create table if not exists public.profiles (
     check (visibility_state in ('PUBLIC','PRIVATE')),
   account_status text not null default 'ACTIVE'
     check (account_status in ('ACTIVE','SUSPENDED','BANNED')),
+  -- Only the server-side Signet API may read or update this digest.
+  recovery_key_hash text,
   joined_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -2557,7 +2559,15 @@ grant select on
   public.rank_capacities
 to anon, authenticated;
 
-grant select on public.profiles, public.member_titles, public.announcements,
+-- Keep the Signet recovery-key digest server-only. Column-level grants
+-- are used instead of table-wide SELECT on profiles.
+revoke select on table public.profiles from anon, authenticated;
+grant select (
+  id, display_name, signet, bio, avatar_asset_id,
+  visibility_state, account_status, joined_at, updated_at
+) on table public.profiles to anon, authenticated;
+
+grant select on public.member_titles, public.announcements,
   public.imperial_decrees, public.npc_definitions, public.npc_dialogue
 to anon;
 
@@ -2814,7 +2824,6 @@ grant execute on function public.set_gallery_item_visibility(uuid, text) to auth
 
 grant select on
   public.permission_catalog,
-  public.profiles,
   public.member_preferences,
   public.member_titles,
   public.member_permissions,
