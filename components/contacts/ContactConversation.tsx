@@ -184,7 +184,8 @@ export function ContactConversation({
 
   async function sendAttachment(file: File, forcedType?: MessageType) {
     if (busy) return;
-    if (!ALLOWED_TYPES.has(file.type) || file.size < 1 || file.size > MAX_ATTACHMENT_BYTES) {
+    const mimeType = file.type.split(";")[0].trim().toLowerCase();
+    if (!ALLOWED_TYPES.has(mimeType) || file.size < 1 || file.size > MAX_ATTACHMENT_BYTES) {
       setError("This file type is not supported, or it exceeds the 20 MB limit.");
       return;
     }
@@ -197,7 +198,7 @@ export function ContactConversation({
     const path = `${memberId}/${crypto.randomUUID()}.${extension || "bin"}`;
     const { error: uploadError } = await supabase.storage
       .from("contact-media")
-      .upload(path, file, { contentType: file.type, upsert: false });
+      .upload(path, file, { contentType: mimeType, upsert: false });
     if (uploadError) {
       setBusy(false);
       setError("The attachment could not be uploaded. Apply the Contacts media SQL migration and check storage access.");
@@ -211,7 +212,7 @@ export function ContactConversation({
       message_type: kind,
       attachment_path: path,
       attachment_name: file.name.slice(0, 255),
-      attachment_mime_type: file.type,
+      attachment_mime_type: mimeType,
       attachment_size_bytes: file.size,
     });
     if (insertError) {
@@ -249,7 +250,8 @@ export function ContactConversation({
         const shouldDiscard = discardRecordingRef.current;
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         const extension = blob.type.includes("ogg") ? "ogg" : blob.type.includes("mp4") ? "m4a" : "webm";
-        const file = new File([blob], `voice-message.${extension}`, { type: blob.type });
+        const normalizedMimeType = blob.type.split(";")[0].trim().toLowerCase();
+        const file = new File([blob], `voice-message.${extension}`, { type: normalizedMimeType });
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
         if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
