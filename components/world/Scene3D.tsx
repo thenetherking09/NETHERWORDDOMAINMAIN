@@ -162,7 +162,8 @@ function Architecture({
     floor === "SECOND" ? "#b39ad5" :
     floor === "BASEMENT" ? "#8b9aa6" :
     "#d89a55");
-  const windowAccent = gallerySecondaryAccent ?? (floor === "THIRD" ? "#6b5837" : "#303b4b");\n  const stone = useCastleStoneTexture();
+  const windowAccent = gallerySecondaryAccent ?? (floor === "THIRD" ? "#6b5837" : "#303b4b");
+  const stone = useCastleStoneTexture();
 
   return (
     <group>
