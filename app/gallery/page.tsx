@@ -2,26 +2,27 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { GALLERY_CORRIDORS } from "@/lib/world/galleries";
+import { MemberAtmosphereDock } from "@/components/world/MemberAtmosphereDock";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Gallery | Netherworld Domain" };
+export const metadata: Metadata = { title: "Gallery Wing | Netherworld Castle" };
 
 function slugify(value: string) {
-  return value.toLowerCase().replace(/\s+/g, "-");
+  return value.toLowerCase().replace(/\\s+/g, "-");
 }
 
 export default async function GalleryPage() {
-  const { profile } = await requireActiveMember();
+  const { supabase, memberId, profile } = await requireActiveMember();
 
   return (
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
       <section className="member-page-intro">
-        <p className="eyebrow">THE COLLECTIONS</p>
-        <h1>Gallery.</h1>
-        <p>Explore the ten permanent collections. Choose a collection to enter its exhibition.</p>
+        <p className="eyebrow">SECOND FLOOR · GALLERY WING</p>
+        <h1>Gallery Wing.</h1>
+        <p>Explore the ten permanent corridors. Choose a collection to enter its exhibition.</p>
       </section>
       <section className="member-gallery-grid" aria-label="Gallery collections">
         {GALLERY_CORRIDORS.map((gallery) => (
@@ -37,6 +38,7 @@ export default async function GalleryPage() {
           </Link>
         ))}
       </section>
+      <MemberAtmosphereDock supabase={supabase} memberId={memberId} />
     </main>
   );
 }
