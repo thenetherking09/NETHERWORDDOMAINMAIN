@@ -2,6 +2,17 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
+import { BroadcastOfficePanel } from "@/components/world/BroadcastOfficePanel";
+import { ChamberOfficePanel } from "@/components/world/ChamberOfficePanel";
+import { CommunityOfficePanel } from "@/components/world/CommunityOfficePanel";
+import { GalleryOfficePanel } from "@/components/world/GalleryOfficePanel";
+import { NobilityOfficePanel } from "@/components/world/NobilityOfficePanel";
+import { OracleOfficePanel } from "@/components/world/OracleOfficePanel";
+import { RealmControlPanel } from "@/components/world/RealmControlPanel";
+import { SecurityOfficePanel } from "@/components/world/SecurityOfficePanel";
+import { StatisticsOfficePanel } from "@/components/world/StatisticsOfficePanel";
+import { SystemAtelierPanel } from "@/components/world/SystemAtelierPanel";
+import { UserRegistryOfficePanel } from "@/components/world/UserRegistryOfficePanel";
 import { AmbientAudioDock } from "@/components/world/AmbientAudioDock";
 import { CommunityHallPanel } from "@/components/world/CommunityHallPanel";
 import { DecreeChamberPanel } from "@/components/world/DecreeChamberPanel";
@@ -149,6 +160,28 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
       message: query.message,
       error: query.error,
     });
+  } else if (locationId === "THIRD_REALM_CONTROL" || locationId === "THIRD_REALM_CONTROL_CONSOLE") {
+    panel = await RealmControlPanel({ supabase, sovereign: member.sovereign, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_USER_REGISTRY") {
+    panel = await UserRegistryOfficePanel({ supabase });
+  } else if (locationId === "THIRD_NOBILITY_OFFICE" || locationId === "THIRD_NOBILITY_CAPACITY_ROOM" || locationId === "THIRD_NOBILITY_APPOINTMENT_ROOM") {
+    panel = await NobilityOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_CHAMBER_OFFICE") {
+    panel = await ChamberOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_GALLERY_OFFICE") {
+    panel = await GalleryOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_ORACLE_OFFICE") {
+    panel = await OracleOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_COMMUNITY_OFFICE") {
+    panel = await CommunityOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_BROADCAST_OFFICE") {
+    panel = await BroadcastOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_STATISTICS_OFFICE") {
+    panel = await StatisticsOfficePanel({ supabase });
+  } else if (locationId === "THIRD_SECURITY_OFFICE" || locationId === "THIRD_MODERATION_REVIEW_ROOM" || locationId === "THIRD_AUDIT_ARCHIVE") {
+    panel = await SecurityOfficePanel({ supabase, message: query.message, error: query.error });
+  } else if (locationId === "THIRD_SYSTEM_ATELIER" || locationId === "THIRD_ATMOSPHERE_CONTROL") {
+    panel = await SystemAtelierPanel({ supabase, message: query.message, error: query.error });
   } else {
     const guide = await ResidentGuidePanel({
       supabase,
