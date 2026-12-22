@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { GalleryAssetPreview } from "@/components/gallery/GalleryAssetPreview";
+import { GalleryTheater, type GalleryTheaterItem } from "@/components/gallery/GalleryTheater";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export async function GalleryCorridorPanel({
@@ -59,6 +59,26 @@ export async function GalleryCorridorPanel({
     "--gallery-secondary": corridor.secondary_accent,
   } as CSSProperties;
 
+  const theaterItems: GalleryTheaterItem[] = (items ?? []).map((item) => {
+    const asset = assetById.get(item.media_asset_id);
+    const signedUrl = asset?.processing_state === "READY" ? signedUrlById.get(item.media_asset_id) ?? null : null;
+    let statusMessage = "This exhibit is not ready to preview yet.";
+    if (!asset) statusMessage = "The exhibit points to a media record that no longer exists.";
+    else if (asset.processing_state === "READY" && !signedUrl) {
+      statusMessage = signedUrlErrors.has(asset.id)
+        ? "Storage could not create a preview link. Check the object path and Storage read policy."
+        : "No preview link was returned for this media file.";
+    }
+    return {
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      src: signedUrl,
+      mediaType: asset?.media_type === "VIDEO" ? "VIDEO" : "IMAGE",
+      statusMessage,
+    };
+  });
+
   return (
     <section
       className={`gallery-panel ${corridor.prestige === "HIGHEST" ? "gallery-panel-prestige" : ""}`}
@@ -75,9 +95,7 @@ export async function GalleryCorridorPanel({
               : "A permanent collection in your Gallery."}
           </p>
         </div>
-        {corridor.prestige === "HIGHEST" ? (
-          <span className="gallery-prestige-seal">HALL OF FAME</span>
-        ) : null}
+        {corridor.prestige === "HIGHEST" ? <span className="gallery-prestige-seal">HALL OF FAME</span> : null}
       </div>
 
       {itemsError ? (
@@ -88,60 +106,8 @@ export async function GalleryCorridorPanel({
         <p className="auth-error" role="alert">
           Gallery entries were found, but their media records could not be retrieved. Check the media_assets read policy.
         </p>
-      ) : items && items.length > 0 ? (
-        <div className="gallery-item-grid">
-          {items.map((item, index) => (
-            <article className="gallery-item-card" key={item.id}>
-              <div className="gallery-item-art">
-                {(() => {
-                  const asset = assetById.get(item.media_asset_id);
-                  const signedUrl = signedUrlById.get(item.media_asset_id);
-                  if (!asset) {
-                    return (
-                      <div className="gallery-item-placeholder" role="img" aria-label="Media record unavailable">
-                        <span>MEDIA RECORD MISSING</span>
-                        <small>The exhibit points to a media asset that no longer exists.</small>
-                      </div>
-                    );
-                  }
-                  if (asset.processing_state !== "READY") {
-                    return (
-                      <div className="gallery-item-placeholder" role="status">
-                        <span>MEDIA PROCESSING</span>
-                        <small>This exhibit is not ready to preview yet.</small>
-                      </div>
-                    );
-                  }
-                  if (!signedUrl) {
-                    return (
-                      <div className="gallery-item-placeholder" role="img" aria-label="Media preview unavailable">
-                        <span>PREVIEW UNAVAILABLE</span>
-                        <small>{signedUrlErrors.has(asset.id)
-                          ? "Storage could not create a preview link. Check the object path and Storage read policy."
-                          : "No preview link was returned for this media file."}</small>
-                      </div>
-                    );
-                  }
-                  return (
-                    <GalleryAssetPreview
-                      src={signedUrl}
-                      alt={item.title}
-                      mediaType={asset.media_type === "VIDEO" ? "VIDEO" : "IMAGE"}
-                    />
-                  );
-                })()}
-              </div>
-              <div className="gallery-item-copy">
-                <span className="gallery-item-number">EXHIBIT {String(index + 1).padStart(2, "0")}</span>
-                <h3>{item.title}</h3>
-                {item.description ? <p>{item.description}</p> : null}
-                {item.visibility_state !== "PUBLIC" ? (
-                  <span className="gallery-item-status">{item.visibility_state}</span>
-                ) : null}
-              </div>
-            </article>
-          ))}
-        </div>
+      ) : theaterItems.length ? (
+        <GalleryTheater items={theaterItems} />
       ) : (
         <div className="gallery-empty-state">
           <span className="gallery-empty-mark" aria-hidden="true">✧</span>
