@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 type PageProps = { params: Promise<{ category: string }> };
 
 function slugify(value: string) {
-  return value.toLowerCase().replace(/\\s+/g, "-");
+  return value.toLowerCase().replace(/\s+/g, "-");
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
