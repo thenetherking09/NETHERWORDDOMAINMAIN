@@ -4881,3 +4881,55 @@ a.doorway-link:hover {
   .member-gallery-page .workspace-gallery-card:hover,
   .member-gallery-page .workspace-gallery-card:focus-visible { transform:none; }
 }
+
+
+/* The Signet Portal sits within the gate: a recessed obsidian Gothic arch. */
+.threshold-auth-page {
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  background:#030304 url("../bg/contact-bg.webp") center/cover fixed;
+}
+.threshold-auth-page::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.74),rgba(0,0,0,.9)),
+    radial-gradient(ellipse at 50% 40%,rgba(92,18,25,.24),transparent 58%);
+}
+.threshold-auth-content {
+  position:relative;
+  z-index:1;
+}
+.signet-auth-card {
+  position:relative;
+  isolation:isolate;
+  margin-top:28px;
+  padding:clamp(24px,4vw,38px);
+  border:1px solid rgba(198,166,112,.48);
+  border-radius:3px;
+  background:linear-gradient(155deg,rgba(17,15,16,.97),rgba(2,2,3,.98));
+  box-shadow:inset 0 0 54px rgba(0,0,0,.85),0 22px 70px rgba(0,0,0,.7),0 0 36px rgba(111,24,30,.14);
+}
+.signet-auth-card::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-17px -15px -15px;
+  border:1px solid rgba(198,166,112,.2);
+  border-radius:48% 48% 2px 2px / 13% 13% 2px 2px;
+  pointer-events:none;
+}
+.signet-auth-card h2 {
+  color:#e9ddc7;
+  font:400 clamp(1.7rem,3vw,2.25rem) Georgia,"Times New Roman",serif;
+  letter-spacing:.1em;
+}
+.signet-auth-card .panel-status {
+  color:#c5a875;
+  letter-spacing:.18em;
+}
+@media(max-width:520px) {
+  .signet-auth-card { margin-left:12px; margin-right:12px; }
+}
