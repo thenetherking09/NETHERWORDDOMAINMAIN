@@ -21,7 +21,7 @@ const PORTALS = [
     symbol: "⊗Ω‡∆",
   },
   {
-    href: "/castle/locations/FIRST_COMMUNITY_HALL",
+    href: "/community",
     title: "COMMUNITY HALL",
     subtitle: "The gathering place for the castle's residents.",
     image: "/bg/index-bg.webp",
