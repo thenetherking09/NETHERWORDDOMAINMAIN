@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+test("the public entrance presents the Dark Castle Gate and Signet threshold", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /netherworld castle/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /approach the signet portal/i })).toHaveAttribute("href", "/realm");
+});
+
 test("the Signet account access page explains when Supabase is not configured", async ({ page }) => {
   await page.goto("/realm");
   await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
