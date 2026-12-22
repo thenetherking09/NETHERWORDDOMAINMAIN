@@ -16,7 +16,7 @@ export default async function GalleryPage() {
   const { profile } = await requireActiveMember();
 
   return (
-    <main className="workspace-page member-area-page">
+    <main className="workspace-page member-area-page member-gallery-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
       <section className="member-page-intro">
         <p className="eyebrow">THE COLLECTIONS</p>
