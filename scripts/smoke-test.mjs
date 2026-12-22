@@ -65,21 +65,15 @@ async function run() {
   assert.match(entranceHtml, /Enter the Signet name and password you registered with/);
 
   const directory = await fetch(`${baseUrl}/castle`, { redirect: "manual" });
-  assert.equal(directory.status, 307, "A protected legacy route must redirect an unauthenticated visitor.");
-  assert.equal(redirectPath(directory), "/workspace", "The retired castle directory must route members to the new Landing page.");
-  const protectedLanding = await fetch(`${baseUrl}${redirectPath(directory)}`, { redirect: "manual" });
-  assert.equal(protectedLanding.status, 307, "The new Landing page must still require an authenticated member.");
-  assert.equal(redirectPath(protectedLanding), "/realm");
+  assert.equal(directory.status, 307, "The Castle Directory must redirect an unauthenticated visitor.");
+  assert.equal(redirectPath(directory), "/realm", "The Castle Directory must require a Signet session.");
 
   const restrictedRoute = await fetch(
     `${baseUrl}/castle/locations/THIRD_IMPERIAL_SANCTUM`,
     { redirect: "manual" },
   );
-  assert.equal(restrictedRoute.status, 307, "A protected legacy URL must not bypass the Signet Portal.");
-  assert.equal(redirectPath(restrictedRoute), "/workspace", "Retired castle locations must route through the new member Landing page.");
-  const protectedLegacyDestination = await fetch(`${baseUrl}${redirectPath(restrictedRoute)}`, { redirect: "manual" });
-  assert.equal(protectedLegacyDestination.status, 307, "A legacy destination must not bypass member authentication.");
-  assert.equal(redirectPath(protectedLegacyDestination), "/realm");
+  assert.equal(restrictedRoute.status, 307, "A protected castle location must not bypass the Signet Portal.");
+  assert.equal(redirectPath(restrictedRoute), "/realm", "A protected castle location must require a Signet session.");
 
   const invalidConfirmation = await fetch(
     `${baseUrl}/auth/callback?next=https%3A%2F%2Fevil.example`,
@@ -132,7 +126,7 @@ async function run() {
   });
   assert.equal(retiredBootstrap.status, 503, "Founder bootstrap must fail closed when its server-only secret is not configured.");
 
-  process.stdout.write("HTTP smoke tests passed: Signet page, protected legacy routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and fail-closed founder bootstrap.\n");
+  process.stdout.write("HTTP smoke tests passed: Signet page, protected Castle Directory and chamber routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and fail-closed founder bootstrap.\n");
 }
 
 try {
