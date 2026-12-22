@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AnnouncementHallPanel } from "@/components/world/AnnouncementHallPanel";
@@ -16,8 +17,8 @@ import { SecurityChamberPanel } from "@/components/world/SecurityChamberPanel";
 import { ResidentGuidePanel } from "@/components/world/ResidentGuidePanel";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
-import { canEnterLocation, loadMemberContext, WORLD_LOCATIONS } from "@/lib/world/server-access";
-import { getWorldLocation } from "@/lib/world/locations";
+import { canEnterLocation, canEnterStaticLocation, loadMemberContext } from "@/lib/world/server-access";
+import { getWorldLocation, WORLD_LOCATIONS } from "@/lib/world/locations";
 
 type PageProps = {
   params: Promise<{ locationId: string }>;
@@ -41,9 +42,6 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
   const [{ locationId }, query] = await Promise.all([params, searchParams]);
 
   if (locationId === "BASEMENT_CONNECTION_CHAMBER") redirect("/contacts");
-  if (locationId === "FIRST_ORACLE_CHAMBER" || locationId === "FIRST_ORACLE_ARCHIVE") {
-    // Render these through the same protected location dispatcher below.
-  }
   const galleryRoute = GALLERY_ROUTES[locationId];
   if (galleryRoute) redirect(galleryRoute);
 
@@ -62,9 +60,7 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
     ? "community"
     : locationId.includes("ORACLE")
       ? "oracle"
-      : locationId.includes("CONNECTION")
-        ? "contacts"
-        : "landing";
+      : "landing";
 
   if (!allowed) {
     return (
@@ -81,15 +77,10 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
   }
 
   const accessibleDestinations = WORLD_LOCATIONS
-    .filter((entry) => entry.id !== locationId)
-    .map((entry) => entry.id)
-    .filter((id) => {
-      // This is a navigation hint only; the destination always performs its own server-side check.
-      const target = getWorldLocation(id);
-      return Boolean(target && member.accountActive);
-    });
+    .filter((entry) => entry.id !== locationId && canEnterStaticLocation(member, entry.id))
+    .map((entry) => entry.name);
 
-  let panel;
+  let panel: ReactNode;
   if (locationId === "BASEMENT_CHAMBER_OF_SOULS" || isPersonalChamber) {
     panel = await ProfileChamberPanel({
       supabase,
