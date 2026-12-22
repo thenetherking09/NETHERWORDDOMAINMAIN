@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { MemberAtmosphereDock } from "@/components/world/MemberAtmosphereDock";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
@@ -19,7 +20,7 @@ const FLOORS = [
 export default async function CastleDirectoryPage() {
   const { supabase, memberId, profile } = await requireActiveMember();
   const member = await loadMemberContext(supabase, memberId);
-  if (!member) return null;
+  if (!member) redirect("/realm?error=account-restricted");
 
   const available = WORLD_LOCATIONS.filter((location) => canEnterStaticLocation(member, location.id));
 
