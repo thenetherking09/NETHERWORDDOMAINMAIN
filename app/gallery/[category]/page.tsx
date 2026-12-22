@@ -28,7 +28,7 @@ export default async function GalleryCollectionPage({ params }: PageProps) {
   const { supabase, profile } = await requireActiveMember();
 
   return (
-    <main className="workspace-page member-area-page">
+    <main className="workspace-page member-area-page member-gallery-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="gallery" />
       <div className="member-page-backlink">
         <Link className="text-link" href="/gallery">← All collections</Link>
