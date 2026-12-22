@@ -130,9 +130,9 @@ async function run() {
     },
     body: JSON.stringify({ signet: "NETHERWORLD DOMAIN EMPEROR" }),
   });
-  assert.equal(retiredBootstrap.status, 503, "Founder bootstrap must fail closed when its server-only secret is not configured.");
+  assert.equal(retiredBootstrap.status, 410, "The retired founder bootstrap endpoint must permanently reject account creation.");
 
-  process.stdout.write("HTTP smoke tests passed: Signet page, protected legacy routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and fail-closed founder bootstrap.\n");
+  process.stdout.write("HTTP smoke tests passed: Signet page, protected legacy routes, callback redirect guard, Telegram account linking, retired Telegram sign-in and permanently retired founder bootstrap.\n");
 }
 
 try {
