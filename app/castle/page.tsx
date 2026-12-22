@@ -148,29 +148,50 @@ export default async function CastleDirectoryPage() {
         </form>
       </header>
 
-      <section className="castle-welcome">
-        <div className="castle-welcome-copy">
-          <p className="eyebrow">FIRST FLOOR · CENTRAL ORIENTATION</p>
-          <h1>The Grand<br /><em>Hall.</em></h1>
-          <p>
-            The heart of the domain. From here, the castle unfolds through
-            its chambers, galleries, corridors and imperial levels.
-          </p>
-          <Link className="gate-action castle-enter-room" href="/castle/locations/FIRST_GRAND_HALL">
-            <span>Stand in the Grand Hall</span>
-            <span className="action-arrow" aria-hidden="true">↗</span>
-          </Link>
+      <section className="og-nexus" aria-labelledby="og-nexus-title">
+        <aside className="og-nexus-aside og-nexus-left">
+          <p>THE CASTLE ENDURES.</p>
+          <p>THE SIGNET REMEMBERS.</p>
+          <p>EVERY DOOR HAS ITS PLACE.</p>
+        </aside>
+        <div className="og-nexus-main">
+          <header className="og-nexus-heading">
+            <p className="eyebrow">THE NETHERWORLD DOMAIN · FIRST FLOOR ORIENTATION</p>
+            <h1 id="og-nexus-title">NEXUS OF<br /><em>NETHERWORLD CASTLE</em></h1>
+            <p className="og-signet-display">THE ARCHIVE RECOGNIZES: {member.displayName.toUpperCase()}</p>
+          </header>
+          <nav className="og-portal-grid" aria-label="Principal castle portals">
+            <Link className="og-portal-card og-portal-chamber" href="/castle/locations/BASEMENT_CHAMBER_OF_SOULS">
+              <span className="og-portal-rune" aria-hidden="true">∆‡Ω⚚⊗</span>
+              <span className="og-portal-kicker">BASEMENT · PRIVATE DOMAIN</span>
+              <strong>CHAMBER OF SOULS</strong>
+              <span className="og-portal-action">ENTER YOUR CHAMBER ↗</span>
+            </Link>
+            <Link className="og-portal-card og-portal-gallery" href="/gallery">
+              <span className="og-portal-rune" aria-hidden="true">⊗Ω‡</span>
+              <span className="og-portal-kicker">SECOND FLOOR · TEN CORRIDORS</span>
+              <strong>GALLERY WING</strong>
+              <span className="og-portal-action">ENTER THE COLLECTIONS ↗</span>
+            </Link>
+            <Link className="og-portal-card og-portal-oracle" href="/oracle">
+              <span className="og-portal-rune" aria-hidden="true">⚚⊗‡</span>
+              <span className="og-portal-kicker">FIRST FLOOR · REFLECTION</span>
+              <strong>ORACLE WALKWAY</strong>
+              <span className="og-portal-action">CONSULT THE ORACLE ↗</span>
+            </Link>
+            <Link className="og-portal-card og-portal-envoy" href="/contacts">
+              <span className="og-portal-rune" aria-hidden="true">∆‡Ω</span>
+              <span className="og-portal-kicker">FIRST FLOOR · COMMUNITY</span>
+              <strong>ENVOY WALKWAY</strong>
+              <span className="og-portal-action">OPEN YOUR CONNECTIONS ↗</span>
+            </Link>
+          </nav>
         </div>
-        <div className="castle-hall-illustration" aria-hidden="true">
-          <div className="hall-moon" />
-          <div className="hall-arch hall-arch-back" />
-          <div className="hall-arch hall-arch-front" />
-          <div className="hall-pillar hall-pillar-left" />
-          <div className="hall-pillar hall-pillar-right" />
-          <div className="hall-floor" />
-          <div className="hall-light hall-light-left" />
-          <div className="hall-light hall-light-right" />
-        </div>
+        <aside className="og-nexus-aside og-nexus-right">
+          <p>THE ORACLE IS QUIET.</p>
+          <p>THE HALLS ARE OPEN.</p>
+          <p>THE IMPERIAL DOORS REMAIN GUARDED.</p>
+        </aside>
       </section>
 
       <section className="castle-directory" aria-labelledby="directory-title">
