@@ -30,6 +30,8 @@ Before deployment, configure environment variables using the names in `.env.exam
 
 The original visual and interaction reference is [`thenetherking09/NETHERWORDDOMAINOGCODE`](https://github.com/thenetherking09/NETHERWORDDOMAINOGCODE). Its dark image-led atmosphere, 2×2 portal composition, runic identity language, and gallery-first navigation are being adapted to the castle rather than copied as a separate static HTML site. Original background artwork and gallery media remain preserved in the repository. Signet authentication, server-side room access, Supabase-backed galleries, the reflective Oracle, and the castle's role/permission model remain authoritative. Legacy localStorage-only identity and retired RPG/tribute mechanics are not reintroduced.
 
+See [OGCODE-to-Castle feature mapping](docs/ogcode-castle-mapping.md) for the original-page-to-castle route plan.
+
 ## Current implementation status
 
 - [x] Next.js / React / TypeScript foundation and Gothic visual system
