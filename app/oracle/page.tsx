@@ -15,7 +15,7 @@ export default async function OraclePage({ searchParams }: PageProps) {
   ]);
 
   return (
-    <main className="workspace-page member-area-page">
+    <main className="workspace-page member-area-page member-oracle-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="oracle" />
       <section className="member-page-intro">
         <p className="eyebrow">REFLECTIONS AND STORIES</p>
