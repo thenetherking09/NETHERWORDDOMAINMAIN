@@ -28,9 +28,13 @@ export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
   useEffect(() => {
     if (activeIndex === null) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") close();
-      if (event.key === "ArrowLeft") move(-1);
-      if (event.key === "ArrowRight") move(1);
+      if (event.key === "Escape") setActiveIndex(null);
+      if (event.key === "ArrowLeft") {
+        setActiveIndex((current) => current === null ? null : (current - 1 + items.length) % items.length);
+      }
+      if (event.key === "ArrowRight") {
+        setActiveIndex((current) => current === null ? null : (current + 1) % items.length);
+      }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -83,13 +87,7 @@ export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
       </div>
 
       {activeItem?.src ? (
-        <div
-          className="gallery-theater-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) close();
-          }}
-        >
+        <div className="gallery-theater-overlay">
           <section className="gallery-theater-dialog" role="dialog" aria-modal="true" aria-label={activeItem.title}>
             <header className="gallery-theater-header">
               <div>
