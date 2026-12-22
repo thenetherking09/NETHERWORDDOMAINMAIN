@@ -3,6 +3,7 @@ import { signOutAction } from "@/app/realm/actions";
 
 const LINKS = [
   { href: "/workspace", label: "Grand Hall", key: "landing" },
+  { href: "/castle", label: "Castle Map", key: "castle" },
   { href: "/castle/locations/BASEMENT_CHAMBER_OF_SOULS", label: "Chamber", key: "chamber" },
   { href: "/castle/locations/BASEMENT_PREFERENCE_ROOM", label: "Preferences", key: "preferences" },
   { href: "/community", label: "Community Hall", key: "community" },
