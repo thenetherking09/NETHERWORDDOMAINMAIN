@@ -15,7 +15,7 @@ export default async function ContactsPage({ searchParams }: PageProps) {
   ]);
 
   return (
-    <main className="workspace-page member-area-page">
+    <main className="workspace-page member-area-page member-contacts-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="contacts" />
       <section className="member-page-intro">
         <p className="eyebrow">YOUR NETWORK</p>
