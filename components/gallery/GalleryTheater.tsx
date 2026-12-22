@@ -12,6 +12,16 @@ export type GalleryTheaterItem = {
   statusMessage?: string;
 };
 
+function nextAvailableIndex(items: GalleryTheaterItem[], current: number, step: number) {
+  if (!items.length) return current;
+  let candidate = current;
+  for (let attempt = 0; attempt < items.length; attempt += 1) {
+    candidate = (candidate + step + items.length) % items.length;
+    if (items[candidate]?.src) return candidate;
+  }
+  return current;
+}
+
 export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const activeItem = activeIndex === null ? null : items[activeIndex];
@@ -22,7 +32,7 @@ export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
 
   function move(step: number) {
     if (activeIndex === null || !items.length) return;
-    setActiveIndex((activeIndex + step + items.length) % items.length);
+    setActiveIndex(nextAvailableIndex(items, activeIndex, step));
   }
 
   useEffect(() => {
@@ -30,15 +40,15 @@ export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setActiveIndex(null);
       if (event.key === "ArrowLeft") {
-        setActiveIndex((current) => current === null ? null : (current - 1 + items.length) % items.length);
+        setActiveIndex((current) => current === null ? null : nextAvailableIndex(items, current, -1));
       }
       if (event.key === "ArrowRight") {
-        setActiveIndex((current) => current === null ? null : (current + 1) % items.length);
+        setActiveIndex((current) => current === null ? null : nextAvailableIndex(items, current, 1));
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, items.length]);
+  }, [activeIndex, items]);
 
   return (
     <>
@@ -91,7 +101,7 @@ export function GalleryTheater({ items }: { items: GalleryTheaterItem[] }) {
           <section className="gallery-theater-dialog" role="dialog" aria-modal="true" aria-label={activeItem.title}>
             <header className="gallery-theater-header">
               <div>
-                <span>EXHIBIT {String(activeIndex! + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
+                <span>EXHIBIT {String((activeIndex ?? 0) + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
                 <h2>{activeItem.title}</h2>
               </div>
               <button type="button" className="gallery-theater-close" onClick={close} aria-label="Close exhibit">×</button>
