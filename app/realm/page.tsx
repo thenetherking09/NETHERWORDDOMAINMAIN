@@ -54,8 +54,8 @@ export default async function AccountPage({ searchParams }: PageProps) {
           <h2>{profile?.display_name ?? "Account verified"}</h2>
           <p className="member-signet">{profile?.signet ?? "Signet not available"}</p>
           <p>{!profile ? "Your session is verified, but your account profile is unavailable." : active ? "Your account is active." : "This account is suspended or restricted. Contact support."}</p>
-          {active ? <Link className="gate-action castle-enter-room" href="/workspace">
-            <span>Enter the Site</span>
+          {active ? <Link className="gate-action castle-enter-room" href="/castle">
+            <span>Enter the Castle</span>
             <span className="action-arrow" aria-hidden="true">↗</span>
           </Link> : null}
           {active ? <div className="optional-telegram-link">
