@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { OracleChamberPanel } from "@/components/world/OracleChamberPanel";
+import { MemberAtmosphereDock } from "@/components/world/MemberAtmosphereDock";
 import { WorkspaceNavigation } from "@/components/workspace/WorkspaceNavigation";
 import { requireActiveMember } from "@/lib/workspace/member";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Oracle | Netherworld Domain" };
+export const metadata: Metadata = { title: "Oracle Chamber | Netherworld Castle" };
 
 type PageProps = { searchParams: Promise<{ message?: string; error?: string }> };
 
@@ -18,9 +19,9 @@ export default async function OraclePage({ searchParams }: PageProps) {
     <main className="workspace-page member-area-page">
       <WorkspaceNavigation displayName={profile.display_name ?? profile.signet ?? "Member"} active="oracle" />
       <section className="member-page-intro">
-        <p className="eyebrow">REFLECTIONS AND STORIES</p>
+        <p className="eyebrow">FIRST FLOOR · ORACLE WALKWAY</p>
         <h1>The Oracle.</h1>
-        <p>A private space for reflection, stories and entries preserved to your account.</p>
+        <p>A quiet chamber for reflection, stories and entries preserved to your account.</p>
       </section>
       <div className="member-page-content">
         <OracleChamberPanel
@@ -31,6 +32,7 @@ export default async function OraclePage({ searchParams }: PageProps) {
           error={query.error}
         />
       </div>
+      <MemberAtmosphereDock supabase={supabase} memberId={memberId} />
     </main>
   );
 }
