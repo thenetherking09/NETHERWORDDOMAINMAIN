@@ -22,6 +22,11 @@ export default async function OraclePage({ searchParams }: PageProps) {
         <p className="eyebrow">FIRST FLOOR · ORACLE WALKWAY</p>
         <h1>The Oracle.</h1>
         <p>A quiet chamber for reflection, stories and entries preserved to your account.</p>
+        <div className="oracle-generator-portals" aria-label="External creative generators">
+          <span>EXTERNAL CREATIVE PORTALS</span>
+          <a href="https://perchance.org/netherking-text-api-" target="_blank" rel="noopener noreferrer">OPEN TEXT GENERATOR ↗</a>
+          <a href="https://perchance.org/netherking-image-api-" target="_blank" rel="noopener noreferrer">OPEN IMAGE GENERATOR ↗</a>
+        </div>
       </section>
       <div className="member-page-content">
         <OracleChamberPanel
