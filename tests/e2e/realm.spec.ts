@@ -25,21 +25,22 @@ test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ p
   await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
 
-test("the retired founder bootstrap endpoint cannot be used to create an Emperor account", async ({ request }) => {
+test("the founder bootstrap endpoint remains closed until its server secret is configured", async ({ request, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://127.0.0.1:3174").origin;
   const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
-      origin: "http://127.0.0.1:3174",
+      origin,
       "content-type": "application/json",
     },
     data: {
-      signet: "NETHERWORLD DOMAIN EMPEROR",
       bootstrapKey: "not-the-founder-secret",
+      password: "not-a-real-founder-password",
     },
   });
 
-  expect(response.status()).toBe(410);
+  expect(response.status()).toBe(503);
   await expect(response.json()).resolves.toMatchObject({
-    error: "This account bootstrap endpoint has been retired. Use standard Signet registration.",
+    error: "Founder setup is not configured. Contact the deployment administrator.",
   });
 });
 
