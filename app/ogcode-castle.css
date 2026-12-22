@@ -337,3 +337,9 @@
 @media(max-width:850px) { .castle-location-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .castle-floor-card>header { align-items:flex-start; flex-direction:column; padding:18px; } .castle-location-grid { grid-template-columns:1fr; padding:10px; } .castle-location-link { min-height:88px; } }
 @media(prefers-reduced-motion:reduce) { .castle-location-link { transition:none; } .castle-location-link:hover,.castle-location-link:focus-visible { transform:none; } }
+
+.oracle-generator-portals { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px; }
+.oracle-generator-portals>span { width:100%; color:#9c855e; font:8px/1.5 "Courier New",monospace; letter-spacing:.18em; }
+.oracle-generator-portals a { display:inline-flex; align-items:center; min-height:38px; padding:9px 13px; border:1px solid rgba(212,175,55,.34); background:rgba(8,8,9,.78); color:#d4af37; font:9px/1.4 "Courier New",monospace; letter-spacing:.12em; text-decoration:none; }
+.oracle-generator-portals a:hover,.oracle-generator-portals a:focus-visible { border-color:rgba(212,175,55,.8); color:#f2e3c6; outline:none; }
+@media(max-width:560px) { .oracle-generator-portals a { flex:1; justify-content:center; } }
