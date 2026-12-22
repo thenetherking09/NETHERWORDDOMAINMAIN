@@ -1,0 +1,188 @@
+/* OGCODE-inspired portal chamber. Original structure and interaction, adapted to Castle routes. */
+.og-workspace-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  background: #030303 url("/bg/index-bg.webp") center / cover fixed no-repeat;
+}
+.og-workspace-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,.88), rgba(0,0,0,.64) 50%, rgba(0,0,0,.88)),
+    radial-gradient(ellipse at 50% 42%, rgba(91,18,24,.19), transparent 58%);
+}
+.og-workspace-page .member-area-header {
+  position: relative;
+  z-index: 20;
+  background: rgba(4,4,5,.84);
+  border-bottom: 1px solid rgba(212,175,55,.24);
+  backdrop-filter: blur(12px);
+}
+.og-dashboard {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(140px, 15%) minmax(0, 1fr) minmax(140px, 15%);
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  width: min(96vw, 1600px);
+  min-height: calc(100svh - 82px);
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+.og-dashboard-side {
+  display: flex;
+  align-items: center;
+  min-height: 420px;
+  padding: 18px;
+  color: rgba(212,175,55,.48);
+  font: 500 clamp(9px, .78vw, 12px)/2.2 "Courier New", monospace;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  transition: color .35s ease, text-shadow .35s ease;
+}
+.og-dashboard-side:hover {
+  color: rgba(212,175,55,.92);
+  text-shadow: 0 0 18px rgba(212,175,55,.24);
+}
+.og-dashboard-side-right { justify-content: flex-end; text-align: right; }
+.og-dashboard-center { min-width: 0; }
+.og-nexus-header { margin: 0 auto clamp(26px, 4vh, 48px); text-align: center; }
+.og-time-greeting, .og-title-kicker {
+  color: #a58b5b;
+  font: 10px/1.8 "Courier New", monospace;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+}
+.og-title-kicker { margin-top: 18px; color: rgba(212,175,55,.56); }
+.og-main-title {
+  margin: 8px 0 12px;
+  color: #f2e3c6;
+  font: 400 clamp(30px, 4.2vw, 66px)/1.1 Georgia, serif;
+  letter-spacing: clamp(3px, .8vw, 11px);
+  text-shadow: 0 0 28px #000, 0 0 22px rgba(212,175,55,.12);
+}
+.og-signet-display {
+  color: #d4af37;
+  font: italic 12px/1.8 Georgia, serif;
+  letter-spacing: .14em;
+}
+.og-intro-copy {
+  margin: 12px 0 0;
+  color: rgba(235,225,207,.65);
+  font: 12px/1.8 Georgia, serif;
+  letter-spacing: .04em;
+}
+.og-portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  width: 100%;
+  max-width: 940px;
+  margin: 0 auto;
+}
+.og-portal-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: clamp(190px, 22vw, 290px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 22px;
+  border: 1px solid rgba(212,175,55,.42);
+  background: linear-gradient(180deg, rgba(7,7,8,.82), rgba(0,0,0,.94));
+  color: #f2e3c6;
+  text-align: center;
+  text-decoration: none;
+  isolation: isolate;
+  transition: border-color .35s ease, transform .35s ease, box-shadow .35s ease;
+}
+.og-portal-card::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-image: var(--portal-image);
+  background-position: center;
+  background-size: cover;
+  opacity: .12;
+  filter: grayscale(48%) brightness(.55);
+  transform: scale(1);
+  transition: opacity .4s ease, transform .55s cubic-bezier(.2,.8,.2,1), filter .4s ease;
+}
+.og-portal-card::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.24), rgba(0,0,0,.88));
+}
+.og-portal-card:hover, .og-portal-card:focus-visible {
+  z-index: 3;
+  transform: translateY(-4px);
+  border-color: rgba(212,175,55,.9);
+  box-shadow: 0 18px 44px rgba(0,0,0,.75), 0 0 24px rgba(138,3,3,.28);
+  outline: none;
+}
+.og-portal-card:hover::before, .og-portal-card:focus-visible::before {
+  opacity: .46;
+  filter: grayscale(10%) brightness(.72);
+  transform: scale(1.08);
+}
+.og-portal-symbol {
+  margin-bottom: 13px;
+  color: rgba(212,175,55,.85);
+  font: 25px/1.2 Georgia, serif;
+  text-shadow: 0 2px 12px #000;
+}
+.og-portal-label {
+  color: #f2e3c6;
+  font: 700 clamp(12px, 1.35vw, 18px)/1.4 Georgia, serif;
+  letter-spacing: .18em;
+  text-shadow: 0 2px 14px #000;
+}
+.og-portal-subtitle {
+  max-width: 270px;
+  margin-top: 10px;
+  color: rgba(242,227,198,.74);
+  font: 12px/1.7 Georgia, serif;
+  text-shadow: 0 2px 8px #000;
+}
+.og-portal-enter {
+  margin-top: 17px;
+  color: #d4af37;
+  font: 9px/1.5 "Courier New", monospace;
+  letter-spacing: .2em;
+}
+@media (max-width: 900px) {
+  .og-dashboard {
+    grid-template-columns: 1fr;
+    width: min(94vw, 720px);
+    min-height: auto;
+    padding: 30px 0 76px;
+    gap: 20px;
+  }
+  .og-dashboard-side { min-height: 0; padding: 0; justify-content: center; text-align: center; }
+  .og-dashboard-side-left { order: 0; }
+  .og-dashboard-center { order: 1; }
+  .og-dashboard-side-right { order: 2; }
+  .og-lore, .og-whispers { font-size: 9px; line-height: 1.7; }
+  .og-lore br, .og-whispers br { display: none; }
+}
+@media (max-width: 560px) {
+  .og-workspace-page { background-attachment: scroll; }
+  .og-portal-grid { gap: 11px; }
+  .og-portal-card { min-height: 190px; padding: 14px 10px; }
+  .og-portal-subtitle { font-size: 10px; }
+  .og-portal-label { font-size: 11px; letter-spacing: .12em; }
+  .og-portal-symbol { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-dashboard-side, .og-portal-card, .og-portal-card::before { transition: none; }
+}
