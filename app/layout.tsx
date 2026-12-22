@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./ogcode-castle.css";
 
 export const metadata: Metadata = {
-  title: { default: "Netherworld Domain", template: "%s | Netherworld Domain" },
-  description: "Your private space for galleries, contacts, Oracle stories, and Telegram services.",
-  applicationName: "Netherworld Domain",
+  title: { default: "Netherworld Castle", template: "%s | Netherworld Castle" },
+  description: "An immersive Gothic castle domain for its residents, collections, reflections and connections.",
+  applicationName: "Netherworld Castle",
   robots: { index: false, follow: false },
 };
 
