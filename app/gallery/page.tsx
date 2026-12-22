@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Gallery Wing | Netherworld Castle" };
 
 function slugify(value: string) {
-  return value.toLowerCase().replace(/\\s+/g, "-");
+  return value.toLowerCase().replace(/\s+/g, "-");
 }
 
 export default async function GalleryPage() {
