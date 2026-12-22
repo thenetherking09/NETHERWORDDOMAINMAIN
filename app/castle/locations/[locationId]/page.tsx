@@ -60,7 +60,11 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
     ? "community"
     : locationId.includes("ORACLE")
       ? "oracle"
-      : "landing";
+      : locationId === "BASEMENT_CHAMBER_OF_SOULS" || isPersonalChamber
+        ? "chamber"
+        : locationId === "BASEMENT_PREFERENCE_ROOM"
+          ? "preferences"
+          : "landing";
 
   if (!allowed) {
     return (
