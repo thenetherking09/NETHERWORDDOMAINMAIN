@@ -56,6 +56,12 @@ function redirectPath(response) {
 async function run() {
   await waitForServer();
 
+  const publicGate = await fetch(baseUrl);
+  assert.equal(publicGate.status, 200, "The public castle gate must render without an authenticated session.");
+  const gateHtml = await publicGate.text();
+  assert.match(gateHtml, /Netherworld/);
+  assert.match(gateHtml, /Approach the Signet Portal/);
+
   const entrance = await fetch(`${baseUrl}/realm`);
   assert.equal(entrance.status, 200, "The Signet account page must render before Supabase is connected.");
   const entranceHtml = await entrance.text();
