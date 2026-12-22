@@ -75,7 +75,7 @@ export default async function CastleLocationPage({ params, searchParams }: PageP
         ? "chamber"
         : locationId === "BASEMENT_PREFERENCE_ROOM"
           ? "preferences"
-          : "landing";
+          : "castle";
 
   if (!allowed) {
     return (
