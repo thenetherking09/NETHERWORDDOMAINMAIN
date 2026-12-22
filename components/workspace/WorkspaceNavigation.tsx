@@ -2,9 +2,10 @@ import Link from "next/link";
 import { signOutAction } from "@/app/realm/actions";
 
 const LINKS = [
-  { href: "/workspace", label: "Landing", key: "landing" },
-  { href: "/contacts", label: "Contacts", key: "contacts" },
-  { href: "/gallery", label: "Gallery", key: "gallery" },
+  { href: "/workspace", label: "Grand Hall", key: "landing" },
+  { href: "/community", label: "Community Hall", key: "community" },
+  { href: "/contacts", label: "Envoy Walkway", key: "contacts" },
+  { href: "/gallery", label: "Gallery Wing", key: "gallery" },
   { href: "/oracle", label: "Oracle", key: "oracle" },
 ] as const;
 
@@ -17,7 +18,7 @@ export function WorkspaceNavigation({
 }) {
   return (
     <header className="workspace-header member-area-header">
-      <Link className="workspace-brand" href="/workspace">NETHERWORLD DOMAIN</Link>
+      <Link className="workspace-brand" href="/workspace">NETHERWORLD CASTLE</Link>
       <nav className="member-main-nav" aria-label="Main navigation">
         {LINKS.map((link) => (
           <Link
