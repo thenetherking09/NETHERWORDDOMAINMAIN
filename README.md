@@ -26,10 +26,17 @@ Open http://localhost:3000.
 
 Before deployment, configure environment variables using the names in `.env.example`. Set `NEXT_PUBLIC_SITE_URL` to the public application origin so Supabase confirmation emails return through `/auth/callback`. Prefer the Supabase publishable key and server-only secret key; legacy anon/service_role keys are listed only for compatibility with existing backups. Never commit real secrets.
 
+## OGCODE design integration
+
+The original visual and interaction reference is [`thenetherking09/NETHERWORDDOMAINOGCODE`](https://github.com/thenetherking09/NETHERWORDDOMAINOGCODE). Its dark image-led atmosphere, 2×2 portal composition, runic identity language, and gallery-first navigation are being adapted to the castle rather than copied as a separate static HTML site. Original background artwork and gallery media remain preserved in the repository. Signet authentication, server-side room access, Supabase-backed galleries, the reflective Oracle, and the castle's role/permission model remain authoritative. Legacy localStorage-only identity and retired RPG/tribute mechanics are not reintroduced.
+
 ## Current implementation status
 
 - [x] Next.js / React / TypeScript foundation and Gothic visual system
 - [x] Dark Castle Gate and Signet Portal authentication
+- [x] OGCODE-inspired 2×2 Nexus portal layout integrated into the authenticated Castle Directory
+- [x] Original OG background artwork reused by the castle Nexus while retaining responsive and reduced-motion behaviour
+- [x] Restored server-protected castle directory and room feature routes
 - [x] Canonical world-location registry and protected castle directory
 - [x] Cinematic 2D Gothic room artwork in the main website (the standalone 3D renderer and asset pipeline are maintained in `NETHERWORDDOMAIN3D`)
 - [x] Keyboard, click-to-move, touch and adaptive navigation
