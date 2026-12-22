@@ -25,7 +25,7 @@ test("a direct Imperial Sanctum URL cannot bypass the Signet Portal", async ({ p
   await expect(page.getByRole("heading", { name: /secure sign in/i })).toBeVisible();
 });
 
-test("the founder bootstrap endpoint remains closed until its server secret is configured", async ({ request, baseURL }) => {
+test("the founder bootstrap endpoint rejects an invalid bootstrap secret", async ({ request, baseURL }) => {
   const origin = new URL(baseURL ?? "http://127.0.0.1:3174").origin;
   const response = await request.post("/api/bootstrap/emperor/register", {
     headers: {
@@ -38,9 +38,9 @@ test("the founder bootstrap endpoint remains closed until its server secret is c
     },
   });
 
-  expect(response.status()).toBe(503);
+  expect(response.status()).toBe(403);
   await expect(response.json()).resolves.toMatchObject({
-    error: "Founder setup is not configured. Contact the deployment administrator.",
+    error: "Founder setup authorization failed.",
   });
 });
 
