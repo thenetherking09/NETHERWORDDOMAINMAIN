@@ -4620,3 +4620,149 @@ a.doorway-link:hover {
   font-weight:400;
   letter-spacing:-.025em;
 }
+
+
+/* OGCODE-inspired Nexus: original 2x2 portal composition, adapted to castle routes. */
+.og-nexus {
+  position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:minmax(110px, .16fr) minmax(0, 1fr) minmax(110px, .16fr);
+  align-items:center;
+  gap:clamp(12px,2vw,30px);
+  min-height:580px;
+  padding:clamp(34px,5vw,72px) clamp(18px,4vw,58px);
+  border-bottom:1px solid rgba(196,165,111,.18);
+  background:#050506 url("../bg/index-bg.webp") center/cover no-repeat;
+}
+.og-nexus::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(90deg,rgba(0,0,0,.9),rgba(0,0,0,.62) 22%,rgba(0,0,0,.58) 78%,rgba(0,0,0,.9)),
+    linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,.78));
+}
+.og-nexus-main { width:min(100%,1000px); margin:0 auto; }
+.og-nexus-aside {
+  display:grid;
+  align-content:center;
+  gap:22px;
+  color:rgba(211,184,137,.62);
+  font: .62rem/1.9 Arial,Helvetica,sans-serif;
+  letter-spacing:.2em;
+  text-align:left;
+  text-transform:uppercase;
+  text-shadow:0 2px 12px #000;
+}
+.og-nexus-aside p { margin:0; }
+.og-nexus-right { text-align:right; }
+.og-nexus-heading { margin:0 auto clamp(24px,4vh,44px); text-align:center; }
+.og-nexus-heading .eyebrow { margin-bottom:16px; }
+.og-nexus-heading h1 {
+  margin:0;
+  color:#eee5d5;
+  font:400 clamp(2rem,5vw,4.35rem)/.98 Georgia,"Times New Roman",serif;
+  letter-spacing:.055em;
+  text-shadow:0 5px 30px #000;
+}
+.og-nexus-heading h1 em { color:#c4a875; font-style:normal; }
+.og-signet-display {
+  margin:17px 0 0;
+  color:#c4a875;
+  font:italic clamp(.72rem,1.1vw,.95rem) Georgia,serif;
+  letter-spacing:.15em;
+}
+.og-portal-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(12px,1.7vw,24px);
+  width:100%;
+}
+.og-portal-card {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  min-height:clamp(150px,18vw,230px);
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  overflow:hidden;
+  padding:22px;
+  border:1px solid rgba(212,175,55,.42);
+  background:linear-gradient(145deg,rgba(22,18,18,.94),rgba(3,3,4,.97));
+  color:#eee5d5;
+  text-align:center;
+  text-decoration:none;
+  box-shadow:0 14px 38px rgba(0,0,0,.48);
+  transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease;
+}
+.og-portal-card::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  opacity:.2;
+  background-position:center;
+  background-size:cover;
+  filter:grayscale(45%) brightness(.6);
+  transform:scale(1);
+  transition:opacity .35s ease,transform .5s ease,filter .35s ease;
+}
+.og-portal-chamber::before { background-image:url("../bg/contact-bg.webp"); }
+.og-portal-gallery::before { background-image:url("../bg/gallery-bg.webp"); }
+.og-portal-oracle::before { background-image:url("../bg/oracle-bg.webp"); }
+.og-portal-envoy::before { background-image:url("../bg/index-bg.webp"); }
+.og-portal-card::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,.82));
+}
+.og-portal-card:hover,.og-portal-card:focus-visible {
+  z-index:2;
+  transform:translateY(-4px);
+  border-color:#d7b66f;
+  box-shadow:0 20px 48px rgba(0,0,0,.72),0 0 24px rgba(138,3,3,.22);
+}
+.og-portal-card:hover::before,.og-portal-card:focus-visible::before {
+  opacity:.55;
+  filter:grayscale(10%) brightness(.82);
+  transform:scale(1.08);
+}
+.og-portal-rune { color:rgba(224,194,140,.82); font:1.35rem Georgia,serif; letter-spacing:.2em; }
+.og-portal-kicker,.og-portal-action {
+  color:#c6a977;
+  font: .58rem Arial,Helvetica,sans-serif;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+}
+.og-portal-card strong {
+  color:#f0e7d8;
+  font:400 clamp(1rem,2vw,1.55rem) Georgia,serif;
+  letter-spacing:.11em;
+  text-shadow:0 2px 14px #000;
+}
+.og-portal-action { margin-top:4px; color:#d7c29e; font-size:.55rem; }
+@media(max-width:850px) {
+  .og-nexus { grid-template-columns:1fr; min-height:0; }
+  .og-nexus-aside { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; text-align:center; }
+  .og-nexus-aside p { font-size:.52rem; }
+  .og-nexus-left { order:2; }
+  .og-nexus-main { order:1; }
+  .og-nexus-right { order:3; }
+}
+@media(max-width:520px) {
+  .og-nexus { padding:34px 16px; }
+  .og-portal-grid { gap:10px; }
+  .og-portal-card { min-height:158px; padding:14px 9px; }
+  .og-portal-rune { font-size:1rem; }
+  .og-portal-kicker,.og-portal-action { font-size:.48rem; letter-spacing:.1em; }
+  .og-portal-card strong { font-size:.9rem; letter-spacing:.06em; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .og-portal-card,.og-portal-card::before { transition:none; }
+  .og-portal-card:hover,.og-portal-card:focus-visible { transform:none; }
+}
